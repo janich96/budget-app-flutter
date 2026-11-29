@@ -1,10 +1,13 @@
 import 'package:budget_app/core/l10n/app_localizations.dart';
+import 'package:budget_app/core/currency/money_format.dart';
 import 'package:budget_app/core/presentation/widgets/bouncy_tap.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/utils/money.dart';
 import '../../domain/entities/week_entry.dart';
+import '../../domain/services/week_entry_builder.dart';
 import '../cubit/finance_cubit.dart';
 import '../cubit/finance_state.dart';
 
@@ -28,14 +31,18 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
     if (widget.initialEntry != null) {
       _startDate = widget.initialEntry!.startDate;
       _endDate = widget.initialEntry!.endDate;
-      widget.initialEntry!.expenses.forEach((key, value) {
-        _controllers[key] = TextEditingController(text: value.toString());
-      });
+      for (final expense in widget.initialEntry!.expenses.entries) {
+        _controllers[expense.key] = TextEditingController(text: _formatInput(expense.value));
+      }
     } else {
       _startDate = DateTime.now().subtract(Duration(days: DateTime.now().weekday - 1));
       _endDate = DateTime.now().add(Duration(days: 7 - DateTime.now().weekday));
     }
   }
+
+  /// 1500.0 -> "1500", 12.5 -> "12.5"
+  static String _formatInput(double value) =>
+      value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toString();
 
   @override
   void dispose() {
@@ -74,28 +81,17 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
     if (_formKey.currentState!.validate()) {
       final state = context.read<FinanceCubit>().state;
       state.maybeWhen(
-        loaded: (expenses, _, __) {
-          final enteredExpenses = <String, double>{};
-          final limitSnapshots = <String, double>{};
-          final linkSnapshots = <String, String>{};
-
-          for (final expense in expenses) {
-            final valStr = _controllers[expense.id]?.text ?? '0';
-            final val = double.tryParse(valStr) ?? 0.0;
-            enteredExpenses[expense.id] = val;
-            limitSnapshots[expense.id] = expense.limit;
-            if (expense.linkedAccumulationId != null) {
-              linkSnapshots[expense.id] = expense.linkedAccumulationId!;
-            }
-          }
-
-          final entry = WeekEntry(
+        loaded: (expenses, _, __, ___) {
+          final entry = buildWeekEntry(
             id: widget.initialEntry?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
             startDate: _startDate,
             endDate: _endDate,
-            expenses: enteredExpenses,
-            limitsSnapshot: limitSnapshots,
-            linksSnapshot: linkSnapshots,
+            categories: expenses,
+            spent: {
+              for (final expense in expenses)
+                expense.id: parseMoney(_controllers[expense.id]?.text) ?? 0.0,
+            },
+            original: widget.initialEntry,
           );
 
           context.read<FinanceCubit>().addWeekEntry(entry);
@@ -139,7 +135,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
           return state.maybeWhen(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (m) => Center(child: Text(l10n.error(m), style: const TextStyle(color: Colors.red))),
-            loaded: (expenses, accumulations, entries) {
+            loaded: (expenses, accumulations, entries, _) {
               if (expenses.isEmpty) {
                 return Center(child: Text(l10n.noExpenseCategories, textAlign: TextAlign.center));
               }
@@ -194,14 +190,14 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
                           padding: const EdgeInsets.only(bottom: 16.0),
                           child: Material(
                             elevation: 2,
-                            shadowColor: Colors.black.withOpacity(0.2),
+                            shadowColor: Colors.black.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(20),
                             child: TextFormField(
                               controller: _controllers[expense.id],
                               decoration: InputDecoration(
                                 labelText: expense.name,
                                 labelStyle: TextStyle(color: Color(expense.colorValue)),
-                                hintText: '${l10n.limit}: ${expense.limit} ₽',
+                                hintText: '${l10n.limit}: ${context.money(expense.limit)}',
                                 prefixIcon: Icon(Icons.payments_outlined, color: Color(expense.colorValue)),
                               ),
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -210,7 +206,9 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
                                 if (isLast) _submitForm();
                               },
                               validator: (value) {
-                                if (value != null && value.isNotEmpty && double.tryParse(value) == null) {
+                                if (value == null || value.trim().isEmpty) return null;
+                                final amount = parseMoney(value);
+                                if (amount == null || amount < 0) {
                                   return l10n.enterValidNumber;
                                 }
                                 return null;

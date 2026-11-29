@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/l10n/locale_cubit.dart';
+import '../../../../core/currency/app_currency.dart';
+import '../../../../core/currency/currency_cubit.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../../core/theme/theme_cubit.dart';
 import '../cubit/finance_cubit.dart';
@@ -34,6 +36,18 @@ class SettingsScreen extends StatelessWidget {
                     title: Text(l10n.chooseLanguage),
                     subtitle: Text(locale.languageCode == 'en' ? l10n.english : l10n.russian),
                     onTap: () => _showLanguageDialog(context, locale),
+                  );
+                },
+              ),
+              const Divider(height: 40),
+              _SectionHeader(title: l10n.currency),
+              BlocBuilder<CurrencyCubit, AppCurrency>(
+                builder: (context, currency) {
+                  return ListTile(
+                    leading: const Icon(Icons.currency_exchange_outlined),
+                    title: Text(l10n.currency),
+                    subtitle: Text('${l10n.currencyName(currency)} (${currency.symbol})'),
+                    onTap: () => _showCurrencyDialog(context, currency),
                   );
                 },
               ),
@@ -88,78 +102,86 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  void _showLanguageDialog(BuildContext context, Locale currentLocale) {
-    final l10n = AppLocalizations.of(context);
+  /// Диалог выбора одного варианта из списка.
+  void _showChoiceDialog<T>(
+    BuildContext context, {
+    required String title,
+    required T current,
+    required List<({T value, String label, String? trailing})> options,
+    required void Function(T value) onSelected,
+  }) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.chooseLanguage),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            RadioListTile<Locale>(
-              title: Text(l10n.russian),
-              value: const Locale('ru'),
-              groupValue: currentLocale,
-              onChanged: (val) {
-                if (val != null) context.read<LocaleCubit>().setLocale(val);
-                Navigator.pop(context);
-              },
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: RadioGroup<T>(
+            groupValue: current,
+            onChanged: (val) {
+              if (val != null) onSelected(val);
+              Navigator.pop(dialogContext);
+            },
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final option in options)
+                  RadioListTile<T>(
+                    title: Text(option.label),
+                    secondary: option.trailing == null
+                        ? null
+                        : Text(option.trailing!, style: Theme.of(dialogContext).textTheme.titleMedium),
+                    value: option.value,
+                  ),
+              ],
             ),
-            RadioListTile<Locale>(
-              title: Text(l10n.english),
-              value: const Locale('en'),
-              groupValue: currentLocale,
-              onChanged: (val) {
-                if (val != null) context.read<LocaleCubit>().setLocale(val);
-                Navigator.pop(context);
-              },
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 
+  void _showLanguageDialog(BuildContext context, Locale currentLocale) {
+    final l10n = AppLocalizations.of(context);
+    _showChoiceDialog<String>(
+      context,
+      title: l10n.chooseLanguage,
+      current: currentLocale.languageCode,
+      options: [
+        (value: 'ru', label: l10n.russian, trailing: null),
+        (value: 'en', label: l10n.english, trailing: null),
+      ],
+      onSelected: (code) => context.read<LocaleCubit>().setLocale(Locale(code)),
+    );
+  }
+
+  void _showCurrencyDialog(BuildContext context, AppCurrency currentCurrency) {
+    final l10n = AppLocalizations.of(context);
+    _showChoiceDialog<AppCurrency>(
+      context,
+      title: l10n.chooseCurrency,
+      current: currentCurrency,
+      options: [
+        for (final currency in AppCurrency.values)
+          (value: currency, label: l10n.currencyName(currency), trailing: currency.symbol),
+      ],
+      onSelected: (currency) => context.read<CurrencyCubit>().setCurrency(currency),
+    );
+  }
+
   void _showThemeDialog(BuildContext context, ThemeMode currentMode) {
     final l10n = AppLocalizations.of(context);
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.chooseTheme),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            RadioListTile<ThemeMode>(
-              title: Text(l10n.systemTheme),
-              value: ThemeMode.system,
-              groupValue: currentMode,
-              onChanged: (val) {
-                if (val != null) context.read<ThemeCubit>().updateTheme(val);
-                Navigator.pop(context);
-              },
-            ),
-            RadioListTile<ThemeMode>(
-              title: Text(l10n.lightTheme),
-              value: ThemeMode.light,
-              groupValue: currentMode,
-              onChanged: (val) {
-                if (val != null) context.read<ThemeCubit>().updateTheme(val);
-                Navigator.pop(context);
-              },
-            ),
-            RadioListTile<ThemeMode>(
-              title: Text(l10n.darkTheme),
-              value: ThemeMode.dark,
-              groupValue: currentMode,
-              onChanged: (val) {
-                if (val != null) context.read<ThemeCubit>().updateTheme(val);
-                Navigator.pop(context);
-              },
-            ),
-          ],
-        ),
-      ),
+    _showChoiceDialog<ThemeMode>(
+      context,
+      title: l10n.chooseTheme,
+      current: currentMode,
+      options: [
+        (value: ThemeMode.system, label: l10n.systemTheme, trailing: null),
+        (value: ThemeMode.light, label: l10n.lightTheme, trailing: null),
+        (value: ThemeMode.dark, label: l10n.darkTheme, trailing: null),
+      ],
+      onSelected: (mode) => context.read<ThemeCubit>().updateTheme(mode),
     );
   }
 

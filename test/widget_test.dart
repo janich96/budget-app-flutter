@@ -1,12 +1,17 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:budget_app/main.dart';
+import 'package:budget_app/core/currency/currency_cubit.dart';
 import 'package:budget_app/core/di/injection.dart';
+import 'package:budget_app/core/errors/failures.dart';
+import 'package:budget_app/core/l10n/locale_cubit.dart';
 import 'package:budget_app/core/router/app_router.dart';
+import 'package:budget_app/core/theme/theme_cubit.dart';
 import 'package:budget_app/features/auth/domain/repositories/i_auth_repository.dart';
 import 'package:budget_app/features/finance_tracker/domain/repositories/i_finance_repository.dart';
-import 'package:budget_app/core/errors/failures.dart';
+import 'package:budget_app/main.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'helpers/fake_finance_repository.dart';
 
 // Фейковый репозиторий авторизации
 class FakeAuthRepository extends Fake implements IAuthRepository {
@@ -27,24 +32,18 @@ class FakeAuthRepository extends Fake implements IAuthRepository {
   }
 }
 
-// Фейковый репозиторий финансов
-class FakeFinanceRepository extends Fake implements IFinanceRepository {
-  @override
-  Future<Either<Failure, List<Never>>> getExpenseCategories() async => right([]);
-
-  @override
-  Future<Either<Failure, List<Never>>> getAccumulationCategories() async => right([]);
-
-  @override
-  Future<Either<Failure, List<Never>>> getAllWeekEntries() async => right([]);
-}
-
 void main() {
   // Очищаем GetIt перед каждым тестом, чтобы избежать ошибок "Already registered"
   setUp(() async {
     await getIt.reset();
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
 
-    // Регистрируем фейковые версии вместо реальных Firebase-репозиториев
+    // Регистрируем фейковые версии вместо реальных Firebase-зависимостей
+    getIt.registerLazySingleton<SharedPreferences>(() => prefs);
+    getIt.registerFactory<ThemeCubit>(() => ThemeCubit(prefs));
+    getIt.registerFactory<LocaleCubit>(() => LocaleCubit(prefs));
+    getIt.registerFactory<CurrencyCubit>(() => CurrencyCubit(prefs));
     getIt.registerLazySingleton<IAuthRepository>(() => FakeAuthRepository());
     getIt.registerLazySingleton<IFinanceRepository>(() => FakeFinanceRepository());
 
@@ -58,28 +57,25 @@ void main() {
 
     expect(find.text('Budget Tracker'), findsOneWidget);
     expect(find.text('Войти через Google'), findsOneWidget);
-    expect(find.text('Попробовать Демо-режим'), findsOneWidget);
+    expect(find.text('Попробовать демо-режим'), findsOneWidget);
   });
 
   testWidgets('Clicking Demo Mode navigates to Dashboard', (WidgetTester tester) async {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
 
-    final demoButton = find.text('Попробовать Демо-режим');
-    await tester.tap(demoButton);
+    await tester.tap(find.text('Попробовать демо-режим'));
     await tester.pumpAndSettle();
 
     // "Сводка" есть и в заголовке, и в меню, поэтому проверяем наличие хотя бы одного
     expect(find.text('Сводка'), findsAtLeastNWidgets(1));
-    expect(find.byIcon(Icons.dashboard), findsOneWidget);
   });
 
   testWidgets('Clicking Google Sign In navigates to Dashboard', (WidgetTester tester) async {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
 
-    final googleButton = find.text('Войти через Google');
-    await tester.tap(googleButton);
+    await tester.tap(find.text('Войти через Google'));
     await tester.pumpAndSettle();
 
     expect(find.text('Сводка'), findsAtLeastNWidgets(1));

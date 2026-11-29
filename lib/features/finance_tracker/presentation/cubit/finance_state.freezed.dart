@@ -160,7 +160,8 @@ extension FinanceStatePatterns on FinanceState {
     TResult Function(
             List<ExpenseCategory> expenseCategories,
             List<AccumulationCategory> accumulationCategories,
-            List<WeekEntry> weekEntries)?
+            List<WeekEntry> weekEntries,
+            List<AccumulationOperation> accumulationOperations)?
         loaded,
     TResult Function(String message)? error,
     required TResult orElse(),
@@ -173,7 +174,7 @@ extension FinanceStatePatterns on FinanceState {
         return loading();
       case _Loaded() when loaded != null:
         return loaded(_that.expenseCategories, _that.accumulationCategories,
-            _that.weekEntries);
+            _that.weekEntries, _that.accumulationOperations);
       case _Error() when error != null:
         return error(_that.message);
       case _:
@@ -201,7 +202,8 @@ extension FinanceStatePatterns on FinanceState {
     required TResult Function(
             List<ExpenseCategory> expenseCategories,
             List<AccumulationCategory> accumulationCategories,
-            List<WeekEntry> weekEntries)
+            List<WeekEntry> weekEntries,
+            List<AccumulationOperation> accumulationOperations)
         loaded,
     required TResult Function(String message) error,
   }) {
@@ -213,7 +215,7 @@ extension FinanceStatePatterns on FinanceState {
         return loading();
       case _Loaded():
         return loaded(_that.expenseCategories, _that.accumulationCategories,
-            _that.weekEntries);
+            _that.weekEntries, _that.accumulationOperations);
       case _Error():
         return error(_that.message);
       case _:
@@ -240,7 +242,8 @@ extension FinanceStatePatterns on FinanceState {
     TResult? Function(
             List<ExpenseCategory> expenseCategories,
             List<AccumulationCategory> accumulationCategories,
-            List<WeekEntry> weekEntries)?
+            List<WeekEntry> weekEntries,
+            List<AccumulationOperation> accumulationOperations)?
         loaded,
     TResult? Function(String message)? error,
   }) {
@@ -252,7 +255,7 @@ extension FinanceStatePatterns on FinanceState {
         return loading();
       case _Loaded() when loaded != null:
         return loaded(_that.expenseCategories, _that.accumulationCategories,
-            _that.weekEntries);
+            _that.weekEntries, _that.accumulationOperations);
       case _Error() when error != null:
         return error(_that.message);
       case _:
@@ -307,10 +310,12 @@ class _Loaded implements FinanceState {
   const _Loaded(
       {required List<ExpenseCategory> expenseCategories,
       required List<AccumulationCategory> accumulationCategories,
-      required List<WeekEntry> weekEntries})
+      required List<WeekEntry> weekEntries,
+      List<AccumulationOperation> accumulationOperations = const []})
       : _expenseCategories = expenseCategories,
         _accumulationCategories = accumulationCategories,
-        _weekEntries = weekEntries;
+        _weekEntries = weekEntries,
+        _accumulationOperations = accumulationOperations;
 
   final List<ExpenseCategory> _expenseCategories;
   List<ExpenseCategory> get expenseCategories {
@@ -335,6 +340,15 @@ class _Loaded implements FinanceState {
     return EqualUnmodifiableListView(_weekEntries);
   }
 
+  final List<AccumulationOperation> _accumulationOperations;
+  @JsonKey()
+  List<AccumulationOperation> get accumulationOperations {
+    if (_accumulationOperations is EqualUnmodifiableListView)
+      return _accumulationOperations;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_accumulationOperations);
+  }
+
   /// Create a copy of FinanceState
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -352,7 +366,9 @@ class _Loaded implements FinanceState {
             const DeepCollectionEquality().equals(
                 other._accumulationCategories, _accumulationCategories) &&
             const DeepCollectionEquality()
-                .equals(other._weekEntries, _weekEntries));
+                .equals(other._weekEntries, _weekEntries) &&
+            const DeepCollectionEquality().equals(
+                other._accumulationOperations, _accumulationOperations));
   }
 
   @override
@@ -360,11 +376,12 @@ class _Loaded implements FinanceState {
       runtimeType,
       const DeepCollectionEquality().hash(_expenseCategories),
       const DeepCollectionEquality().hash(_accumulationCategories),
-      const DeepCollectionEquality().hash(_weekEntries));
+      const DeepCollectionEquality().hash(_weekEntries),
+      const DeepCollectionEquality().hash(_accumulationOperations));
 
   @override
   String toString() {
-    return 'FinanceState.loaded(expenseCategories: $expenseCategories, accumulationCategories: $accumulationCategories, weekEntries: $weekEntries)';
+    return 'FinanceState.loaded(expenseCategories: $expenseCategories, accumulationCategories: $accumulationCategories, weekEntries: $weekEntries, accumulationOperations: $accumulationOperations)';
   }
 }
 
@@ -377,7 +394,8 @@ abstract mixin class _$LoadedCopyWith<$Res>
   $Res call(
       {List<ExpenseCategory> expenseCategories,
       List<AccumulationCategory> accumulationCategories,
-      List<WeekEntry> weekEntries});
+      List<WeekEntry> weekEntries,
+      List<AccumulationOperation> accumulationOperations});
 }
 
 /// @nodoc
@@ -394,6 +412,7 @@ class __$LoadedCopyWithImpl<$Res> implements _$LoadedCopyWith<$Res> {
     Object? expenseCategories = null,
     Object? accumulationCategories = null,
     Object? weekEntries = null,
+    Object? accumulationOperations = null,
   }) {
     return _then(_Loaded(
       expenseCategories: null == expenseCategories
@@ -408,6 +427,10 @@ class __$LoadedCopyWithImpl<$Res> implements _$LoadedCopyWith<$Res> {
           ? _self._weekEntries
           : weekEntries // ignore: cast_nullable_to_non_nullable
               as List<WeekEntry>,
+      accumulationOperations: null == accumulationOperations
+          ? _self._accumulationOperations
+          : accumulationOperations // ignore: cast_nullable_to_non_nullable
+              as List<AccumulationOperation>,
     ));
   }
 }

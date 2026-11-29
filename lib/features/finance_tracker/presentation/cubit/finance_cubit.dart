@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fpdart/fpdart.dart';
 
+import '../../../../core/errors/failures.dart';
 import '../../domain/entities/accumulation_category.dart';
+import '../../domain/entities/accumulation_operation.dart';
 import '../../domain/entities/expense_category.dart';
 import '../../domain/entities/finance_snapshot.dart';
 import '../../domain/entities/week_entry.dart';
@@ -11,15 +14,35 @@ import 'finance_state.dart';
 
 class FinanceCubit extends Cubit<FinanceState> {
   final IFinanceRepository _repository;
+  final DateTime Function() _clock;
   StreamSubscription<FinanceSnapshot>? _subscription;
+  StreamSubscription<String?>? _sessionSubscription;
+  final _errors = StreamController<String>.broadcast();
 
-  FinanceCubit(this._repository) : super(const FinanceState.initial()) {
-    _watchFinanceSnapshot();
+  /// [sessionChanges] — поток ID текущего пользователя (null — не авторизован).
+  /// При каждой смене пользователя cubit заново подписывается на данные, потому что
+  /// репозиторий выбирает хранилище (локальное или Firebase) в момент подписки.
+  FinanceCubit(
+    this._repository, {
+    Stream<String?>? sessionChanges,
+    DateTime Function()? clock,
+  })  : _clock = clock ?? DateTime.now,
+        super(const FinanceState.initial()) {
+    if (sessionChanges == null) {
+      _watchFinanceSnapshot();
+    } else {
+      _sessionSubscription = sessionChanges.distinct().listen((_) => _watchFinanceSnapshot());
+    }
   }
+
+  /// Ошибки операций, которые не должны стирать уже загруженные данные с экрана.
+  Stream<String> get errors => _errors.stream;
 
   @override
   Future<void> close() async {
+    await _sessionSubscription?.cancel();
     await _subscription?.cancel();
+    await _errors.close();
     return super.close();
   }
 
@@ -29,36 +52,32 @@ class FinanceCubit extends Cubit<FinanceState> {
     final expensesResult = await _repository.getExpenseCategories();
     final accumulationsResult = await _repository.getAccumulationCategories();
     final entriesResult = await _repository.getAllWeekEntries();
+    final operationsResult = await _repository.getAccumulationOperations();
 
-    expensesResult.fold(
-      (failure) => emit(FinanceState.error(failure.message)),
-      (expenses) => accumulationsResult.fold(
-        (failure) => emit(FinanceState.error(failure.message)),
-        (accumulations) => entriesResult.fold(
-          (failure) => emit(FinanceState.error(failure.message)),
-          (entries) => emit(FinanceState.loaded(
-            expenseCategories: expenses,
-            accumulationCategories: accumulations,
-            weekEntries: entries,
-          )),
-        ),
-      ),
-    );
+    final failure = [expensesResult, accumulationsResult, entriesResult, operationsResult]
+        .map((r) => r.getLeft().toNullable())
+        .whereType<Failure>()
+        .firstOrNull;
+    if (failure != null) {
+      emit(FinanceState.error(failure.message));
+      return;
+    }
+
+    _emitSnapshot(FinanceSnapshot(
+      expenseCategories: expensesResult.getOrElse((_) => const []),
+      accumulationCategories: accumulationsResult.getOrElse((_) => const []),
+      weekEntries: entriesResult.getOrElse((_) => const []),
+      accumulationOperations: operationsResult.getOrElse((_) => const []),
+    ));
   }
 
   void _watchFinanceSnapshot() {
     _subscription?.cancel();
+    // Сбрасываем данные предыдущего пользователя, пока грузятся новые.
+    emit(const FinanceState.loading());
     _subscription = _repository.watchFinanceSnapshot().listen(
-      (snapshot) {
-        emit(FinanceState.loaded(
-          expenseCategories: snapshot.expenseCategories,
-          accumulationCategories: snapshot.accumulationCategories,
-          weekEntries: snapshot.weekEntries,
-        ));
-      },
-      onError: (error) {
-        emit(FinanceState.error(error.toString()));
-      },
+      _emitSnapshot,
+      onError: (Object error) => _reportError(error.toString()),
     );
   }
 
@@ -67,177 +86,138 @@ class FinanceCubit extends Cubit<FinanceState> {
           expenseCategories: List.of(loaded.expenseCategories),
           accumulationCategories: List.of(loaded.accumulationCategories),
           weekEntries: List.of(loaded.weekEntries),
+          accumulationOperations: List.of(loaded.accumulationOperations),
         ),
         orElse: () => null,
       );
 
   void _emitSnapshot(FinanceSnapshot snapshot) {
+    if (isClosed) return;
     emit(FinanceState.loaded(
       expenseCategories: snapshot.expenseCategories,
       accumulationCategories: snapshot.accumulationCategories,
       weekEntries: snapshot.weekEntries,
+      accumulationOperations: snapshot.accumulationOperations,
     ));
   }
 
-  void _updateSnapshot({
-    required List<ExpenseCategory> Function(List<ExpenseCategory>) updateExpenses,
-    required List<AccumulationCategory> Function(List<AccumulationCategory>) updateAccumulations,
-    required List<WeekEntry> Function(List<WeekEntry>) updateEntries,
-  }) {
-    final snapshot = _snapshot;
-    if (snapshot == null) {
-      loadData();
-      return;
+  /// Если данные уже на экране — сообщаем об ошибке, не стирая их.
+  /// Если показывать нечего — переходим в состояние ошибки.
+  void _reportError(String message) {
+    if (isClosed) return;
+    if (_snapshot != null) {
+      _errors.add(message);
+    } else {
+      emit(FinanceState.error(message));
     }
-
-    _emitSnapshot(
-      FinanceSnapshot(
-        expenseCategories: updateExpenses(snapshot.expenseCategories),
-        accumulationCategories: updateAccumulations(snapshot.accumulationCategories),
-        weekEntries: updateEntries(snapshot.weekEntries),
-      ),
-    );
   }
 
-  Future<void> addWeekEntry(WeekEntry entry) async {
-    if (_snapshot == null) return;
-
-    final result = await _repository.addWeekEntry(entry);
-    result.fold(
-      (failure) => emit(FinanceState.error(failure.message)),
-      (_) => _updateSnapshot(
-        updateExpenses: (expenses) => expenses,
-        updateAccumulations: (accumulations) => accumulations,
-        updateEntries: (entries) {
-          final next = [...entries];
-          final index = next.indexWhere((item) => item.id == entry.id);
-          if (index == -1) {
-            next.add(entry);
-          } else {
-            next[index] = entry;
-          }
-          next.sort((a, b) => b.startDate.compareTo(a.startDate));
-          return next;
-        },
-      ),
-    );
-  }
-
-  Future<void> deleteWeekEntry(String id) async {
-    final result = await _repository.deleteWeekEntry(id);
-    result.fold(
-      (failure) => emit(FinanceState.error(failure.message)),
-      (_) => _updateSnapshot(
-        updateExpenses: (expenses) => expenses,
-        updateAccumulations: (accumulations) => accumulations,
-        updateEntries: (entries) => entries.where((entry) => entry.id != id).toList(),
-      ),
-    );
-  }
-
-  Future<void> saveExpenseCategory(ExpenseCategory category) async {
-    final result = await _repository.saveExpenseCategory(category);
-    result.fold(
-      (failure) => emit(FinanceState.error(failure.message)),
-      (_) => _updateSnapshot(
-        updateExpenses: (expenses) {
-          final next = [...expenses];
-          final index = next.indexWhere((item) => item.id == category.id);
-          if (index == -1) {
-            next.add(category);
-          } else {
-            next[index] = category;
-          }
-          next.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-          return next;
-        },
-        updateAccumulations: (accumulations) => accumulations,
-        updateEntries: (entries) => entries,
-      ),
-    );
-  }
-
-  Future<void> deleteExpenseCategory(String id) async {
-    final result = await _repository.deleteExpenseCategory(id);
-    result.fold(
-      (failure) => emit(FinanceState.error(failure.message)),
-      (_) => _updateSnapshot(
-        updateExpenses: (expenses) => expenses.where((category) => category.id != id).toList(),
-        updateAccumulations: (accumulations) => accumulations,
-        updateEntries: (entries) => entries,
-      ),
-    );
-  }
-
-  Future<void> saveAccumulationCategory(AccumulationCategory category) async {
-    final result = await _repository.saveAccumulationCategory(category);
-    result.fold(
-      (failure) => emit(FinanceState.error(failure.message)),
-      (_) => _updateSnapshot(
-        updateExpenses: (expenses) => expenses,
-        updateAccumulations: (accumulations) {
-          final next = [...accumulations];
-          final index = next.indexWhere((item) => item.id == category.id);
-          if (index == -1) {
-            next.add(category);
-          } else {
-            next[index] = category;
-          }
-          next.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-          return next;
-        },
-        updateEntries: (entries) => entries,
-      ),
-    );
-  }
-
-  Future<void> deleteAccumulationCategory(String id) async {
-    final result = await _repository.deleteAccumulationCategory(id);
-    result.fold(
-      (failure) => emit(FinanceState.error(failure.message)),
-      (_) => _updateSnapshot(
-        updateExpenses: (expenses) => expenses,
-        updateAccumulations: (accumulations) =>
-            accumulations.where((category) => category.id != id).toList(),
-        updateEntries: (entries) => entries,
-      ),
-    );
-  }
-
-  Future<void> subtractFromAccumulation(
-    AccumulationCategory acc,
-    double amount,
+  /// Выполняет запись в репозиторий и при успехе сразу обновляет состояние,
+  /// не дожидаясь события из потока.
+  Future<void> _write(
+    Future<Either<Failure, Unit>> Function() action,
+    FinanceSnapshot Function(FinanceSnapshot snapshot) update,
   ) async {
-    final updatedCategory = acc.copyWith(
-      currentBalance: acc.currentBalance - amount,
-    );
-    await saveAccumulationCategory(updatedCategory);
-  }
-
-  /// Calculates the dynamic balance for a specific accumulation category by taking its
-  /// base currentBalance and adding any surplus/deficit from linked expense categories
-  /// across all logged weeks based on their limit snapshots.
-  double calculateDynamicAccumulationBalance(
-    AccumulationCategory acc,
-    List<ExpenseCategory> expenses,
-    List<WeekEntry> entries,
-  ) {
-    double dynamicBalance = acc.currentBalance;
-
-    for (final entry in entries) {
-      entry.linksSnapshot.forEach((expenseId, linkedAccId) {
-        if (linkedAccId == acc.id) {
-          final limit = entry.limitsSnapshot[expenseId] ?? 0.0;
-          final spent = entry.expenses[expenseId] ?? 0.0;
-
-          final remainder = limit - spent;
-          if (remainder > 0) {
-            dynamicBalance += remainder;
-          }
+    final result = await action();
+    result.fold(
+      (failure) => _reportError(failure.message),
+      (_) {
+        final snapshot = _snapshot;
+        if (snapshot == null) {
+          loadData();
+        } else {
+          _emitSnapshot(update(snapshot));
         }
-      });
-    }
-
-    return dynamicBalance < 0 ? 0 : dynamicBalance;
+      },
+    );
   }
+
+  static List<T> _upsert<T>(List<T> items, T item, String Function(T) idOf) {
+    final next = [...items];
+    final index = next.indexWhere((e) => idOf(e) == idOf(item));
+    if (index == -1) {
+      next.add(item);
+    } else {
+      next[index] = item;
+    }
+    return next;
+  }
+
+  // -- Недельные записи --
+
+  Future<void> addWeekEntry(WeekEntry entry) => _write(
+        () => _repository.addWeekEntry(entry),
+        (s) => s.copyWith(
+          weekEntries: _upsert(s.weekEntries, entry, (e) => e.id)
+            ..sort((a, b) => b.startDate.compareTo(a.startDate)),
+        ),
+      );
+
+  Future<void> deleteWeekEntry(String id) => _write(
+        () => _repository.deleteWeekEntry(id),
+        (s) => s.copyWith(weekEntries: s.weekEntries.where((e) => e.id != id).toList()),
+      );
+
+  // -- Категории трат --
+
+  Future<void> saveExpenseCategory(ExpenseCategory category) => _write(
+        () => _repository.saveExpenseCategory(category),
+        (s) => s.copyWith(
+          expenseCategories: _upsert(s.expenseCategories, category, (e) => e.id)
+            ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
+        ),
+      );
+
+  Future<void> deleteExpenseCategory(String id) => _write(
+        () => _repository.deleteExpenseCategory(id),
+        (s) => s.copyWith(expenseCategories: s.expenseCategories.where((c) => c.id != id).toList()),
+      );
+
+  // -- Копилки --
+
+  Future<void> saveAccumulationCategory(AccumulationCategory category) => _write(
+        () => _repository.saveAccumulationCategory(category),
+        (s) => s.copyWith(
+          accumulationCategories: _upsert(s.accumulationCategories, category, (e) => e.id)
+            ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
+        ),
+      );
+
+  Future<void> deleteAccumulationCategory(String id) => _write(
+        () => _repository.deleteAccumulationCategory(id),
+        (s) => s.copyWith(
+          accumulationCategories: s.accumulationCategories.where((c) => c.id != id).toList(),
+          accumulationOperations: s.accumulationOperations.where((o) => o.accumulationId != id).toList(),
+        ),
+      );
+
+  // -- Ручные операции с копилками --
+
+  /// [amount] > 0 — пополнение, [amount] < 0 — списание.
+  Future<void> addAccumulationOperation(
+    AccumulationCategory acc,
+    double amount, {
+    String? comment,
+  }) {
+    final now = _clock();
+    final trimmed = comment?.trim();
+    final operation = AccumulationOperation(
+      id: now.microsecondsSinceEpoch.toString(),
+      accumulationId: acc.id,
+      amount: amount,
+      date: now,
+      comment: (trimmed == null || trimmed.isEmpty) ? null : trimmed,
+    );
+    return _write(
+      () => _repository.addAccumulationOperation(operation),
+      (s) => s.copyWith(accumulationOperations: [...s.accumulationOperations, operation]),
+    );
+  }
+
+  Future<void> deleteAccumulationOperation(String id) => _write(
+        () => _repository.deleteAccumulationOperation(id),
+        (s) => s.copyWith(
+          accumulationOperations: s.accumulationOperations.where((o) => o.id != id).toList(),
+        ),
+      );
 }

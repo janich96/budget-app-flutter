@@ -7,11 +7,13 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import 'core/di/injection.dart';
 import 'core/l10n/locale_cubit.dart';
+import 'core/currency/currency_cubit.dart';
 import 'core/router/app_router.dart';
 import 'features/auth/domain/repositories/i_auth_repository.dart';
 import 'features/auth/presentation/cubit/auth_cubit.dart';
 import 'features/finance_tracker/domain/repositories/i_finance_repository.dart';
 import 'features/finance_tracker/presentation/cubit/finance_cubit.dart';
+import 'features/finance_tracker/presentation/widgets/finance_error_listener.dart';
 import 'core/theme/theme_cubit.dart';
 import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
@@ -53,10 +55,17 @@ class MyApp extends StatelessWidget {
           create: (_) => getIt<LocaleCubit>(),
         ),
         BlocProvider(
+          create: (_) => getIt<CurrencyCubit>(),
+        ),
+        BlocProvider(
           create: (_) => AuthCubit(getIt<IAuthRepository>()),
         ),
         BlocProvider(
-          create: (_) => FinanceCubit(getIt<IFinanceRepository>()),
+          create: (_) => FinanceCubit(
+            getIt<IFinanceRepository>(),
+            // Переподписываемся на данные при входе/выходе из аккаунта.
+            sessionChanges: getIt<IAuthRepository>().authStateChanges.map((user) => user?.id),
+          ),
         ),
       ],
       child: BlocBuilder<ThemeCubit, ThemeMode>(
@@ -69,6 +78,7 @@ class MyApp extends StatelessWidget {
                 theme: AppTheme.lightTheme,
                 darkTheme: AppTheme.darkTheme,
                 routerConfig: appRouter,
+                builder: (context, child) => FinanceErrorListener(child: child!),
                 localizationsDelegates: const [
                   GlobalMaterialLocalizations.delegate,
                   GlobalWidgetsLocalizations.delegate,

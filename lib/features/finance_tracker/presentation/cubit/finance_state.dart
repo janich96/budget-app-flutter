@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import '../../domain/entities/accumulation_category.dart';
+import '../../domain/entities/accumulation_operation.dart';
 import '../../domain/entities/expense_category.dart';
 import '../../domain/entities/week_entry.dart';
 
@@ -14,7 +15,10 @@ abstract class FinanceState with _$FinanceState {
     required List<ExpenseCategory> expenseCategories,
     required List<AccumulationCategory> accumulationCategories,
     required List<WeekEntry> weekEntries,
+    @Default([]) List<AccumulationOperation> accumulationOperations,
   }) = _Loaded;
 
+  /// Данные загрузить не удалось и показывать нечего.
+  /// Ошибки сохранения при уже загруженных данных идут в [FinanceCubit.errors].
   const factory FinanceState.error(String message) = _Error;
 }

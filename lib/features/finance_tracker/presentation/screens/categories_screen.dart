@@ -1,4 +1,6 @@
 import 'package:budget_app/core/l10n/app_localizations.dart';
+import 'package:budget_app/core/currency/money_format.dart';
+import 'package:budget_app/core/utils/money.dart';
 import 'package:budget_app/core/presentation/widgets/bouncy_tap.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -36,7 +38,7 @@ class CategoriesScreen extends StatelessWidget {
             return state.maybeWhen(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (m) => Center(child: Text(l10n.error(m))),
-              loaded: (expenses, accumulations, _) {
+              loaded: (expenses, accumulations, _, __) {
                 return TabBarView(
                   children: [
                     _ExpenseCategoriesList(expenses: expenses, accumulations: accumulations),
@@ -83,16 +85,16 @@ class _ColorPicker extends StatelessWidget {
       spacing: 8,
       runSpacing: 8,
       children: _colors.map((color) {
-        final isSelected = selectedColor == color.value;
+        final isSelected = selectedColor == color.toARGB32();
         return GestureDetector(
-          onTap: () => onColorSelected(color.value),
+          onTap: () => onColorSelected(color.toARGB32()),
           child: Container(
             width: 36,
             height: 36,
             decoration: BoxDecoration(
               color: color,
               shape: BoxShape.circle,
-              border: isSelected ? Border.all(color: Colors.black, width: 3) : Border.all(color: Colors.grey.withOpacity(0.3)),
+              border: isSelected ? Border.all(color: Colors.black, width: 3) : Border.all(color: Colors.grey.withValues(alpha: 0.3)),
             ),
             child: isSelected ? const Icon(Icons.check, color: Colors.white, size: 20) : null,
           ),
@@ -242,12 +244,12 @@ class _ExpenseCategoryTile extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: Container(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: color.withOpacity(0.18), shape: BoxShape.circle),
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.18), shape: BoxShape.circle),
           child: Icon(Icons.payments_outlined, color: color),
         ),
         title: Text(category.name, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text(
-          '${l10n.limit}: ${category.limit.toStringAsFixed(0)} ₽ • ${linkedAcc?.name ?? l10n.noLink}',
+          '${l10n.limit}: ${context.money(category.limit)} • ${linkedAcc?.name ?? l10n.noLink}',
           style: theme.textTheme.bodySmall,
         ),
         trailing: IconButton(
@@ -285,12 +287,12 @@ class _AccumulationCategoryTile extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: Container(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: color.withOpacity(0.18), shape: BoxShape.circle),
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.18), shape: BoxShape.circle),
           child: Icon(Icons.savings_outlined, color: color),
         ),
         title: Text(category.name, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text(
-          '${l10n.baseBalance}: ${category.currentBalance.toStringAsFixed(0)} ₽',
+          '${l10n.baseBalance}: ${context.money(category.currentBalance)}',
           style: theme.textTheme.bodySmall,
         ),
         trailing: IconButton(
@@ -340,7 +342,7 @@ class _EditExpenseCategoryDialogState extends State<_EditExpenseCategoryDialog> 
     _nameCtrl = TextEditingController(text: widget.existing?.name);
     _limitCtrl = TextEditingController(text: widget.existing?.limit.toString() ?? '0');
     _selectedAccumulationId = widget.existing?.linkedAccumulationId;
-    _selectedColorValue = widget.existing?.colorValue ?? Colors.blue.value;
+    _selectedColorValue = widget.existing?.colorValue ?? Colors.blue.toARGB32();
   }
 
   @override
@@ -357,7 +359,7 @@ class _EditExpenseCategoryDialogState extends State<_EditExpenseCategoryDialog> 
     final category = ExpenseCategory(
       id: widget.existing?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
       name: name,
-      limit: double.tryParse(_limitCtrl.text) ?? 0,
+      limit: parseMoney(_limitCtrl.text) ?? 0,
       linkedAccumulationId: _selectedAccumulationId,
       colorValue: _selectedColorValue,
     );
@@ -400,13 +402,17 @@ class _EditExpenseCategoryDialogState extends State<_EditExpenseCategoryDialog> 
             const SizedBox(height: 12),
             TextField(
               controller: _limitCtrl,
-              decoration: InputDecoration(labelText: l10n.spendingLimit, border: const OutlineInputBorder()),
+              decoration: InputDecoration(
+                labelText: l10n.spendingLimit,
+                suffixText: context.currencySymbol,
+                border: const OutlineInputBorder(),
+              ),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String?>(
-              value: _selectedAccumulationId,
+              initialValue: _selectedAccumulationId,
               decoration: InputDecoration(labelText: l10n.linkedToSavings, border: const OutlineInputBorder()),
               items: [
                 DropdownMenuItem(value: null, child: Text(l10n.noLink)),
@@ -483,7 +489,7 @@ class _EditAccumulationCategoryDialogState extends State<_EditAccumulationCatego
     _nameCtrl = TextEditingController(text: widget.existing?.name);
     _balanceCtrl = TextEditingController(text: widget.existing?.currentBalance.toString() ?? '0');
     _targetCtrl = TextEditingController(text: widget.existing?.targetAmount.toString() ?? '0');
-    _selectedColorValue = widget.existing?.colorValue ?? Colors.green.value;
+    _selectedColorValue = widget.existing?.colorValue ?? Colors.green.toARGB32();
   }
 
   @override
@@ -501,8 +507,8 @@ class _EditAccumulationCategoryDialogState extends State<_EditAccumulationCatego
     final category = AccumulationCategory(
       id: widget.existing?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
       name: name,
-      currentBalance: double.tryParse(_balanceCtrl.text) ?? 0,
-      targetAmount: double.tryParse(_targetCtrl.text) ?? 0,
+      currentBalance: parseMoney(_balanceCtrl.text) ?? 0,
+      targetAmount: parseMoney(_targetCtrl.text) ?? 0,
       colorValue: _selectedColorValue,
     );
     widget.onSave(category);
@@ -527,14 +533,23 @@ class _EditAccumulationCategoryDialogState extends State<_EditAccumulationCatego
             const SizedBox(height: 12),
             TextField(
               controller: _balanceCtrl,
-              decoration: InputDecoration(labelText: l10n.currentBalance, border: const OutlineInputBorder()),
+              decoration: InputDecoration(
+                labelText: l10n.currentBalance,
+                suffixText: context.currencySymbol,
+                border: const OutlineInputBorder(),
+              ),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _targetCtrl,
-              decoration: InputDecoration(labelText: l10n.targetAmount, hintText: l10n.noTarget, border: const OutlineInputBorder()),
+              decoration: InputDecoration(
+                labelText: l10n.targetAmount,
+                hintText: l10n.noTarget,
+                suffixText: context.currencySymbol,
+                border: const OutlineInputBorder(),
+              ),
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               onSubmitted: (_) => _save(),
             ),

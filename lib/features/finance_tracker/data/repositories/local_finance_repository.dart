@@ -3,11 +3,13 @@ import 'package:fpdart/fpdart.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/errors/failures.dart';
 import '../../domain/entities/accumulation_category.dart';
+import '../../domain/entities/accumulation_operation.dart';
 import '../../domain/entities/finance_snapshot.dart';
 import '../../domain/entities/expense_category.dart';
 import '../../domain/entities/week_entry.dart';
 import '../../domain/repositories/i_finance_repository.dart';
 import '../models/accumulation_category_model.dart';
+import '../models/accumulation_operation_model.dart';
 import '../models/expense_category_model.dart';
 import '../models/week_entry_model.dart';
 
@@ -20,6 +22,7 @@ class LocalFinanceRepository implements IFinanceRepository {
   static const _expensesKey = 'expense_categories_db';
   static const _accumulationsKey = 'accumulation_categories_db';
   static const _entriesKey = 'week_entries_db';
+  static const _operationsKey = 'accumulation_operations_db';
 
   // --- Helpers to read/write raw JSON from SharedPreferences ---
   List<Map<String, dynamic>> _readList(String key) {
@@ -115,6 +118,10 @@ class LocalFinanceRepository implements IFinanceRepository {
       final jsonList = _readList(_accumulationsKey);
       jsonList.removeWhere((json) => json['id'] == id);
       await _writeList(_accumulationsKey, jsonList);
+
+      final operations = _readList(_operationsKey);
+      operations.removeWhere((json) => json['accumulationId'] == id);
+      await _writeList(_operationsKey, operations);
       return right(unit);
     } catch (e) {
       return left(
@@ -163,6 +170,43 @@ class LocalFinanceRepository implements IFinanceRepository {
     }
   }
 
+  // ================= ACCUMULATION OPERATIONS =================
+
+  @override
+  Future<Either<Failure, List<AccumulationOperation>>> getAccumulationOperations() async {
+    try {
+      final jsonList = _readList(_operationsKey);
+      return right(jsonList.map((json) => AccumulationOperationModel.fromJson(json).toEntity()).toList());
+    } catch (e) {
+      return left(LocalStorageFailure('Failed to load savings operations: $e'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> addAccumulationOperation(AccumulationOperation operation) async {
+    try {
+      final jsonList = _readList(_operationsKey);
+      jsonList.removeWhere((json) => json['id'] == operation.id);
+      jsonList.add(AccumulationOperationModel.fromEntity(operation).toJson());
+      await _writeList(_operationsKey, jsonList);
+      return right(unit);
+    } catch (e) {
+      return left(LocalStorageFailure('Failed to save savings operation: $e'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> deleteAccumulationOperation(String id) async {
+    try {
+      final jsonList = _readList(_operationsKey);
+      jsonList.removeWhere((json) => json['id'] == id);
+      await _writeList(_operationsKey, jsonList);
+      return right(unit);
+    } catch (e) {
+      return left(LocalStorageFailure('Failed to delete savings operation: $e'));
+    }
+  }
+
   @override
   Stream<FinanceSnapshot> watchFinanceSnapshot() async* {
     yield FinanceSnapshot(
@@ -171,6 +215,8 @@ class LocalFinanceRepository implements IFinanceRepository {
       accumulationCategories:
           (await getAccumulationCategories()).getOrElse((_) => const []),
       weekEntries: (await getAllWeekEntries()).getOrElse((_) => const []),
+      accumulationOperations:
+          (await getAccumulationOperations()).getOrElse((_) => const []),
     );
   }
 }

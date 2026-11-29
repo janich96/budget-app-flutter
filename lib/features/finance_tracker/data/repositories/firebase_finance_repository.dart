@@ -5,11 +5,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:fpdart/fpdart.dart';
 import '../../../../core/errors/failures.dart';
 import '../../domain/entities/accumulation_category.dart';
+import '../../domain/entities/accumulation_operation.dart';
 import '../../domain/entities/finance_snapshot.dart';
 import '../../domain/entities/expense_category.dart';
 import '../../domain/entities/week_entry.dart';
 import '../../domain/repositories/i_finance_repository.dart';
 import '../models/accumulation_category_model.dart';
+import '../models/accumulation_operation_model.dart';
 import '../models/expense_category_model.dart';
 import '../models/week_entry_model.dart';
 
@@ -19,6 +21,8 @@ class FirebaseFinanceRepository implements IFinanceRepository {
   final FirebaseAuth _auth;
 
   FirebaseFinanceRepository(this._firestore, this._auth);
+
+  static const _operationsCollection = 'accumulation_operations';
 
   /// Получаем путь до данных текущего пользователя
   DocumentReference? get _userDoc {
@@ -138,7 +142,16 @@ class FirebaseFinanceRepository implements IFinanceRepository {
         return left(const ServerFailure('User not authenticated'));
       }
 
-      await doc.collection('accumulation_categories').doc(id).delete();
+      final operations = await doc
+          .collection(_operationsCollection)
+          .where('accumulationId', isEqualTo: id)
+          .get();
+      final batch = _firestore.batch();
+      batch.delete(doc.collection('accumulation_categories').doc(id));
+      for (final op in operations.docs) {
+        batch.delete(op.reference);
+      }
+      await batch.commit();
       return right(unit);
     } catch (e) {
       return left(ServerFailure('Failed to delete accumulation category: $e'));
@@ -202,56 +215,111 @@ class FirebaseFinanceRepository implements IFinanceRepository {
     }
   }
 
+  // ================= ACCUMULATION OPERATIONS =================
+
+  @override
+  Future<Either<Failure, List<AccumulationOperation>>> getAccumulationOperations() async {
+    try {
+      final doc = _userDoc;
+      if (doc == null) {
+        return left(const ServerFailure('User not authenticated'));
+      }
+
+      final snapshot = await doc.collection(_operationsCollection).get();
+      return right(snapshot.docs.map((d) => AccumulationOperationModel.fromJson(d.data()).toEntity()).toList());
+    } catch (e) {
+      return left(ServerFailure('Failed to load savings operations: $e'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> addAccumulationOperation(AccumulationOperation operation) async {
+    try {
+      final doc = _userDoc;
+      if (doc == null) {
+        return left(const ServerFailure('User not authenticated'));
+      }
+
+      final model = AccumulationOperationModel.fromEntity(operation);
+      await doc.collection(_operationsCollection).doc(model.id).set(model.toJson());
+      return right(unit);
+    } catch (e) {
+      return left(ServerFailure('Failed to save savings operation: $e'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> deleteAccumulationOperation(String id) async {
+    try {
+      final doc = _userDoc;
+      if (doc == null) {
+        return left(const ServerFailure('User not authenticated'));
+      }
+
+      await doc.collection(_operationsCollection).doc(id).delete();
+      return right(unit);
+    } catch (e) {
+      return left(ServerFailure('Failed to delete savings operation: $e'));
+    }
+  }
+
   @override
   Stream<FinanceSnapshot> watchFinanceSnapshot() async* {
     final doc = _userDoc;
     if (doc == null) {
-      yield const FinanceSnapshot(
-        expenseCategories: [],
-        accumulationCategories: [],
-        weekEntries: [],
-      );
+      yield FinanceSnapshot.empty;
       return;
     }
 
     final controller = StreamController<FinanceSnapshot>();
-    List<ExpenseCategory> expenses = const [];
-    List<AccumulationCategory> accumulations = const [];
-    List<WeekEntry> entries = const [];
+    List<ExpenseCategory>? expenses;
+    List<AccumulationCategory>? accumulations;
+    List<WeekEntry>? entries;
+    List<AccumulationOperation>? operations;
 
+    // Ждём первый ответ от всех коллекций, чтобы не показывать
+    // промежуточное состояние (например, "нет копилок", пока они ещё грузятся).
     void emitIfReady() {
+      if (expenses == null || accumulations == null || entries == null || operations == null) return;
       controller.add(
         FinanceSnapshot(
-          expenseCategories: expenses,
-          accumulationCategories: accumulations,
-          weekEntries: entries,
+          expenseCategories: expenses!,
+          accumulationCategories: accumulations!,
+          weekEntries: entries!,
+          accumulationOperations: operations!,
         ),
       );
     }
 
-    final expenseSub = doc.collection('expense_categories').snapshots().listen((snapshot) {
-      expenses = snapshot.docs
-          .map((d) => ExpenseCategoryModel.fromJson(d.data()).toEntity())
-          .toList();
-      emitIfReady();
-    });
+    StreamSubscription<QuerySnapshot<Map<String, dynamic>>> listen<T>(
+      String collection,
+      T Function(Map<String, dynamic> json) parse,
+      void Function(List<T> items) assign,
+    ) {
+      return doc.collection(collection).snapshots().listen(
+        (snapshot) {
+          try {
+            assign(snapshot.docs.map((d) => parse(d.data())).toList());
+            emitIfReady();
+          } catch (e, st) {
+            controller.addError(e, st);
+          }
+        },
+        onError: controller.addError,
+      );
+    }
 
-    final accumulationSub = doc.collection('accumulation_categories').snapshots().listen((snapshot) {
-      accumulations = snapshot.docs
-          .map((d) => AccumulationCategoryModel.fromJson(d.data()).toEntity())
-          .toList();
-      emitIfReady();
-    });
-
-    final entriesSub = doc.collection('week_entries').snapshots().listen((snapshot) {
-      entries = snapshot.docs.map((d) => WeekEntryModel.fromJson(d.data()).toEntity()).toList();
-      emitIfReady();
-    });
+    final subscriptions = [
+      listen('expense_categories', (json) => ExpenseCategoryModel.fromJson(json).toEntity(), (v) => expenses = v),
+      listen('accumulation_categories', (json) => AccumulationCategoryModel.fromJson(json).toEntity(), (v) => accumulations = v),
+      listen('week_entries', (json) => WeekEntryModel.fromJson(json).toEntity(), (v) => entries = v),
+      listen(_operationsCollection, (json) => AccumulationOperationModel.fromJson(json).toEntity(), (v) => operations = v),
+    ];
 
     controller.onCancel = () async {
-      await expenseSub.cancel();
-      await accumulationSub.cancel();
-      await entriesSub.cancel();
+      for (final sub in subscriptions) {
+        await sub.cancel();
+      }
       await controller.close();
     };
 

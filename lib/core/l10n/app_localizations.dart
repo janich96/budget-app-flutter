@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../currency/app_currency.dart';
+
 enum AppLanguage { ru, en }
 
 class AppLocalizations {
@@ -137,6 +139,51 @@ class AppLocalizations {
         AppLanguage.en => 'Subtract from',
       };
 
+  String get topUp => switch (language) {
+        AppLanguage.ru => 'Пополнить',
+        AppLanguage.en => 'Top up',
+      };
+
+  String get commentOptional => switch (language) {
+        AppLanguage.ru => 'Комментарий (необязательно)',
+        AppLanguage.en => 'Comment (optional)',
+      };
+
+  String get enterPositiveAmount => switch (language) {
+        AppLanguage.ru => 'Введите сумму больше нуля',
+        AppLanguage.en => 'Enter an amount greater than zero',
+      };
+
+  String get invalidAmount => switch (language) {
+        AppLanguage.ru => 'Некорректная сумма',
+        AppLanguage.en => 'Invalid amount',
+      };
+
+  String get operationsHistory => switch (language) {
+        AppLanguage.ru => 'История операций',
+        AppLanguage.en => 'Operations history',
+      };
+
+  String get noOperations => switch (language) {
+        AppLanguage.ru => 'Ручных пополнений и списаний пока не было',
+        AppLanguage.en => 'No manual top-ups or withdrawals yet',
+      };
+
+  String get cancelOperation => switch (language) {
+        AppLanguage.ru => 'Отменить операцию',
+        AppLanguage.en => 'Undo operation',
+      };
+
+  String get unlinkedOverspend => switch (language) {
+        AppLanguage.ru => 'Перерасход без копилки',
+        AppLanguage.en => 'Overspend without savings',
+      };
+
+  String get takenFromSavings => switch (language) {
+        AppLanguage.ru => 'Списано из',
+        AppLanguage.en => 'Taken from',
+      };
+
   String get theme => switch (language) {
         AppLanguage.ru => 'Тема приложения',
         AppLanguage.en => 'App theme',
@@ -170,6 +217,30 @@ class AppLocalizations {
   String get chooseTheme => switch (language) {
         AppLanguage.ru => 'Выберите тему',
         AppLanguage.en => 'Choose a theme',
+      };
+
+  String get currency => switch (language) {
+        AppLanguage.ru => 'Валюта',
+        AppLanguage.en => 'Currency',
+      };
+
+  String get chooseCurrency => switch (language) {
+        AppLanguage.ru => 'Выберите валюту',
+        AppLanguage.en => 'Choose a currency',
+      };
+
+  String currencyName(AppCurrency currency) => switch (currency) {
+        AppCurrency.rub => language == AppLanguage.ru ? 'Российский рубль' : 'Russian ruble',
+        AppCurrency.usd => language == AppLanguage.ru ? 'Доллар США' : 'US dollar',
+        AppCurrency.eur => language == AppLanguage.ru ? 'Евро' : 'Euro',
+        AppCurrency.gbp => language == AppLanguage.ru ? 'Фунт стерлингов' : 'British pound',
+        AppCurrency.cny => language == AppLanguage.ru ? 'Китайский юань' : 'Chinese yuan',
+        AppCurrency.kzt => language == AppLanguage.ru ? 'Казахстанский тенге' : 'Kazakhstani tenge',
+        AppCurrency.uah => language == AppLanguage.ru ? 'Украинская гривна' : 'Ukrainian hryvnia',
+        AppCurrency.byn => language == AppLanguage.ru ? 'Белорусский рубль' : 'Belarusian ruble',
+        AppCurrency.amd => language == AppLanguage.ru ? 'Армянский драм' : 'Armenian dram',
+        AppCurrency.gel => language == AppLanguage.ru ? 'Грузинский лари' : 'Georgian lari',
+        AppCurrency.try_ => language == AppLanguage.ru ? 'Турецкая лира' : 'Turkish lira',
       };
 
   String get systemTheme => switch (language) {
@@ -310,23 +381,23 @@ class AppLocalizations {
       };
 
   String get weeklyLimit => switch (language) {
-        AppLanguage.ru => 'Недельный лимит (₽)',
-        AppLanguage.en => 'Weekly limit (₽)',
+        AppLanguage.ru => 'Недельный лимит',
+        AppLanguage.en => 'Weekly limit',
       };
 
   String get currentBalance => switch (language) {
-        AppLanguage.ru => 'Текущий баланс (₽)',
-        AppLanguage.en => 'Current balance (₽)',
+        AppLanguage.ru => 'Текущий баланс',
+        AppLanguage.en => 'Current balance',
       };
 
   String get initialBalance => switch (language) {
-        AppLanguage.ru => 'Базовый баланс (₽)',
-        AppLanguage.en => 'Base balance (₽)',
+        AppLanguage.ru => 'Базовый баланс',
+        AppLanguage.en => 'Base balance',
       };
 
   String get spendingLimit => switch (language) {
-        AppLanguage.ru => 'Недельный лимит (₽)',
-        AppLanguage.en => 'Weekly limit (₽)',
+        AppLanguage.ru => 'Недельный лимит',
+        AppLanguage.en => 'Weekly limit',
       };
 
   String get limit => switch (language) {
@@ -425,8 +496,8 @@ class AppLocalizations {
       };
 
   String get targetAmount => switch (language) {
-        AppLanguage.ru => 'Целевая сумма (₽)',
-        AppLanguage.en => 'Target amount (₽)',
+        AppLanguage.ru => 'Целевая сумма',
+        AppLanguage.en => 'Target amount',
       };
 
   String get noTarget => switch (language) {

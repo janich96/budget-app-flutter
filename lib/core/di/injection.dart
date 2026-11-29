@@ -10,6 +10,7 @@ import '../../features/auth/domain/repositories/i_auth_repository.dart';
 import '../../features/auth/data/repositories/firebase_auth_repository.dart';
 
 import '../../features/finance_tracker/domain/entities/accumulation_category.dart';
+import '../../features/finance_tracker/domain/entities/accumulation_operation.dart';
 import '../../features/finance_tracker/domain/entities/expense_category.dart';
 import '../../features/finance_tracker/domain/entities/finance_snapshot.dart';
 import '../../features/finance_tracker/domain/entities/week_entry.dart';
@@ -18,6 +19,8 @@ import '../../features/finance_tracker/data/repositories/firebase_finance_reposi
 import '../../features/finance_tracker/data/repositories/local_finance_repository.dart';
 import '../theme/theme_cubit.dart';
 import '../l10n/locale_cubit.dart';
+import '../currency/currency_cubit.dart';
+import '../currency/currency_settings_store.dart';
 
 final getIt = GetIt.instance;
 
@@ -41,6 +44,13 @@ Future<void> configureDependencies() async {
     // Убран второй аргумент getIt<GoogleSignIn>(), так как репозиторий его больше не принимает
     () => FirebaseAuthRepository(getIt<FirebaseAuth>()),
   );
+
+  // 2c. Currency Cubit (синхронизируется с аккаунтом при входе)
+  getIt.registerFactory<CurrencyCubit>(() => CurrencyCubit(
+        getIt<SharedPreferences>(),
+        remote: FirestoreCurrencySettingsStore(getIt<FirebaseFirestore>(), getIt<FirebaseAuth>()),
+        sessionChanges: getIt<IAuthRepository>().authStateChanges.map((user) => user?.id),
+      ));
 
   // 3. Finance Repository (Auth-Aware Proxy)
   getIt.registerLazySingleton<IFinanceRepository>(
@@ -115,6 +125,20 @@ class AuthAwareFinanceRepository implements IFinanceRepository {
   Future<Either<Failure, Unit>> deleteWeekEntry(String id) =>
       _activeRepo.deleteWeekEntry(id);
 
+  @override
+  Future<Either<Failure, List<AccumulationOperation>>> getAccumulationOperations() =>
+      _activeRepo.getAccumulationOperations();
+
+  @override
+  Future<Either<Failure, Unit>> addAccumulationOperation(AccumulationOperation operation) =>
+      _activeRepo.addAccumulationOperation(operation);
+
+  @override
+  Future<Either<Failure, Unit>> deleteAccumulationOperation(String id) =>
+      _activeRepo.deleteAccumulationOperation(id);
+
+  /// Хранилище выбирается в момент подписки, поэтому FinanceCubit
+  /// переподписывается при каждом входе/выходе из аккаунта.
   @override
   Stream<FinanceSnapshot> watchFinanceSnapshot() =>
       _activeRepo.watchFinanceSnapshot();

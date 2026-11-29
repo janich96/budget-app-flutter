@@ -27,7 +27,7 @@ class AppTheme {
     ),
     cardTheme: CardThemeData(
       elevation: 2,
-      shadowColor: Colors.black.withOpacity(0.4),
+      shadowColor: Colors.black.withValues(alpha: 0.4),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(_borderRadius),
       ),
@@ -46,11 +46,11 @@ class AppTheme {
       fillColor: Colors.white,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(20),
-        borderSide: BorderSide(color: Colors.grey.withOpacity(0.2)),
+        borderSide: BorderSide(color: Colors.grey.withValues(alpha: 0.2)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(20),
-        borderSide: BorderSide(color: Colors.grey.withOpacity(0.1)),
+        borderSide: BorderSide(color: Colors.grey.withValues(alpha: 0.1)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(20),
@@ -58,7 +58,7 @@ class AppTheme {
       ),
     ),
     navigationRailTheme: NavigationRailThemeData(
-      indicatorColor: primaryLight.withOpacity(0.1),
+      indicatorColor: primaryLight.withValues(alpha: 0.1),
       indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       selectedLabelTextStyle: GoogleFonts.inter(
         color: primaryLight,
@@ -73,7 +73,7 @@ class AppTheme {
       unselectedIconTheme: const IconThemeData(color: Color(0xFF64748B)),
     ),
     listTileTheme: ListTileThemeData(
-      mouseCursor: MaterialStateProperty.all(SystemMouseCursors.click),
+      mouseCursor: WidgetStateProperty.all(SystemMouseCursors.click),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     datePickerTheme: DatePickerThemeData(
@@ -102,7 +102,7 @@ class AppTheme {
     ),
     cardTheme: CardThemeData(
       elevation: 2,
-      shadowColor: Colors.black.withOpacity(0.4),
+      shadowColor: Colors.black.withValues(alpha: 0.4),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(_borderRadius),
       ),
@@ -133,7 +133,7 @@ class AppTheme {
       ),
     ),
     navigationRailTheme: NavigationRailThemeData(
-      indicatorColor: primaryDark.withOpacity(0.2),
+      indicatorColor: primaryDark.withValues(alpha: 0.2),
       indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       selectedLabelTextStyle: GoogleFonts.inter(
         color: primaryDark,
@@ -148,7 +148,7 @@ class AppTheme {
       unselectedIconTheme: const IconThemeData(color: Color(0xFF94A3B8)),
     ),
     listTileTheme: ListTileThemeData(
-      mouseCursor: MaterialStateProperty.all(SystemMouseCursors.click),
+      mouseCursor: WidgetStateProperty.all(SystemMouseCursors.click),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     datePickerTheme: DatePickerThemeData(

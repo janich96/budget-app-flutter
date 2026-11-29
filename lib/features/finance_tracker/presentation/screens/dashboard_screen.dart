@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 
+import '../../../../core/currency/money_format.dart';
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/utils/money.dart';
 import '../../domain/entities/accumulation_category.dart';
+import '../../domain/entities/accumulation_operation.dart';
+import '../../domain/services/balance_calculator.dart';
 import '../../domain/entities/expense_category.dart';
 import '../../domain/entities/week_entry.dart';
 import '../cubit/finance_cubit.dart';
@@ -24,23 +29,20 @@ class DashboardScreen extends StatelessWidget {
           return state.maybeWhen(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (m) => Center(child: Text(l10n.error(m), style: const TextStyle(color: Colors.red))),
-            loaded: (expenses, accumulations, entries) {
+            loaded: (expenses, accumulations, entries, operations) {
               if (accumulations.isEmpty) {
                 return Center(child: Text(l10n.noAccumulationCategories, textAlign: TextAlign.center));
               }
 
-              double totalBalance = 0;
-              final cubit = context.read<FinanceCubit>();
-              for (final acc in accumulations) {
-                totalBalance += cubit.calculateDynamicAccumulationBalance(acc, expenses, entries);
-              }
+              final unlinkedOverspend = BalanceCalculator.unlinkedOverspend(accumulations, entries);
+              final totalBalance = BalanceCalculator.totalBalance(accumulations, entries, operations);
 
               final sortedEntries = [...entries]..sort((a, b) => b.startDate.compareTo(a.startDate));
 
               return ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                 children: [
-                  _HeaderCard(totalBalance: totalBalance),
+                  _HeaderCard(totalBalance: totalBalance, unlinkedOverspend: unlinkedOverspend),
                   const SizedBox(height: 24),
                   if (sortedEntries.isNotEmpty) ...[
                     Text(l10n.lastPeriod, style: Theme.of(context).textTheme.titleLarge),
@@ -53,7 +55,7 @@ class DashboardScreen extends StatelessWidget {
                   ...accumulations.asMap().entries.map((entry) {
                     final index = entry.key;
                     final acc = entry.value;
-                    final calcBalance = cubit.calculateDynamicAccumulationBalance(acc, expenses, entries);
+                    final calcBalance = BalanceCalculator.accumulationBalance(acc, entries, operations);
 
                     return TweenAnimationBuilder<double>(
                       duration: Duration(milliseconds: 400 + (index * 100)),
@@ -68,7 +70,9 @@ class DashboardScreen extends StatelessWidget {
                       child: _AccumulationCard(
                         acc: acc,
                         calcBalance: calcBalance,
-                        onSubtract: () => _showSubtractDialog(context, acc),
+                        onSubtract: () => _showAmountDialog(context, acc, isTopUp: false),
+                        onTopUp: () => _showAmountDialog(context, acc, isTopUp: true),
+                        onShowHistory: () => _showOperationsSheet(context, acc),
                       ),
                     );
                   }),
@@ -82,36 +86,167 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  void _showSubtractDialog(BuildContext context, AccumulationCategory acc) {
-    final l10n = AppLocalizations.of(context);
-    final controller = TextEditingController();
-    showDialog(
+  Future<void> _showAmountDialog(BuildContext context, AccumulationCategory acc, {required bool isTopUp}) async {
+    final cubit = context.read<FinanceCubit>();
+    final result = await showDialog<({double amount, String comment})>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('${l10n.deductFrom} "${acc.name}"'),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            labelText: l10n.amount,
-            suffixText: '₽',
+      builder: (_) => _AmountDialog(acc: acc, isTopUp: isTopUp),
+    );
+    if (result == null) return;
+    await cubit.addAccumulationOperation(
+      acc,
+      isTopUp ? result.amount : -result.amount,
+      comment: result.comment,
+    );
+  }
+
+  void _showOperationsSheet(BuildContext context, AccumulationCategory acc) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _OperationsSheet(acc: acc),
+    );
+  }
+}
+
+class _AmountDialog extends StatefulWidget {
+  final AccumulationCategory acc;
+  final bool isTopUp;
+  const _AmountDialog({required this.acc, required this.isTopUp});
+
+  @override
+  State<_AmountDialog> createState() => _AmountDialogState();
+}
+
+class _AmountDialogState extends State<_AmountDialog> {
+  final _amountCtrl = TextEditingController();
+  final _commentCtrl = TextEditingController();
+  String? _amountError;
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    _commentCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final amount = parseMoney(_amountCtrl.text);
+    if (amount == null || amount <= 0) {
+      setState(() => _amountError = AppLocalizations.of(context).enterPositiveAmount);
+      return;
+    }
+    Navigator.pop(context, (amount: amount, comment: _commentCtrl.text));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text('${widget.isTopUp ? l10n.topUp : l10n.deductFrom} "${widget.acc.name}"'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _amountCtrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: l10n.amount,
+              suffixText: context.currencySymbol,
+              errorText: _amountError,
+            ),
+            autofocus: true,
           ),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-          FilledButton(
-            onPressed: () {
-              final amount = double.tryParse(controller.text) ?? 0.0;
-              if (amount > 0) {
-                context.read<FinanceCubit>().subtractFromAccumulation(acc, amount);
-              }
-              Navigator.pop(context);
-            },
-            child: Text(l10n.subtract),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _commentCtrl,
+            decoration: InputDecoration(labelText: l10n.commentOptional),
+            textCapitalization: TextCapitalization.sentences,
+            onSubmitted: (_) => _submit(),
           ),
         ],
       ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(widget.isTopUp ? l10n.topUp : l10n.subtract),
+        ),
+      ],
+    );
+  }
+}
+
+/// История ручных операций по копилке с возможностью отменить любую из них.
+class _OperationsSheet extends StatelessWidget {
+  final AccumulationCategory acc;
+  const _OperationsSheet({required this.acc});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final dateFormat = DateFormat('dd.MM.yyyy');
+
+    return BlocBuilder<FinanceCubit, FinanceState>(
+      builder: (context, state) {
+        final operations = state.maybeWhen(
+          loaded: (_, __, ___, operations) =>
+              operations.where((o) => o.accumulationId == acc.id).toList()..sort((a, b) => b.date.compareTo(a.date)),
+          orElse: () => <AccumulationOperation>[],
+        );
+
+        return ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text('${l10n.operationsHistory}: ${acc.name}', style: theme.textTheme.titleLarge),
+              ),
+              if (operations.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Text(l10n.noOperations),
+                )
+              else
+                Flexible(
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: operations.length,
+                    itemBuilder: (context, index) {
+                      final op = operations[index];
+                      final isIncome = op.amount >= 0;
+                      return ListTile(
+                        leading: Icon(
+                          isIncome ? Icons.add_circle_outline : Icons.remove_circle_outline,
+                          color: isIncome ? Colors.green : theme.colorScheme.error,
+                        ),
+                        title: Text(
+                          '${isIncome ? '+' : ''}${context.money(op.amount, decimals: 2)}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: isIncome ? Colors.green : theme.colorScheme.error,
+                          ),
+                        ),
+                        subtitle: Text([dateFormat.format(op.date), if (op.comment != null) op.comment!].join(' • ')),
+                        trailing: IconButton(
+                          tooltip: l10n.cancelOperation,
+                          icon: const Icon(Icons.undo),
+                          onPressed: () => context.read<FinanceCubit>().deleteAccumulationOperation(op.id),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -135,7 +270,7 @@ class _WeeklyProgressCard extends StatelessWidget {
             ...lastEntry.expenses.entries.map((entry) {
               final cat = expenses.firstWhere(
                 (e) => e.id == entry.key,
-                orElse: () => ExpenseCategory(id: '', name: l10n.removed, limit: 0, colorValue: Colors.grey.value),
+                orElse: () => ExpenseCategory(id: '', name: l10n.removed, limit: 0, colorValue: Colors.grey.toARGB32()),
               );
               final spent = entry.value;
               final limit = lastEntry.limitsSnapshot[entry.key] ?? 0.0;
@@ -151,7 +286,7 @@ class _WeeklyProgressCard extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(cat.name, style: const TextStyle(fontWeight: FontWeight.w500)),
-                        Text('${spent.toStringAsFixed(0)} / ${limit.toStringAsFixed(0)} ₽', style: theme.textTheme.bodySmall),
+                        Text('${spent.toStringAsFixed(0)} / ${context.money(limit)}', style: theme.textTheme.bodySmall),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -160,7 +295,7 @@ class _WeeklyProgressCard extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: progress,
                         minHeight: 8,
-                        backgroundColor: color.withOpacity(0.18),
+                        backgroundColor: color.withValues(alpha: 0.18),
                         valueColor: AlwaysStoppedAnimation<Color>(color),
                       ),
                     ),
@@ -178,7 +313,8 @@ class _WeeklyProgressCard extends StatelessWidget {
 
 class _HeaderCard extends StatelessWidget {
   final double totalBalance;
-  const _HeaderCard({required this.totalBalance});
+  final double unlinkedOverspend;
+  const _HeaderCard({required this.totalBalance, required this.unlinkedOverspend});
 
   @override
   Widget build(BuildContext context) {
@@ -192,14 +328,14 @@ class _HeaderCard extends StatelessWidget {
         gradient: LinearGradient(
           colors: isDark
               ? [theme.colorScheme.primaryContainer, theme.colorScheme.surface]
-              : [theme.colorScheme.primary, theme.colorScheme.primary.withOpacity(0.8)],
+              : [theme.colorScheme.primary, theme.colorScheme.primary.withValues(alpha: 0.8)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: theme.colorScheme.primary.withOpacity(0.3),
+            color: theme.colorScheme.primary.withValues(alpha: 0.3),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -213,7 +349,7 @@ class _HeaderCard extends StatelessWidget {
           Row(
             children: [
               Text(
-                '${totalBalance.toStringAsFixed(0)} ₽',
+                context.money(totalBalance),
                 style: theme.textTheme.headlineMedium?.copyWith(
                   color: isDark ? theme.colorScheme.onPrimaryContainer : Colors.white,
                   fontWeight: FontWeight.bold,
@@ -227,6 +363,16 @@ class _HeaderCard extends StatelessWidget {
               ),
             ],
           ),
+          if (unlinkedOverspend > 0) ...[
+            const SizedBox(height: 8),
+            Text(
+              '${l10n.unlinkedOverspend}: ${context.money(-unlinkedOverspend)}',
+              style: TextStyle(
+                color: isDark ? theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.8) : Colors.white70,
+                fontSize: 14,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -237,11 +383,15 @@ class _AccumulationCard extends StatelessWidget {
   final AccumulationCategory acc;
   final double calcBalance;
   final VoidCallback onSubtract;
+  final VoidCallback onTopUp;
+  final VoidCallback onShowHistory;
 
   const _AccumulationCard({
     required this.acc,
     required this.calcBalance,
     required this.onSubtract,
+    required this.onTopUp,
+    required this.onShowHistory,
   });
 
   @override
@@ -260,7 +410,7 @@ class _AccumulationCard extends StatelessWidget {
               children: [
                 Container(
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: color.withOpacity(0.18), shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: color.withValues(alpha: 0.18), shape: BoxShape.circle),
                   child: Icon(Icons.savings_outlined, color: color),
                 ),
                 const SizedBox(width: 16),
@@ -271,14 +421,17 @@ class _AccumulationCard extends StatelessWidget {
                       Text(acc.name, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                       Text(
                         acc.description ?? l10n.addSavings,
-                        style: theme.textTheme.bodySmall?.copyWith(color: theme.textTheme.bodySmall?.color?.withOpacity(0.6)),
+                        style: theme.textTheme.bodySmall?.copyWith(color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6)),
                       ),
                     ],
                   ),
                 ),
                 Text(
-                  '${calcBalance.toStringAsFixed(0)} ₽',
-                  style: theme.textTheme.titleLarge?.copyWith(color: color, fontWeight: FontWeight.bold),
+                  context.money(calcBalance),
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: calcBalance < 0 ? theme.colorScheme.error : color,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ],
             ),
@@ -287,7 +440,7 @@ class _AccumulationCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('${l10n.targetAmount}: ${acc.targetAmount.toStringAsFixed(0)} ₽', style: theme.textTheme.bodySmall),
+                  Text('${l10n.targetAmount}: ${context.money(acc.targetAmount)}', style: theme.textTheme.bodySmall),
                   Text(
                     '${((calcBalance / acc.targetAmount) * 100).clamp(0, 100).toStringAsFixed(1)}%',
                     style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
@@ -300,7 +453,7 @@ class _AccumulationCard extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: (calcBalance / acc.targetAmount).clamp(0.0, 1.0),
                   minHeight: 8,
-                  backgroundColor: color.withOpacity(0.18),
+                  backgroundColor: color.withValues(alpha: 0.18),
                   valueColor: AlwaysStoppedAnimation<Color>(color),
                 ),
               ),
@@ -308,17 +461,35 @@ class _AccumulationCard extends StatelessWidget {
             const SizedBox(height: 12),
             const Divider(height: 1),
             const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: onSubtract,
-                icon: const Icon(Icons.remove_circle_outline, size: 18),
-                label: Text(l10n.subtract),
-                style: TextButton.styleFrom(
-                  foregroundColor: color,
+            Row(
+              children: [
+                IconButton(
+                  tooltip: l10n.operationsHistory,
+                  onPressed: onShowHistory,
+                  icon: Icon(Icons.history, color: color),
                   visualDensity: VisualDensity.compact,
                 ),
-              ),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: onTopUp,
+                  icon: const Icon(Icons.add_circle_outline, size: 18),
+                  label: Text(l10n.topUp),
+                  style: TextButton.styleFrom(
+                    foregroundColor: color,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                TextButton.icon(
+                  onPressed: onSubtract,
+                  icon: const Icon(Icons.remove_circle_outline, size: 18),
+                  label: Text(l10n.subtract),
+                  style: TextButton.styleFrom(
+                    foregroundColor: color,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
