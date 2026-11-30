@@ -76,14 +76,29 @@ jobs:
             "--dart-define=DESKTOP_GOOGLE_CLIENT_ID=$env:DESKTOP_GOOGLE_CLIENT_ID" `
             "--dart-define=DESKTOP_GOOGLE_CLIENT_SECRET=$env:DESKTOP_GOOGLE_CLIENT_SECRET"
 
-      - name: Zip build
+      # Без этих библиотек приложение не запустится там, где не установлен Visual C++ Redistributable.
+      - name: Bundle Visual C++ runtime
         shell: pwsh
-        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath budget-app-windows.zip
+        run: |
+          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            Copy-Item "$env:WINDIR\System32\$dll" build/windows/x64/runner/Release/
+          }
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([^+\s]+)').Matches[0].Groups[1].Value
+          & $iscc "/DAppVersion=$version" "/DSourceDir=$PWD/build/windows/x64/runner/Release" "/DOutputDir=$PWD" windows/installer/budget_tracker.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: budget-app-windows.zip
+          path: budget-app-windows-setup.exe
 
   macos:
     runs-on: macos-latest
@@ -109,13 +124,22 @@ jobs:
             "--dart-define=DESKTOP_GOOGLE_CLIENT_ID=$DESKTOP_GOOGLE_CLIENT_ID" \
             "--dart-define=DESKTOP_GOOGLE_CLIENT_SECRET=$DESKTOP_GOOGLE_CLIENT_SECRET"
 
-      - name: Zip app bundle
-        run: ditto -c -k --keepParent build/macos/Build/Products/Release/budget_app.app budget-app-macos.zip
+      - name: Build disk image
+        run: |
+          mkdir dmg
+          cp -R "build/macos/Build/Products/Release/Budget Tracker.app" dmg/
+          ln -s /Applications dmg/Applications
+          # hdiutil на CI иногда падает с "Resource busy" — повторяем.
+          for i in 1 2 3 4 5; do
+            hdiutil create -volname "Budget Tracker" -srcfolder dmg -ov -format UDZO budget-app-macos.dmg && break
+            sleep 5
+          done
+          test -f budget-app-macos.dmg
 
       - uses: actions/upload-artifact@v4
         with:
           name: macos
-          path: budget-app-macos.zip
+          path: budget-app-macos.dmg
 
   release:
     if: github.ref == 'refs/heads/master'
@@ -143,5 +167,5 @@ jobs:
           make_latest: true
           files: |
             budget-app-android.apk
-            budget-app-windows.zip
-            budget-app-macos.zip
+            budget-app-windows-setup.exe
+            budget-app-macos.dmg

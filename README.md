@@ -6,7 +6,14 @@ Budget App is a personal finance tracker built with Flutter and Firebase. It hel
 
 Web version: https://budget-app-flutter-1678f.web.app
 
-Android, Windows and macOS builds are attached to every [GitHub Release](../../releases/latest).
+Android, Windows and macOS builds are attached to every [GitHub Release](../../releases/latest):
+
+- **Android** — `budget-app-android.apk`
+- **Windows** — `budget-app-windows-setup.exe` (installs for the current user, no admin rights needed).
+  The installer is not code-signed, so SmartScreen may warn: *More info → Run anyway*.
+- **macOS** — `budget-app-macos.dmg`: drag *Budget Tracker* to *Applications*.
+  The app is not notarized: on first launch right-click it → *Open*, or allow it in
+  *System Settings → Privacy & Security*.
 
 ## What It Does
 

@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -85,11 +84,8 @@ class MyApp extends StatelessWidget {
                 darkTheme: AppTheme.darkTheme,
                 routerConfig: appRouter,
                 builder: (context, child) => FinanceErrorListener(child: child!),
-                localizationsDelegates: const [
-                  GlobalMaterialLocalizations.delegate,
-                  GlobalWidgetsLocalizations.delegate,
-                  GlobalCupertinoLocalizations.delegate,
-                ],
+                // Material, Cupertino и базовые строки виджетов из material_ui.
+                localizationsDelegates: GlobalMaterialLocalizations.delegates,
                 supportedLocales: const [
                   Locale('ru'),
                   Locale('en'),

@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../../core/currency/app_currency.dart';
 import '../../../../core/currency/currency_cubit.dart';
@@ -35,7 +36,7 @@ class SettingsScreen extends StatelessWidget {
               title: l10n.about,
               icon: Icons.info_outline_rounded,
               children: [
-                ListTile(title: Text(l10n.appName), subtitle: Text(l10n.madeWithLove), trailing: const Text('1.0.0')),
+                ListTile(title: Text(l10n.appName), subtitle: Text(l10n.madeWithLove), trailing: const _AppVersion()),
               ],
             ),
           ];
@@ -323,4 +324,22 @@ void _showChoiceDialog<T>(
       ),
     ),
   );
+}
+
+/// Версия из сборки: «2.0.0 (12)», где 12 — номер сборки CI.
+class _AppVersion extends StatelessWidget {
+  const _AppVersion();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<PackageInfo>(
+      future: PackageInfo.fromPlatform(),
+      builder: (context, snapshot) {
+        final info = snapshot.data;
+        if (info == null) return const SizedBox.shrink();
+        final build = info.buildNumber.isEmpty ? '' : ' (${info.buildNumber})';
+        return Text('${info.version}$build', style: Theme.of(context).textTheme.bodyMedium);
+      },
+    );
+  }
 }
