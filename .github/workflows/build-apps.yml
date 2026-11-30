@@ -29,6 +29,19 @@ jobs:
 
       - run: flutter pub get
 
+      - name: Set up release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::warning::ANDROID_KEYSTORE_* secrets are not set: APK is signed with a debug key and Google sign-in will not work."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/upload-keystore.p12
+          printf 'storeFile=upload-keystore.p12\nstorePassword=%s\nkeyPassword=%s\nkeyAlias=upload\n' \
+            "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > android/key.properties
+
       - run: flutter build apk --release
 
       - run: mv build/app/outputs/flutter-apk/app-release.apk budget-app-android.apk
@@ -50,7 +63,16 @@ jobs:
 
       - run: flutter pub get
 
-      - run: flutter build windows --release
+      - name: Build Windows app
+        shell: pwsh
+        env:
+          DESKTOP_GOOGLE_CLIENT_ID: ${{ secrets.DESKTOP_GOOGLE_CLIENT_ID }}
+          DESKTOP_GOOGLE_CLIENT_SECRET: ${{ secrets.DESKTOP_GOOGLE_CLIENT_SECRET }}
+        run: |
+          if (-not $env:DESKTOP_GOOGLE_CLIENT_ID) { Write-Output "::warning::DESKTOP_GOOGLE_* secrets are not set: Google sign-in will be unavailable." }
+          flutter build windows --release `
+            "--dart-define=DESKTOP_GOOGLE_CLIENT_ID=$env:DESKTOP_GOOGLE_CLIENT_ID" `
+            "--dart-define=DESKTOP_GOOGLE_CLIENT_SECRET=$env:DESKTOP_GOOGLE_CLIENT_SECRET"
 
       - name: Zip build
         shell: pwsh
@@ -73,7 +95,17 @@ jobs:
 
       - run: flutter pub get
 
-      - run: flutter build macos --release
+      - name: Build macOS app
+        env:
+          DESKTOP_GOOGLE_CLIENT_ID: ${{ secrets.DESKTOP_GOOGLE_CLIENT_ID }}
+          DESKTOP_GOOGLE_CLIENT_SECRET: ${{ secrets.DESKTOP_GOOGLE_CLIENT_SECRET }}
+        run: |
+          if [ -z "$DESKTOP_GOOGLE_CLIENT_ID" ]; then
+            echo "::warning::DESKTOP_GOOGLE_* secrets are not set: Google sign-in will be unavailable."
+          fi
+          flutter build macos --release \
+            "--dart-define=DESKTOP_GOOGLE_CLIENT_ID=$DESKTOP_GOOGLE_CLIENT_ID" \
+            "--dart-define=DESKTOP_GOOGLE_CLIENT_SECRET=$DESKTOP_GOOGLE_CLIENT_SECRET"
 
       - name: Zip app bundle
         run: ditto -c -k --keepParent build/macos/Build/Products/Release/budget_app.app budget-app-macos.zip

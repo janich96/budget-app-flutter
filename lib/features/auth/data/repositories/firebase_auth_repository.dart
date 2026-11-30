@@ -4,6 +4,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/errors/failures.dart';
+import '../desktop_oauth/desktop_google_oauth.dart';
 import '../../domain/repositories/i_auth_repository.dart';
 
 class FirebaseAuthRepository implements IAuthRepository {
@@ -36,6 +37,13 @@ class FirebaseAuthRepository implements IAuthRepository {
         provider.addScope('email');
         provider.addScope('profile');
         userCredential = await _firebaseAuth.signInWithPopup(provider);
+      } else if (usesDesktopGoogleOAuth) {
+        final tokens = await signInWithGoogleInBrowser();
+        final credential = GoogleAuthProvider.credential(
+          idToken: tokens.idToken,
+          accessToken: tokens.accessToken,
+        );
+        userCredential = await _firebaseAuth.signInWithCredential(credential);
       } else {
         final googleUser = await GoogleSignIn.instance.authenticate();
         final googleAuth = googleUser.authentication;
@@ -75,7 +83,7 @@ class FirebaseAuthRepository implements IAuthRepository {
   @override
   Future<Either<Failure, Unit>> signOut() async {
     try {
-      if (!kIsWeb) {
+      if (!kIsWeb && !usesDesktopGoogleOAuth) {
         await GoogleSignIn.instance.signOut();
       }
       await _firebaseAuth.signOut();

@@ -9,6 +9,7 @@ import 'core/di/injection.dart';
 import 'core/l10n/locale_cubit.dart';
 import 'core/currency/currency_cubit.dart';
 import 'core/router/app_router.dart';
+import 'features/auth/data/desktop_oauth/desktop_google_oauth.dart';
 import 'features/auth/domain/repositories/i_auth_repository.dart';
 import 'features/auth/presentation/cubit/auth_cubit.dart';
 import 'features/finance_tracker/domain/repositories/i_finance_repository.dart';
@@ -30,10 +31,14 @@ void main() async {
 
   // Initialize Google Sign-In.
   // Web uses clientId, Android requires serverClientId.
-  await GoogleSignIn.instance.initialize(
-    clientId: kIsWeb ? _webClientId : null,
-    serverClientId: kIsWeb ? null : _webClientId,
-  );
+  // Desktop platforms sign in through the browser instead (google_sign_in
+  // has no Windows implementation and would throw here).
+  if (!usesDesktopGoogleOAuth) {
+    await GoogleSignIn.instance.initialize(
+      clientId: kIsWeb ? _webClientId : null,
+      serverClientId: kIsWeb ? null : _webClientId,
+    );
+  }
 
   // Setup Dependency Injection
   await configureDependencies();
