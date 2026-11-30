@@ -6,6 +6,8 @@ Budget App is a personal finance tracker built with Flutter and Firebase. It hel
 
 Web version: https://budget-app-flutter-1678f.web.app
 
+Android, Windows and macOS builds are attached to every [GitHub Release](../../releases/latest).
+
 ## What It Does
 
 - Google sign-in
@@ -13,7 +15,9 @@ Web version: https://budget-app-flutter-1678f.web.app
 - Store data in Firebase Firestore per user
 - Manage expense categories
 - Manage accumulation categories
-- Track weekly entries and financial history
+- Budget periods: week, 2 weeks, month (from any start day, e.g. payday) or a custom number of days
+- Income per period: see how much is allocated to category limits; the unallocated part goes to a chosen savings
+- Track spending per period and financial history (CSV export)
 - Sync data across devices when signed in
 
 ## Tech Stack
@@ -34,12 +38,20 @@ Web version: https://budget-app-flutter-1678f.web.app
 - `web/` - web entry point and assets
 - `.github/workflows/` - GitHub Actions deployment workflow
 
-## Web Deployment
+## CI / Releases
 
-The web version is deployed to Firebase Hosting through GitHub Actions.
+GitHub Actions on every push to `master`:
 
-- Pushes to the `master` branch trigger an automatic build and deploy
-- The deployed site is available at the link above
+- `firebase-hosting.yml` deploys the web version and `firestore.rules` to Firebase
+- `build-apps.yml` builds Android (APK), Windows and macOS and publishes them as a GitHub Release
+
+Repository secrets used by the builds:
+
+| Secret | Purpose |
+|---|---|
+| `FIREBASE_TOKEN` | Firebase Hosting / rules deploy |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` | Release signing key for the APK (its SHA-1 must be added in Firebase) |
+| `DESKTOP_GOOGLE_CLIENT_ID`, `DESKTOP_GOOGLE_CLIENT_SECRET` | OAuth client of type "Desktop app" for Google sign-in on Windows/macOS |
 
 ## Local Setup
 
@@ -57,6 +69,12 @@ flutter run
 flutter run -d chrome
 ```
 
+4. For Windows/macOS with Google sign-in, pass the desktop OAuth client:
+
+```bash
+flutter run -d windows --dart-define=DESKTOP_GOOGLE_CLIENT_ID=... --dart-define=DESKTOP_GOOGLE_CLIENT_SECRET=...
+```
+
 ## Firebase
 
 This app uses Firebase for authentication and cloud storage. Make sure your Firebase project is configured with:
@@ -70,4 +88,6 @@ This app uses Firebase for authentication and cloud storage. Make sure your Fire
 
 - Web sign-in uses a Firebase popup flow.
 - Android sign-in uses Google Sign-In with Firebase Auth.
+- Windows and macOS sign in through the system browser (OAuth loopback flow with PKCE).
+- The Manrope font is bundled under the SIL Open Font License (`assets/fonts/Manrope-OFL.txt`).
 - Demo mode stores data locally instead of syncing to Firestore.

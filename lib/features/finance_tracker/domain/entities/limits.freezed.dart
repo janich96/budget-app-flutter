@@ -35,30 +35,45 @@ mixin _$Limits {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as Limits;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is Limits &&
-            (identical(other.homeAndEveryday, homeAndEveryday) ||
-                other.homeAndEveryday == homeAndEveryday) &&
-            (identical(other.personal, personal) ||
-                other.personal == personal) &&
-            (identical(other.social, social) || other.social == social) &&
-            (identical(other.bills, bills) || other.bills == bills) &&
-            (identical(other.youtube, youtube) || other.youtube == youtube) &&
-            (identical(other.longTerm, longTerm) ||
-                other.longTerm == longTerm) &&
-            (identical(other.safetyNet, safetyNet) ||
-                other.safetyNet == safetyNet));
+            (identical(other.homeAndEveryday, _this.homeAndEveryday) ||
+                other.homeAndEveryday == _this.homeAndEveryday) &&
+            (identical(other.personal, _this.personal) ||
+                other.personal == _this.personal) &&
+            (identical(other.social, _this.social) ||
+                other.social == _this.social) &&
+            (identical(other.bills, _this.bills) ||
+                other.bills == _this.bills) &&
+            (identical(other.youtube, _this.youtube) ||
+                other.youtube == _this.youtube) &&
+            (identical(other.longTerm, _this.longTerm) ||
+                other.longTerm == _this.longTerm) &&
+            (identical(other.safetyNet, _this.safetyNet) ||
+                other.safetyNet == _this.safetyNet));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, homeAndEveryday, personal,
-      social, bills, youtube, longTerm, safetyNet);
+  int get hashCode {
+    final _this = this as Limits;
+    return Object.hash(
+        runtimeType,
+        _this.homeAndEveryday,
+        _this.personal,
+        _this.social,
+        _this.bills,
+        _this.youtube,
+        _this.longTerm,
+        _this.safetyNet);
+  }
 
   @override
   String toString() {
-    return 'Limits(homeAndEveryday: $homeAndEveryday, personal: $personal, social: $social, bills: $bills, youtube: $youtube, longTerm: $longTerm, safetyNet: $safetyNet)';
+    final _this = this as Limits;
+    return 'Limits(homeAndEveryday: ${_this.homeAndEveryday}, personal: ${_this.personal}, social: ${_this.social}, bills: ${_this.bills}, youtube: ${_this.youtube}, longTerm: ${_this.longTerm}, safetyNet: ${_this.safetyNet})';
   }
 }
 
@@ -366,8 +381,10 @@ class _Limits implements Limits {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, homeAndEveryday, personal,
-      social, bills, youtube, longTerm, safetyNet);
+  int get hashCode {
+    return Object.hash(runtimeType, homeAndEveryday, personal, social, bills,
+        youtube, longTerm, safetyNet);
+  }
 
   @override
   String toString() {

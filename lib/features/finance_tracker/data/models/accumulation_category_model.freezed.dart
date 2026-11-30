@@ -35,29 +35,34 @@ mixin _$AccumulationCategoryModel {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as AccumulationCategoryModel;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is AccumulationCategoryModel &&
-            (identical(other.id, id) || other.id == id) &&
-            (identical(other.name, name) || other.name == name) &&
-            (identical(other.currentBalance, currentBalance) ||
-                other.currentBalance == currentBalance) &&
-            (identical(other.targetAmount, targetAmount) ||
-                other.targetAmount == targetAmount) &&
-            (identical(other.description, description) ||
-                other.description == description) &&
-            (identical(other.colorValue, colorValue) ||
-                other.colorValue == colorValue));
+            (identical(other.id, _this.id) || other.id == _this.id) &&
+            (identical(other.name, _this.name) || other.name == _this.name) &&
+            (identical(other.currentBalance, _this.currentBalance) ||
+                other.currentBalance == _this.currentBalance) &&
+            (identical(other.targetAmount, _this.targetAmount) ||
+                other.targetAmount == _this.targetAmount) &&
+            (identical(other.description, _this.description) ||
+                other.description == _this.description) &&
+            (identical(other.colorValue, _this.colorValue) ||
+                other.colorValue == _this.colorValue));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, id, name, currentBalance,
-      targetAmount, description, colorValue);
+  int get hashCode {
+    final _this = this as AccumulationCategoryModel;
+    return Object.hash(runtimeType, _this.id, _this.name, _this.currentBalance,
+        _this.targetAmount, _this.description, _this.colorValue);
+  }
 
   @override
   String toString() {
-    return 'AccumulationCategoryModel(id: $id, name: $name, currentBalance: $currentBalance, targetAmount: $targetAmount, description: $description, colorValue: $colorValue)';
+    final _this = this as AccumulationCategoryModel;
+    return 'AccumulationCategoryModel(id: ${_this.id}, name: ${_this.name}, currentBalance: ${_this.currentBalance}, targetAmount: ${_this.targetAmount}, description: ${_this.description}, colorValue: ${_this.colorValue})';
   }
 }
 
@@ -356,8 +361,10 @@ class _AccumulationCategoryModel extends AccumulationCategoryModel {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, id, name, currentBalance,
-      targetAmount, description, colorValue);
+  int get hashCode {
+    return Object.hash(runtimeType, id, name, currentBalance, targetAmount,
+        description, colorValue);
+  }
 
   @override
   String toString() {

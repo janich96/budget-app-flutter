@@ -15,6 +15,8 @@ abstract class WeekEntryModel with _$WeekEntryModel {
     @Default({}) Map<String, double> expenses,
     @Default({}) Map<String, double> limitsSnapshot,
     @Default({}) Map<String, String> linksSnapshot,
+    @Default(0.0) double incomeSnapshot,
+    String? remainderLinkSnapshot,
   }) = _WeekEntryModel;
 
   factory WeekEntryModel.fromJson(Map<String, dynamic> json) => 
@@ -28,6 +30,8 @@ abstract class WeekEntryModel with _$WeekEntryModel {
       expenses: entity.expenses,
       limitsSnapshot: entity.limitsSnapshot,
       linksSnapshot: entity.linksSnapshot,
+      incomeSnapshot: entity.incomeSnapshot,
+      remainderLinkSnapshot: entity.remainderLinkSnapshot,
     );
   }
 
@@ -39,6 +43,8 @@ abstract class WeekEntryModel with _$WeekEntryModel {
       expenses: expenses,
       limitsSnapshot: limitsSnapshot,
       linksSnapshot: linksSnapshot,
+      incomeSnapshot: incomeSnapshot,
+      remainderLinkSnapshot: remainderLinkSnapshot,
     );
   }
 }

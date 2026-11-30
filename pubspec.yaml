@@ -45,7 +45,6 @@ dependencies:
   intl: ^0.20.2
   share_plus: ^13.2.0
   equatable: ^2.0.5
-  google_fonts: ^6.2.1
   crypto: ^3.0.8
   http: ^1.6.0
   url_launcher: ^6.3.3
@@ -63,6 +62,22 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # Manrope (SIL Open Font License, assets/fonts/Manrope-OFL.txt) is bundled
+  # so text looks the same offline and every weight is a real font file.
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Manrope-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Manrope-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Manrope-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Manrope-ExtraBold.ttf
+          weight: 800
 
 flutter_launcher_icons:
   image_path: budget-icon.png

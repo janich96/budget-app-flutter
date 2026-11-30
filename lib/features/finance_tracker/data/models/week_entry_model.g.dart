@@ -23,6 +23,8 @@ _WeekEntryModel _$WeekEntryModelFromJson(Map<String, dynamic> json) =>
             (k, e) => MapEntry(k, e as String),
           ) ??
           const {},
+      incomeSnapshot: (json['incomeSnapshot'] as num?)?.toDouble() ?? 0.0,
+      remainderLinkSnapshot: json['remainderLinkSnapshot'] as String?,
     );
 
 Map<String, dynamic> _$WeekEntryModelToJson(_WeekEntryModel instance) =>
@@ -33,4 +35,6 @@ Map<String, dynamic> _$WeekEntryModelToJson(_WeekEntryModel instance) =>
       'expenses': instance.expenses,
       'limitsSnapshot': instance.limitsSnapshot,
       'linksSnapshot': instance.linksSnapshot,
+      'incomeSnapshot': instance.incomeSnapshot,
+      'remainderLinkSnapshot': instance.remainderLinkSnapshot,
     };

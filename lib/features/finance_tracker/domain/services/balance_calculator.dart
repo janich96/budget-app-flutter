@@ -1,16 +1,20 @@
 import '../../../../core/utils/money.dart';
 import '../entities/accumulation_category.dart';
 import '../entities/accumulation_operation.dart';
+import '../entities/expense_category.dart';
 import '../entities/week_entry.dart';
 
 /// Расчёт балансов копилок. Чистые функции без состояния — легко тестировать.
 ///
 /// Баланс копилки = базовый баланс
 ///                + ручные операции (пополнения/списания)
-///                + Σ (лимит − потрачено) по неделям для расходов, привязанных к копилке.
+///                + Σ (лимит − потрачено) по периодам для расходов, привязанных к копилке
+///                + Σ (доход − Σ лимитов) по периодам, где копилка выбрана для остатка дохода.
 /// Перерасход привязанного расхода уменьшает копилку, баланс может быть отрицательным.
+/// Если лимиты больше дохода, разница тоже списывается с копилки для остатка:
+/// так итог совпадает с реальностью «заработал − потратил».
 ///
-/// Общий баланс = Σ балансов копилок − перерасход расходов без копилки.
+/// Общий баланс = Σ балансов копилок − перерасход, которому некуда списаться.
 class BalanceCalculator {
   const BalanceCalculator._();
 
@@ -32,14 +36,25 @@ class BalanceCalculator {
         final spent = entry.expenses[link.key] ?? 0.0;
         cents += toCents(limit) - toCents(spent);
       }
+      if (entry.remainderLinkSnapshot == acc.id) {
+        cents += toCents(unallocatedIncome(entry));
+      }
     }
 
     return fromCents(cents);
   }
 
-  /// Перерасход (положительное число) по расходам, которые на момент записи
-  /// не были привязаны к существующей копилке. Расходы, привязанные к удалённой
-  /// копилке, тоже попадают сюда, чтобы перерасход не терялся.
+  /// Доход за период минус сумма лимитов. 0, если доход в записи не указан.
+  /// Отрицательное значение — лимиты превышают доход.
+  static double unallocatedIncome(WeekEntry entry) {
+    if (entry.incomeSnapshot <= 0) return 0;
+    final limits = entry.limitsSnapshot.values.fold<int>(0, (sum, v) => sum + toCents(v));
+    return fromCents(toCents(entry.incomeSnapshot) - limits);
+  }
+
+  /// Перерасход (положительное число), которому некуда списаться:
+  /// по расходам, не привязанным к существующей копилке, и превышение лимитов
+  /// над доходом, если копилка для остатка не выбрана или удалена.
   static double unlinkedOverspend(
     List<AccumulationCategory> accumulations,
     List<WeekEntry> entries,
@@ -54,6 +69,12 @@ class BalanceCalculator {
 
         final remainder = toCents(entry.limitsSnapshot[expense.key] ?? 0.0) - toCents(expense.value);
         if (remainder < 0) cents -= remainder;
+      }
+
+      final remainderAcc = entry.remainderLinkSnapshot;
+      if (remainderAcc == null || !accIds.contains(remainderAcc)) {
+        final unallocated = toCents(unallocatedIncome(entry));
+        if (unallocated < 0) cents -= unallocated;
       }
     }
 
@@ -71,4 +92,14 @@ class BalanceCalculator {
     }
     return fromCents(cents);
   }
+
+  /// Сумма текущих лимитов категорий — сколько дохода уже распределено.
+  static double allocatedLimits(List<ExpenseCategory> categories) =>
+      fromCents(categories.fold<int>(0, (sum, c) => sum + toCents(c.limit)));
+
+  static double totalSpent(WeekEntry entry) =>
+      fromCents(entry.expenses.values.fold<int>(0, (sum, v) => sum + toCents(v)));
+
+  static double totalLimit(WeekEntry entry) =>
+      fromCents(entry.limitsSnapshot.values.fold<int>(0, (sum, v) => sum + toCents(v)));
 }

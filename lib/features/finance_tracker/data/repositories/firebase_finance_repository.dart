@@ -6,6 +6,7 @@ import 'package:fpdart/fpdart.dart';
 import '../../../../core/errors/failures.dart';
 import '../../domain/entities/accumulation_category.dart';
 import '../../domain/entities/accumulation_operation.dart';
+import '../../domain/entities/budget_settings.dart';
 import '../../domain/entities/finance_snapshot.dart';
 import '../../domain/entities/expense_category.dart';
 import '../../domain/entities/week_entry.dart';
@@ -24,8 +25,11 @@ class FirebaseFinanceRepository implements IFinanceRepository {
 
   static const _operationsCollection = 'accumulation_operations';
 
+  /// Поле документа `users/{uid}` с настройками бюджета.
+  static const _budgetField = 'budget';
+
   /// Получаем путь до данных текущего пользователя
-  DocumentReference? get _userDoc {
+  DocumentReference<Map<String, dynamic>>? get _userDoc {
     final uid = _auth.currentUser?.uid;
     if (uid == null) return null;
     return _firestore.collection('users').doc(uid);
@@ -263,6 +267,27 @@ class FirebaseFinanceRepository implements IFinanceRepository {
     }
   }
 
+  // ================= BUDGET SETTINGS =================
+
+  @override
+  Future<Either<Failure, Unit>> saveBudgetSettings(BudgetSettings settings) async {
+    try {
+      final doc = _userDoc;
+      if (doc == null) {
+        return left(const ServerFailure('User not authenticated'));
+      }
+      await doc.set({_budgetField: settings.toJson()}, SetOptions(merge: true));
+      return right(unit);
+    } catch (e) {
+      return left(ServerFailure('Failed to save budget settings: $e'));
+    }
+  }
+
+  static BudgetSettings _parseBudget(Map<String, dynamic>? data) {
+    final raw = data?[_budgetField];
+    return raw is Map ? BudgetSettings.fromJson(Map<String, dynamic>.from(raw)) : BudgetSettings.defaults;
+  }
+
   @override
   Stream<FinanceSnapshot> watchFinanceSnapshot() async* {
     final doc = _userDoc;
@@ -276,17 +301,21 @@ class FirebaseFinanceRepository implements IFinanceRepository {
     List<AccumulationCategory>? accumulations;
     List<WeekEntry>? entries;
     List<AccumulationOperation>? operations;
+    BudgetSettings? budget;
 
     // Ждём первый ответ от всех коллекций, чтобы не показывать
     // промежуточное состояние (например, "нет копилок", пока они ещё грузятся).
     void emitIfReady() {
-      if (expenses == null || accumulations == null || entries == null || operations == null) return;
+      if (expenses == null || accumulations == null || entries == null || operations == null || budget == null) {
+        return;
+      }
       controller.add(
         FinanceSnapshot(
           expenseCategories: expenses!,
           accumulationCategories: accumulations!,
           weekEntries: entries!,
           accumulationOperations: operations!,
+          budgetSettings: budget!,
         ),
       );
     }
@@ -315,11 +344,23 @@ class FirebaseFinanceRepository implements IFinanceRepository {
       listen('week_entries', (json) => WeekEntryModel.fromJson(json).toEntity(), (v) => entries = v),
       listen(_operationsCollection, (json) => AccumulationOperationModel.fromJson(json).toEntity(), (v) => operations = v),
     ];
+    final userDocSubscription = doc.snapshots().listen(
+      (snapshot) {
+        try {
+          budget = _parseBudget(snapshot.data());
+          emitIfReady();
+        } catch (e, st) {
+          controller.addError(e, st);
+        }
+      },
+      onError: controller.addError,
+    );
 
     controller.onCancel = () async {
       for (final sub in subscriptions) {
         await sub.cancel();
       }
+      await userDocSubscription.cancel();
       await controller.close();
     };
 

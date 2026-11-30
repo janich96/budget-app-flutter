@@ -1,12 +1,13 @@
+import '../entities/budget_settings.dart';
 import '../entities/expense_category.dart';
 import '../entities/week_entry.dart';
 
-/// Собирает недельную запись из введённых трат.
+/// Собирает запись за период из введённых трат.
 ///
-/// Для новой записи лимиты и привязки берутся из текущих настроек категорий.
-/// При редактировании существующей записи сохраняются её исходные снимки:
-/// изменение лимита или привязки категории после факта не должно
-/// задним числом менять старые недели (и балансы копилок).
+/// Для новой записи лимиты, привязки, доход и копилка для остатка берутся
+/// из текущих настроек. При редактировании существующей записи сохраняются
+/// её исходные снимки: изменение лимита, привязки или дохода после факта
+/// не должно задним числом менять старые периоды (и балансы копилок).
 /// Траты по категориям, которые с тех пор удалили, тоже сохраняются.
 WeekEntry buildWeekEntry({
   required String id,
@@ -14,6 +15,7 @@ WeekEntry buildWeekEntry({
   required DateTime endDate,
   required List<ExpenseCategory> categories,
   required Map<String, double> spent,
+  BudgetSettings budget = BudgetSettings.defaults,
   WeekEntry? original,
 }) {
   final expenses = <String, double>{};
@@ -54,5 +56,7 @@ WeekEntry buildWeekEntry({
     expenses: expenses,
     limitsSnapshot: limits,
     linksSnapshot: links,
+    incomeSnapshot: original != null ? original.incomeSnapshot : budget.income,
+    remainderLinkSnapshot: original != null ? original.remainderLinkSnapshot : budget.remainderAccumulationId,
   );
 }

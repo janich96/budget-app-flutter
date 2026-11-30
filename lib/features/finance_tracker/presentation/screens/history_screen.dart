@@ -1,23 +1,27 @@
-import 'package:budget_app/core/l10n/app_localizations.dart';
-import 'package:budget_app/core/currency/money_format.dart';
-import 'package:budget_app/core/utils/money.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../../core/currency/money_format.dart';
+import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/presentation/widgets/ui.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/money.dart';
 import '../../domain/entities/accumulation_category.dart';
 import '../../domain/entities/expense_category.dart';
+import '../../domain/entities/finance_snapshot.dart';
 import '../../domain/entities/week_entry.dart';
+import '../../domain/services/balance_calculator.dart';
 import '../cubit/finance_cubit.dart';
-import '../cubit/finance_state.dart';
+import '../widgets/finance_state_view.dart';
+import '../widgets/period_format.dart';
 
 class HistoryScreen extends StatelessWidget {
   const HistoryScreen({super.key});
 
-  String _formatDate(DateTime d) => DateFormat('dd.MM.yyyy').format(d);
-  String _formatCurrency(BuildContext context, double v) => context.money(v, decimals: 2);
+  static String _csvDate(DateTime d) => DateFormat('dd.MM.yyyy').format(d);
 
   /// Экранирует поле CSV: названия категорий могут содержать запятые и кавычки.
   static String _csvField(String value) {
@@ -25,9 +29,9 @@ class HistoryScreen extends StatelessWidget {
     return '"${value.replaceAll('"', '""')}"';
   }
 
-  String _generateCsv(AppLocalizations l10n, List<ExpenseCategory> expenses, List<WeekEntry> entries) {
+  static String generateCsv(AppLocalizations l10n, List<ExpenseCategory> expenses, List<WeekEntry> entries) {
     final buffer = StringBuffer();
-    buffer.write('${_csvField(l10n.weekStart)},${_csvField(l10n.weekEnd)}');
+    buffer.write('${_csvField(l10n.weekStart)},${_csvField(l10n.weekEnd)},${_csvField(l10n.income)}');
     for (final e in expenses) {
       buffer.write(',${_csvField('${e.name} (${l10n.limit.toLowerCase()})')}'
           ',${_csvField('${e.name} (${l10n.spent.toLowerCase()})')}'
@@ -35,254 +39,316 @@ class HistoryScreen extends StatelessWidget {
     }
     buffer.writeln();
     for (final entry in entries) {
-      buffer.write('${_formatDate(entry.startDate)},${_formatDate(entry.endDate)}');
+      buffer.write('${_csvDate(entry.startDate)},${_csvDate(entry.endDate)},${entry.incomeSnapshot}');
       for (final e in expenses) {
         final limit = entry.limitsSnapshot[e.id] ?? 0.0;
         final spent = entry.expenses[e.id] ?? 0.0;
-        final remainder = roundMoney(limit - spent);
-        buffer.write(',$limit,$spent,$remainder');
+        buffer.write(',$limit,$spent,${roundMoney(limit - spent)}');
       }
       buffer.writeln();
     }
     return buffer.toString();
   }
 
-  void _showDetails(BuildContext context, WeekEntry entry, List<ExpenseCategory> expenses, List<AccumulationCategory> accumulations) {
-    final l10n = AppLocalizations.of(context);
-    final allCategoryIds = {...entry.expenses.keys, ...entry.limitsSnapshot.keys}.toList();
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) {
-        return DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.6,
-          maxChildSize: 0.95,
-          builder: (modalContext, scrollController) {
-            return Padding(
-              padding: const EdgeInsets.all(16),
-              child: ListView(
-                controller: scrollController,
-                children: [
-                  Center(
-                    child: Text(
-                      '${_formatDate(entry.startDate)} — ${_formatDate(entry.endDate)}',
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                  const Divider(height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      ElevatedButton.icon(
-                        onPressed: () {
-                          Navigator.pop(modalContext);
-                          context.push('/add_entry', extra: entry);
-                        },
-                        icon: const Icon(Icons.edit),
-                        label: Text(l10n.edit),
-                      ),
-                      ElevatedButton.icon(
-                        onPressed: () {
-                          Navigator.pop(modalContext);
-                          _confirmDelete(context, entry);
-                        },
-                        icon: const Icon(Icons.delete, color: Colors.white),
-                        label: Text(l10n.delete),
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-                      ),
-                    ],
-                  ),
-                  const Divider(height: 24),
-                  ...allCategoryIds.map((catId) {
-                    final exp = expenses.cast<ExpenseCategory?>().firstWhere(
-                          (e) => e?.id == catId,
-                          orElse: () => null,
-                        );
-                    final name = exp?.name ?? l10n.changedCategory;
-                    final color = exp != null ? Color(exp.colorValue) : Colors.grey;
-                    final limit = entry.limitsSnapshot[catId] ?? 0.0;
-                    final spent = entry.expenses[catId] ?? 0.0;
-                    final remainder = roundMoney(limit - spent);
-                    final linkedAccId = entry.linksSnapshot[catId];
-                    final linkedAcc = accumulations.cast<AccumulationCategory?>().firstWhere(
-                          (a) => a?.id == linkedAccId,
-                          orElse: () => null,
-                        );
-
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-                      leading: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(color: color.withValues(alpha: 0.18), shape: BoxShape.circle),
-                        child: Icon(Icons.payments_outlined, color: color),
-                      ),
-                      title: Text(name, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 18)),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 4),
-                          Text('${l10n.limit}: ${_formatCurrency(modalContext, limit)}', style: TextStyle(color: color.withValues(alpha: 0.85), fontSize: 15, fontWeight: FontWeight.w500)),
-                          if (linkedAcc != null && remainder != 0)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4.0),
-                              child: Text(
-                                '${remainder > 0 ? l10n.redirectedToSavings : l10n.takenFromSavings}: ${linkedAcc.name}',
-                                style: TextStyle(color: color.withValues(alpha: 0.7), fontSize: 14, fontStyle: FontStyle.italic),
-                              ),
-                            ),
-                          if (exp == null)
-                            Text(l10n.changedCategory, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                        ],
-                      ),
-                      trailing: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text('${l10n.spent}: ${_formatCurrency(modalContext, spent)}', style: TextStyle(color: color.withValues(alpha: 0.9), fontSize: 15)),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${l10n.remaining}: ${_formatCurrency(modalContext, remainder)}',
-                            style: TextStyle(
-                              color: remainder >= 0 ? Colors.green : Colors.red,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  void _confirmDelete(BuildContext context, WeekEntry entry) {
-    final l10n = AppLocalizations.of(context);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.deleteRecord),
-        content: Text('${l10n.confirmDeleteRecord} ${_formatDate(entry.startDate)} — ${_formatDate(entry.endDate)}?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.cancel)),
-          TextButton(
-            onPressed: () {
-              context.read<FinanceCubit>().deleteWeekEntry(entry.id);
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.recordDeleted)));
-            },
-            child: Text(l10n.delete, style: const TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.historyTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
-        centerTitle: true,
-        actions: [
-          BlocBuilder<FinanceCubit, FinanceState>(
-            builder: (context, state) {
-              return state.maybeWhen(
-                loaded: (expenses, _, entries, __) => IconButton(
-                  icon: const Icon(Icons.share),
-                  tooltip: l10n.exportCsv,
-                  onPressed: () async {
-                    final csv = _generateCsv(l10n, expenses, entries);
-                    await SharePlus.instance.share(ShareParams(
-                      text: csv,
-                      subject: 'Budget_${DateFormat('yyyy-MM').format(DateTime.now())}.csv',
-                    ));
-                  },
+      body: FinanceStateView(
+        builder: (context, data) {
+          final sorted = [...data.weekEntries]..sort((a, b) => b.startDate.compareTo(a.startDate));
+          return ListView(
+            padding: const EdgeInsets.only(bottom: 32),
+            children: [
+              PageHeader(
+                title: l10n.historyTitle,
+                actions: [
+                  if (sorted.isNotEmpty)
+                    IconButton(
+                      icon: const Icon(Icons.ios_share_rounded),
+                      tooltip: l10n.exportCsv,
+                      onPressed: () => SharePlus.instance.share(ShareParams(
+                        text: generateCsv(l10n, data.expenseCategories, sorted),
+                        subject: 'Budget_${DateFormat('yyyy-MM').format(DateTime.now())}.csv',
+                      )),
+                    ),
+                ],
+              ),
+              PageBody(
+                child: Padding(
+                  padding: PageBody.padding(context),
+                  child: sorted.isEmpty
+                      ? AppCard(
+                          child: EmptyState(
+                            icon: Icons.receipt_long_rounded,
+                            message: l10n.noHistoryYet,
+                            actionLabel: l10n.addPeriodExpenses,
+                            onAction: () => context.go('/add_entry'),
+                          ),
+                        )
+                      : ResponsiveGrid(
+                          minItemWidth: 360,
+                          spacing: 12,
+                          children: [for (final entry in sorted) _HistoryTile(entry: entry, data: data)],
+                        ),
                 ),
-                orElse: () => const SizedBox.shrink(),
-              );
-            },
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _HistoryTile extends StatelessWidget {
+  final WeekEntry entry;
+  final FinanceSnapshot data;
+
+  const _HistoryTile({required this.entry, required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final p = AppPalette.of(context);
+    final limit = BalanceCalculator.totalLimit(entry);
+    final spent = BalanceCalculator.totalSpent(entry);
+    final remainder = roundMoney(limit - spent);
+    final positive = remainder >= 0;
+
+    return AppCard(
+      padding: const EdgeInsets.all(18),
+      onTap: () => _showDetails(context, entry, data),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(formatPeriod(context, entry.startDate, entry.endDate), style: theme.textTheme.titleSmall),
+              ),
+              Pill(
+                text: '${positive ? '+' : '−'}${context.money(remainder.abs())}',
+                color: positive ? p.success : p.danger,
+                icon: positive ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ProgressBar(value: limit > 0 ? spent / limit : (spent > 0 ? 2 : 0), color: theme.colorScheme.primary, height: 6),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${l10n.spent}: ${context.money(spent)} ${l10n.ofLimit} ${context.money(limit)}',
+                  style: theme.textTheme.bodySmall.tabular,
+                ),
+              ),
+              if (entry.incomeSnapshot > 0)
+                Text('${l10n.income}: ${context.money(entry.incomeSnapshot)}', style: theme.textTheme.bodySmall.tabular),
+            ],
           ),
         ],
       ),
-      body: BlocBuilder<FinanceCubit, FinanceState>(
-        builder: (context, state) {
-          return state.maybeWhen(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (m) => Center(child: Text(l10n.error(m), style: const TextStyle(color: Colors.red))),
-            loaded: (expenses, accumulations, entries, _) {
-              if (entries.isEmpty) {
-                return Center(child: Text(l10n.noHistoryYet, textAlign: TextAlign.center));
-              }
+    );
+  }
+}
 
-              final sortedEntries = [...entries]..sort((a, b) => b.startDate.compareTo(a.startDate));
-              return ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: sortedEntries.length,
-                itemBuilder: (context, index) {
-                  final entry = sortedEntries[index];
-                  final totalLimit = fromCents(entry.limitsSnapshot.values.fold(0, (sum, v) => sum + toCents(v)));
-                  final totalSpent = fromCents(entry.expenses.values.fold(0, (sum, v) => sum + toCents(v)));
-                  final totalRemainder = roundMoney(totalLimit - totalSpent);
-
-                  return TweenAnimationBuilder<double>(
-                    duration: Duration(milliseconds: 300 + (index * 50)),
-                    tween: Tween(begin: 0.0, end: 1.0),
-                    curve: Curves.easeOut,
-                    builder: (context, value, child) => Opacity(
-                      opacity: value,
-                      child: Transform.translate(offset: Offset(0, 15 * (1 - value)), child: child),
-                    ),
-                    child: Card(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      child: ListTile(
-                        onTap: () => _showDetails(context, entry, expenses, accumulations),
-                        title: Text(
-                          '${_formatDate(entry.startDate)} — ${_formatDate(entry.endDate)}',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        subtitle: Text(
-                          '${l10n.spent}: ${_formatCurrency(context, totalSpent)} ${l10n.limit.toLowerCase()} ${_formatCurrency(context, totalLimit)}',
-                          style: const TextStyle(fontSize: 14),
-                        ),
-                        trailing: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              _formatCurrency(context, totalRemainder),
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18,
-                                color: totalRemainder >= 0 ? Colors.green : Colors.red,
-                              ),
-                            ),
-                            Icon(
-                              totalRemainder >= 0 ? Icons.arrow_upward : Icons.arrow_downward,
-                              color: totalRemainder >= 0 ? Colors.green : Colors.red,
-                              size: 18,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              );
-            },
-            orElse: () => Center(child: Text(l10n.loading)),
-          );
+void _showDetails(BuildContext context, WeekEntry entry, FinanceSnapshot data) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    constraints: const BoxConstraints(maxWidth: 680),
+    builder: (_) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.7,
+      maxChildSize: 0.95,
+      builder: (sheetContext, scrollController) => _EntryDetails(
+        entry: entry,
+        data: data,
+        scrollController: scrollController,
+        onEdit: () {
+          Navigator.pop(sheetContext);
+          context.push('/add_entry', extra: entry);
         },
+        onDelete: () {
+          Navigator.pop(sheetContext);
+          _confirmDelete(context, entry);
+        },
+      ),
+    ),
+  );
+}
+
+void _confirmDelete(BuildContext context, WeekEntry entry) {
+  final l10n = AppLocalizations.of(context);
+  final p = AppPalette.of(context);
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(l10n.deleteRecord),
+      content: Text('${l10n.confirmDeleteRecord} ${formatPeriod(context, entry.startDate, entry.endDate)}?'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(l10n.cancel)),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: p.danger),
+          onPressed: () {
+            context.read<FinanceCubit>().deleteWeekEntry(entry.id);
+            Navigator.pop(dialogContext);
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.recordDeleted)));
+          },
+          child: Text(l10n.delete),
+        ),
+      ],
+    ),
+  );
+}
+
+class _EntryDetails extends StatelessWidget {
+  final WeekEntry entry;
+  final FinanceSnapshot data;
+  final ScrollController scrollController;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  const _EntryDetails({
+    required this.entry,
+    required this.data,
+    required this.scrollController,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  AccumulationCategory? _acc(String? id) => data.accumulationCategories.where((a) => a.id == id).firstOrNull;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final p = AppPalette.of(context);
+    final ids = {...entry.expenses.keys, ...entry.limitsSnapshot.keys}.toList();
+    final unallocated = BalanceCalculator.unallocatedIncome(entry);
+    final remainderAcc = _acc(entry.remainderLinkSnapshot);
+
+    return ListView(
+      controller: scrollController,
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      children: [
+        Text(formatPeriod(context, entry.startDate, entry.endDate), style: theme.textTheme.titleLarge),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(onPressed: onEdit, icon: const Icon(Icons.edit_rounded), label: Text(l10n.edit)),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: onDelete,
+                style: OutlinedButton.styleFrom(foregroundColor: p.danger),
+                icon: const Icon(Icons.delete_outline_rounded),
+                label: Text(l10n.delete),
+              ),
+            ),
+          ],
+        ),
+        if (entry.incomeSnapshot > 0) ...[
+          const SizedBox(height: 16),
+          AppCard(
+            color: p.cardHigh,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _line(context, l10n.income, context.money(entry.incomeSnapshot, decimals: 2)),
+                _line(
+                  context,
+                  l10n.unallocated,
+                  context.money(unallocated, decimals: 2),
+                  color: unallocated < 0 ? p.danger : p.success,
+                ),
+                if (remainderAcc != null && unallocated != 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      '${unallocated > 0 ? l10n.redirectedToSavings : l10n.takenFromSavings}: ${remainderAcc.name}',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+        for (final id in ids) _categoryRow(context, id),
+      ],
+    );
+  }
+
+  Widget _line(BuildContext context, String label, String value, {Color? color}) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: AppPalette.of(context).muted))),
+          Text(value, style: theme.textTheme.titleSmall?.copyWith(color: color).tabular),
+        ],
+      ),
+    );
+  }
+
+  Widget _categoryRow(BuildContext context, String id) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final p = AppPalette.of(context);
+    final category = data.expenseCategories.where((e) => e.id == id).firstOrNull;
+    final color = category != null ? Color(category.colorValue) : p.muted;
+    final limit = entry.limitsSnapshot[id] ?? 0.0;
+    final spent = entry.expenses[id] ?? 0.0;
+    final remainder = roundMoney(limit - spent);
+    final linked = _acc(entry.linksSnapshot[id]);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CategoryAvatar(color: color, icon: Icons.shopping_bag_rounded, size: 40),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(category?.name ?? l10n.changedCategory, style: theme.textTheme.titleSmall),
+                    ),
+                    Text(
+                      context.money(remainder, decimals: 2),
+                      style: theme.textTheme.titleSmall?.copyWith(color: remainder >= 0 ? p.success : p.danger).tabular,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ProgressBar(value: limit > 0 ? spent / limit : (spent > 0 ? 2 : 0), color: color, height: 6),
+                const SizedBox(height: 6),
+                Text(
+                  '${l10n.spent}: ${context.money(spent, decimals: 2)} ${l10n.ofLimit} ${context.money(limit, decimals: 2)}',
+                  style: theme.textTheme.bodySmall.tabular,
+                ),
+                if (linked != null && remainder != 0)
+                  Text(
+                    '${remainder > 0 ? l10n.redirectedToSavings : l10n.takenFromSavings}: ${linked.name}',
+                    style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

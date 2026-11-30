@@ -2,14 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/l10n/app_localizations.dart';
-import '../../../../core/l10n/locale_cubit.dart';
 import '../../../../core/currency/app_currency.dart';
 import '../../../../core/currency/currency_cubit.dart';
-import '../../../auth/presentation/cubit/auth_cubit.dart';
+import '../../../../core/currency/money_format.dart';
+import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/l10n/locale_cubit.dart';
+import '../../../../core/presentation/widgets/ui.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_cubit.dart';
-import '../cubit/finance_cubit.dart';
-import '../cubit/finance_state.dart';
+import '../../../auth/presentation/cubit/auth_cubit.dart';
+import '../../../auth/presentation/cubit/auth_state.dart';
+import '../../domain/entities/finance_snapshot.dart';
+import '../widgets/budget_dialogs.dart';
+import '../widgets/finance_state_view.dart';
+import '../widgets/period_format.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -19,81 +25,48 @@ class SettingsScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.settings, style: const TextStyle(fontWeight: FontWeight.bold)),
-        centerTitle: true,
-      ),
-      body: BlocBuilder<FinanceCubit, FinanceState>(
-        builder: (context, state) {
+      body: FinanceStateView(
+        builder: (context, data) {
+          final sections = [
+            _BudgetSection(data: data),
+            const _AppearanceSection(),
+            const _AccountSection(),
+            _Section(
+              title: l10n.about,
+              icon: Icons.info_outline_rounded,
+              children: [
+                ListTile(title: Text(l10n.appName), subtitle: Text(l10n.madeWithLove), trailing: const Text('1.0.0')),
+              ],
+            ),
+          ];
+
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.only(bottom: 32),
             children: [
-              _SectionHeader(title: l10n.chooseLanguage),
-              BlocBuilder<LocaleCubit, Locale>(
-                builder: (context, locale) {
-                  return ListTile(
-                    leading: const Icon(Icons.language_outlined),
-                    title: Text(l10n.chooseLanguage),
-                    subtitle: Text(locale.languageCode == 'en' ? l10n.english : l10n.russian),
-                    onTap: () => _showLanguageDialog(context, locale),
-                  );
-                },
-              ),
-              const Divider(height: 40),
-              _SectionHeader(title: l10n.currency),
-              BlocBuilder<CurrencyCubit, AppCurrency>(
-                builder: (context, currency) {
-                  return ListTile(
-                    leading: const Icon(Icons.currency_exchange_outlined),
-                    title: Text(l10n.currency),
-                    subtitle: Text('${l10n.currencyName(currency)} (${currency.symbol})'),
-                    onTap: () => _showCurrencyDialog(context, currency),
-                  );
-                },
-              ),
-              const Divider(height: 40),
-              _SectionHeader(title: l10n.theme),
-              BlocBuilder<ThemeCubit, ThemeMode>(
-                builder: (context, themeMode) {
-                  return ListTile(
-                    leading: const Icon(Icons.palette_outlined),
-                    title: Text(l10n.theme),
-                    subtitle: Text(_getThemeName(context, themeMode)),
-                    onTap: () => _showThemeDialog(context, themeMode),
-                  );
-                },
-              ),
-              const Divider(height: 40),
-              _SectionHeader(title: l10n.user),
-              ListTile(
-                leading: const Icon(Icons.person_outline),
-                title: Text(l10n.user),
-                subtitle: Text(l10n.loggedIn),
-                trailing: IconButton(
-                  icon: const Icon(Icons.logout, color: Colors.red),
-                  onPressed: () async {
-                    await context.read<AuthCubit>().signOut();
-                    if (context.mounted) context.go('/login');
-                  },
+              PageHeader(title: l10n.settings),
+              PageBody(
+                child: Padding(
+                  padding: PageBody.padding(context),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth >= 900) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: Column(children: [sections[0], const SizedBox(height: 20), sections[3]])),
+                            const SizedBox(width: 20),
+                            Expanded(child: Column(children: [sections[1], const SizedBox(height: 20), sections[2]])),
+                          ],
+                        );
+                      }
+                      return Column(
+                        children: [
+                          for (final s in sections) ...[s, const SizedBox(height: 20)],
+                        ],
+                      );
+                    },
+                  ),
                 ),
-              ),
-              const Divider(height: 40),
-              _SectionHeader(title: l10n.appName),
-              ListTile(
-                title: Text(l10n.version),
-                trailing: const Text('1.0.0'),
-              ),
-              ListTile(
-                title: Text(l10n.madeWithLove),
-              ),
-              const Divider(height: 40),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.logout, color: Colors.red),
-                label: Text(l10n.signOut, style: const TextStyle(color: Colors.red)),
-                onPressed: () async {
-                  await context.read<AuthCubit>().signOut();
-                  if (context.mounted) context.go('/login');
-                },
               ),
             ],
           );
@@ -101,115 +74,253 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
-
-  /// Диалог выбора одного варианта из списка.
-  void _showChoiceDialog<T>(
-    BuildContext context, {
-    required String title,
-    required T current,
-    required List<({T value, String label, String? trailing})> options,
-    required void Function(T value) onSelected,
-  }) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: RadioGroup<T>(
-            groupValue: current,
-            onChanged: (val) {
-              if (val != null) onSelected(val);
-              Navigator.pop(dialogContext);
-            },
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                for (final option in options)
-                  RadioListTile<T>(
-                    title: Text(option.label),
-                    secondary: option.trailing == null
-                        ? null
-                        : Text(option.trailing!, style: Theme.of(dialogContext).textTheme.titleMedium),
-                    value: option.value,
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showLanguageDialog(BuildContext context, Locale currentLocale) {
-    final l10n = AppLocalizations.of(context);
-    _showChoiceDialog<String>(
-      context,
-      title: l10n.chooseLanguage,
-      current: currentLocale.languageCode,
-      options: [
-        (value: 'ru', label: l10n.russian, trailing: null),
-        (value: 'en', label: l10n.english, trailing: null),
-      ],
-      onSelected: (code) => context.read<LocaleCubit>().setLocale(Locale(code)),
-    );
-  }
-
-  void _showCurrencyDialog(BuildContext context, AppCurrency currentCurrency) {
-    final l10n = AppLocalizations.of(context);
-    _showChoiceDialog<AppCurrency>(
-      context,
-      title: l10n.chooseCurrency,
-      current: currentCurrency,
-      options: [
-        for (final currency in AppCurrency.values)
-          (value: currency, label: l10n.currencyName(currency), trailing: currency.symbol),
-      ],
-      onSelected: (currency) => context.read<CurrencyCubit>().setCurrency(currency),
-    );
-  }
-
-  void _showThemeDialog(BuildContext context, ThemeMode currentMode) {
-    final l10n = AppLocalizations.of(context);
-    _showChoiceDialog<ThemeMode>(
-      context,
-      title: l10n.chooseTheme,
-      current: currentMode,
-      options: [
-        (value: ThemeMode.system, label: l10n.systemTheme, trailing: null),
-        (value: ThemeMode.light, label: l10n.lightTheme, trailing: null),
-        (value: ThemeMode.dark, label: l10n.darkTheme, trailing: null),
-      ],
-      onSelected: (mode) => context.read<ThemeCubit>().updateTheme(mode),
-    );
-  }
-
-  String _getThemeName(BuildContext context, ThemeMode mode) {
-    final l10n = AppLocalizations.of(context);
-    switch (mode) {
-      case ThemeMode.system:
-        return l10n.systemTheme;
-      case ThemeMode.light:
-        return l10n.lightTheme;
-      case ThemeMode.dark:
-        return l10n.darkTheme;
-    }
-  }
 }
 
-class _SectionHeader extends StatelessWidget {
+class _Section extends StatelessWidget {
   final String title;
-  const _SectionHeader({required this.title});
+  final IconData icon;
+  final List<Widget> children;
+
+  const _Section({required this.title, required this.icon, required this.children});
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+    final theme = Theme.of(context);
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: Row(
+              children: [
+                Icon(icon, size: 20, color: theme.colorScheme.primary),
+                const SizedBox(width: 10),
+                Text(title, style: theme.textTheme.titleMedium),
+              ],
+            ),
+          ),
+          ...children,
+        ],
       ),
     );
   }
+}
+
+class _SettingTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String value;
+  final VoidCallback onTap;
+
+  const _SettingTile({required this.icon, required this.title, required this.value, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    return ListTile(
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: Text(value, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: p.muted)),
+      trailing: Icon(Icons.chevron_right_rounded, color: p.muted),
+      onTap: onTap,
+    );
+  }
+}
+
+class _BudgetSection extends StatelessWidget {
+  final FinanceSnapshot data;
+  const _BudgetSection({required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final settings = data.budgetSettings;
+    final remainder = data.accumulationCategories.where((a) => a.id == settings.remainderAccumulationId).firstOrNull;
+
+    return _Section(
+      title: l10n.budget,
+      icon: Icons.account_balance_wallet_outlined,
+      children: [
+        _SettingTile(
+          icon: Icons.date_range_rounded,
+          title: l10n.budgetPeriod,
+          value: periodDescription(context, settings),
+          onTap: () => editBudgetPeriod(context),
+        ),
+        _SettingTile(
+          icon: Icons.payments_outlined,
+          title: l10n.incomePerPeriod,
+          value: settings.hasIncome ? context.money(settings.income) : l10n.incomeNotSet,
+          onTap: () => editIncome(context),
+        ),
+        _SettingTile(
+          icon: Icons.savings_outlined,
+          title: l10n.remainderSavings,
+          value: remainder?.name ?? l10n.notSelected,
+          onTap: () => editRemainderSavings(context),
+        ),
+      ],
+    );
+  }
+}
+
+class _AppearanceSection extends StatelessWidget {
+  const _AppearanceSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final locale = context.watch<LocaleCubit>().state;
+    final currency = context.watch<CurrencyCubit>().state;
+    final themeMode = context.watch<ThemeCubit>().state;
+
+    return _Section(
+      title: l10n.appearance,
+      icon: Icons.palette_outlined,
+      children: [
+        _SettingTile(
+          icon: Icons.brightness_6_outlined,
+          title: l10n.theme,
+          value: _themeName(l10n, themeMode),
+          onTap: () => _showChoiceDialog<ThemeMode>(
+            context,
+            title: l10n.chooseTheme,
+            current: themeMode,
+            options: [
+              (value: ThemeMode.system, label: l10n.systemTheme, trailing: null),
+              (value: ThemeMode.dark, label: l10n.darkTheme, trailing: null),
+              (value: ThemeMode.light, label: l10n.lightTheme, trailing: null),
+            ],
+            onSelected: (mode) => context.read<ThemeCubit>().updateTheme(mode),
+          ),
+        ),
+        _SettingTile(
+          icon: Icons.translate_rounded,
+          title: l10n.chooseLanguage,
+          value: locale.languageCode == 'en' ? l10n.english : l10n.russian,
+          onTap: () => _showChoiceDialog<String>(
+            context,
+            title: l10n.chooseLanguage,
+            current: locale.languageCode,
+            options: [
+              (value: 'ru', label: l10n.russian, trailing: null),
+              (value: 'en', label: l10n.english, trailing: null),
+            ],
+            onSelected: (code) => context.read<LocaleCubit>().setLocale(Locale(code)),
+          ),
+        ),
+        _SettingTile(
+          icon: Icons.currency_exchange_rounded,
+          title: l10n.currency,
+          value: '${l10n.currencyName(currency)} (${currency.symbol})',
+          onTap: () => _showChoiceDialog<AppCurrency>(
+            context,
+            title: l10n.chooseCurrency,
+            current: currency,
+            options: [
+              for (final c in AppCurrency.values) (value: c, label: l10n.currencyName(c), trailing: c.symbol),
+            ],
+            onSelected: (c) => context.read<CurrencyCubit>().setCurrency(c),
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _themeName(AppLocalizations l10n, ThemeMode mode) => switch (mode) {
+        ThemeMode.system => l10n.systemTheme,
+        ThemeMode.light => l10n.lightTheme,
+        ThemeMode.dark => l10n.darkTheme,
+      };
+}
+
+class _AccountSection extends StatelessWidget {
+  const _AccountSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final p = AppPalette.of(context);
+    final auth = context.watch<AuthCubit>().state;
+    final user = auth.maybeWhen(authenticated: (user) => user, orElse: () => null);
+
+    final name = user?.displayName ?? user?.email ?? l10n.user;
+    final subtitle = user == null ? l10n.demoModeAccount : (user.email ?? l10n.loggedIn);
+
+    return _Section(
+      title: l10n.account,
+      icon: Icons.person_outline_rounded,
+      children: [
+        ListTile(
+          leading: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(gradient: p.brand, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: Text(
+              name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+              style: theme.textTheme.titleMedium?.copyWith(color: Colors.white),
+            ),
+          ),
+          title: Text(name, overflow: TextOverflow.ellipsis),
+          subtitle: Text(subtitle, style: theme.textTheme.bodySmall),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(foregroundColor: p.danger),
+            icon: const Icon(Icons.logout_rounded),
+            label: Text(l10n.signOut),
+            onPressed: () async {
+              await context.read<AuthCubit>().signOut();
+              if (context.mounted) context.go('/login');
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Диалог выбора одного варианта из списка.
+void _showChoiceDialog<T>(
+  BuildContext context, {
+  required String title,
+  required T current,
+  required List<({T value, String label, String? trailing})> options,
+  required void Function(T value) onSelected,
+}) {
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(title),
+      contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+      content: SizedBox(
+        width: 400,
+        child: RadioGroup<T>(
+          groupValue: current,
+          onChanged: (val) {
+            if (val != null) onSelected(val);
+            Navigator.pop(dialogContext);
+          },
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final option in options)
+                RadioListTile<T>(
+                  title: Text(option.label),
+                  secondary: option.trailing == null
+                      ? null
+                      : Text(option.trailing!, style: Theme.of(dialogContext).textTheme.titleMedium),
+                  value: option.value,
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

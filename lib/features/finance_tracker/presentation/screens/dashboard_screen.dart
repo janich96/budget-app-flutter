@@ -1,17 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/currency/money_format.dart';
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/presentation/widgets/ui.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/money.dart';
 import '../../domain/entities/accumulation_category.dart';
-import '../../domain/entities/accumulation_operation.dart';
-import '../../domain/services/balance_calculator.dart';
+import '../../domain/entities/budget_settings.dart';
 import '../../domain/entities/expense_category.dart';
+import '../../domain/entities/finance_snapshot.dart';
 import '../../domain/entities/week_entry.dart';
+import '../../domain/services/balance_calculator.dart';
 import '../cubit/finance_cubit.dart';
-import '../cubit/finance_state.dart';
+import '../cubit/finance_state_x.dart';
+import '../widgets/allocation_card.dart';
+import '../widgets/finance_state_view.dart';
+import '../widgets/period_format.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -20,94 +27,467 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.dashboard, style: const TextStyle(fontWeight: FontWeight.bold)),
-        centerTitle: true,
-      ),
-      body: BlocBuilder<FinanceCubit, FinanceState>(
-        builder: (context, state) {
-          return state.maybeWhen(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (m) => Center(child: Text(l10n.error(m), style: const TextStyle(color: Colors.red))),
-            loaded: (expenses, accumulations, entries, operations) {
-              if (accumulations.isEmpty) {
-                return Center(child: Text(l10n.noAccumulationCategories, textAlign: TextAlign.center));
-              }
+      body: FinanceStateView(
+        builder: (context, data) {
+          final settings = data.budgetSettings;
+          final current = settings.currentPeriod(DateTime.now());
+          final currentEntry = entryForPeriod(data.weekEntries, current);
+          final sorted = [...data.weekEntries]..sort((a, b) => b.startDate.compareTo(a.startDate));
+          final shownEntry = currentEntry ?? sorted.firstOrNull;
 
-              final unlinkedOverspend = BalanceCalculator.unlinkedOverspend(accumulations, entries);
-              final totalBalance = BalanceCalculator.totalBalance(accumulations, entries, operations);
+          final hero = _BalanceHero(data: data, current: current, currentEntry: currentEntry);
+          final period = _PeriodCard(
+            data: data,
+            entry: shownEntry,
+            isCurrent: currentEntry != null,
+            current: current,
+          );
+          final savings = _SavingsSection(data: data);
 
-              final sortedEntries = [...entries]..sort((a, b) => b.startDate.compareTo(a.startDate));
-
-              return ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                children: [
-                  _HeaderCard(totalBalance: totalBalance, unlinkedOverspend: unlinkedOverspend),
-                  const SizedBox(height: 24),
-                  if (sortedEntries.isNotEmpty) ...[
-                    Text(l10n.lastPeriod, style: Theme.of(context).textTheme.titleLarge),
-                    const SizedBox(height: 16),
-                    _WeeklyProgressCard(lastEntry: sortedEntries.first, expenses: expenses),
-                    const SizedBox(height: 24),
-                  ],
-                  Text(l10n.mySavings, style: Theme.of(context).textTheme.titleLarge),
-                  const SizedBox(height: 16),
-                  ...accumulations.asMap().entries.map((entry) {
-                    final index = entry.key;
-                    final acc = entry.value;
-                    final calcBalance = BalanceCalculator.accumulationBalance(acc, entries, operations);
-
-                    return TweenAnimationBuilder<double>(
-                      duration: Duration(milliseconds: 400 + (index * 100)),
-                      tween: Tween(begin: 0.0, end: 1.0),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, value, child) {
-                        return Transform.translate(
-                          offset: Offset(0, 20 * (1 - value)),
-                          child: Opacity(opacity: value, child: child),
+          return ListView(
+            padding: const EdgeInsets.only(bottom: 32),
+            children: [
+              PageHeader(title: l10n.dashboard, subtitle: periodDescription(context, settings)),
+              PageBody(
+                child: Padding(
+                  padding: PageBody.padding(context),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth >= 960) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 6, child: Column(children: [hero, const SizedBox(height: 20), period])),
+                            const SizedBox(width: 24),
+                            Expanded(
+                              flex: 5,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [AllocationCard(data: data), const SizedBox(height: 20), savings],
+                              ),
+                            ),
+                          ],
                         );
-                      },
-                      child: _AccumulationCard(
-                        acc: acc,
-                        calcBalance: calcBalance,
-                        onSubtract: () => _showAmountDialog(context, acc, isTopUp: false),
-                        onTopUp: () => _showAmountDialog(context, acc, isTopUp: true),
-                        onShowHistory: () => _showOperationsSheet(context, acc),
-                      ),
-                    );
-                  }),
-                ],
-              );
-            },
-            orElse: () => Center(child: Text(l10n.loading)),
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          hero,
+                          const SizedBox(height: 20),
+                          period,
+                          const SizedBox(height: 20),
+                          AllocationCard(data: data),
+                          const SizedBox(height: 20),
+                          savings,
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
           );
         },
       ),
     );
   }
+}
 
-  Future<void> _showAmountDialog(BuildContext context, AccumulationCategory acc, {required bool isTopUp}) async {
-    final cubit = context.read<FinanceCubit>();
-    final result = await showDialog<({double amount, String comment})>(
-      context: context,
-      builder: (_) => _AmountDialog(acc: acc, isTopUp: isTopUp),
-    );
-    if (result == null) return;
-    await cubit.addAccumulationOperation(
-      acc,
-      isTopUp ? result.amount : -result.amount,
-      comment: result.comment,
+class _BalanceHero extends StatelessWidget {
+  final FinanceSnapshot data;
+  final PeriodRange current;
+  final WeekEntry? currentEntry;
+
+  const _BalanceHero({required this.data, required this.current, required this.currentEntry});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final total = BalanceCalculator.totalBalance(data.accumulationCategories, data.weekEntries, data.accumulationOperations);
+    final unlinked = BalanceCalculator.unlinkedOverspend(data.accumulationCategories, data.weekEntries);
+
+    final entry = currentEntry;
+    final limits = entry != null ? BalanceCalculator.totalLimit(entry) : BalanceCalculator.allocatedLimits(data.expenseCategories);
+    final spent = entry != null ? BalanceCalculator.totalSpent(entry) : 0.0;
+    final left = roundMoney(limits - spent);
+    final daysLeft = daysBetween(DateTime.now(), current.end) + 1;
+
+    final white70 = Colors.white.withValues(alpha: 0.75);
+
+    return HeroCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(l10n.generalBalance, style: theme.textTheme.titleSmall?.copyWith(color: white70))),
+              Pill(text: formatRange(context, current), color: Colors.white, icon: Icons.calendar_today_rounded, onGradient: true),
+            ],
+          ),
+          const SizedBox(height: 10),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              context.money(total),
+              style: theme.textTheme.displaySmall?.copyWith(color: Colors.white, fontSize: 40).tabular,
+            ),
+          ),
+          if (unlinked > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('${l10n.unlinkedOverspend}: ${context.money(-unlinked)}', style: theme.textTheme.bodySmall?.copyWith(color: white70)),
+            ),
+          const SizedBox(height: 22),
+          Container(height: 1, color: Colors.white.withValues(alpha: 0.18)),
+          const SizedBox(height: 18),
+          Wrap(
+            spacing: 28,
+            runSpacing: 14,
+            children: [
+              if (data.budgetSettings.hasIncome) _HeroStat(label: l10n.income, value: context.money(data.budgetSettings.income)),
+              _HeroStat(label: l10n.spent, value: context.money(spent)),
+              _HeroStat(label: left >= 0 ? l10n.leftToSpend : l10n.overspent, value: context.money(left.abs())),
+              if (daysLeft > 0) _HeroStat(label: l10n.currentPeriod, value: l10n.daysLeft(daysLeft)),
+            ],
+          ),
+        ],
+      ),
     );
   }
+}
 
-  void _showOperationsSheet(BuildContext context, AccumulationCategory acc) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => _OperationsSheet(acc: acc),
+class _HeroStat extends StatelessWidget {
+  final String label;
+  final String value;
+  const _HeroStat({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label, style: theme.textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.7))),
+        const SizedBox(height: 2),
+        Text(value, style: theme.textTheme.titleMedium?.copyWith(color: Colors.white).tabular),
+      ],
     );
   }
+}
+
+class _PeriodCard extends StatelessWidget {
+  final FinanceSnapshot data;
+  final WeekEntry? entry;
+  final bool isCurrent;
+  final PeriodRange current;
+
+  const _PeriodCard({required this.data, required this.entry, required this.isCurrent, required this.current});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final p = AppPalette.of(context);
+    final entry = this.entry;
+
+    if (entry == null) {
+      return AppCard(
+        child: EmptyState(
+          icon: Icons.receipt_long_rounded,
+          message: l10n.noWeeklyExpenses,
+          actionLabel: l10n.addPeriodExpenses,
+          onAction: () => context.go('/add_entry'),
+        ),
+      );
+    }
+
+    final limit = BalanceCalculator.totalLimit(entry);
+    final spent = BalanceCalculator.totalSpent(entry);
+    final left = roundMoney(limit - spent);
+    final ids = {...entry.limitsSnapshot.keys, ...entry.expenses.keys}.toList();
+    final rows = [
+      for (final id in ids)
+        (
+          category: data.expenseCategories.where((c) => c.id == id).firstOrNull,
+          limit: entry.limitsSnapshot[id] ?? 0.0,
+          spent: entry.expenses[id] ?? 0.0,
+        ),
+    ]..sort((a, b) => b.spent.compareTo(a.spent));
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(isCurrent ? l10n.currentPeriod : l10n.lastPeriod, style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 2),
+                    Text(formatPeriod(context, entry.startDate, entry.endDate), style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: l10n.edit,
+                onPressed: () => context.push('/add_entry', extra: entry),
+                icon: const Icon(Icons.edit_rounded, size: 20),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              RingProgress(
+                value: limit > 0 ? spent / limit : (spent > 0 ? 2 : 0),
+                colors: p.brandGradient,
+                size: 112,
+                stroke: 11,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      limit > 0 ? '${(spent / limit * 100).round()}%' : '—',
+                      style: theme.textTheme.titleLarge.tabular,
+                    ),
+                    Text(l10n.spent.toLowerCase(), style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 20),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(left >= 0 ? l10n.leftToSpend : l10n.overspent, style: theme.textTheme.bodySmall),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        context.money(left.abs()),
+                        style: theme.textTheme.headlineSmall?.copyWith(color: left >= 0 ? p.success : p.danger).tabular,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text('${context.money(spent)} ${l10n.ofLimit} ${context.money(limit)}', style: theme.textTheme.bodySmall.tabular),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (rows.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            for (final row in rows) _CategoryProgressRow(category: row.category, limit: row.limit, spent: row.spent),
+          ],
+          if (!isCurrent) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => context.go('/add_entry'),
+                icon: const Icon(Icons.add_rounded),
+                label: Text('${l10n.addPeriodExpenses}: ${formatRange(context, current)}'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CategoryProgressRow extends StatelessWidget {
+  final ExpenseCategory? category;
+  final double limit;
+  final double spent;
+
+  const _CategoryProgressRow({required this.category, required this.limit, required this.spent});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final p = AppPalette.of(context);
+    final color = category != null ? Color(category!.colorValue) : p.muted;
+    final over = spent > limit;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        children: [
+          CategoryAvatar(color: color, icon: Icons.shopping_bag_rounded, size: 36),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        category?.name ?? l10n.removed,
+                        style: theme.textTheme.titleSmall,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Text(
+                      '${context.money(spent)} / ${context.money(limit)}',
+                      style: theme.textTheme.bodySmall?.copyWith(color: over ? p.danger : null, fontWeight: over ? FontWeight.w700 : null).tabular,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                ProgressBar(value: limit > 0 ? spent / limit : (spent > 0 ? 2 : 0), color: color, height: 6),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SavingsSection extends StatelessWidget {
+  final FinanceSnapshot data;
+  const _SavingsSection({required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          title: l10n.mySavings,
+          trailing: TextButton.icon(
+            onPressed: () => context.go('/categories'),
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: Text(l10n.addAccumulation),
+          ),
+        ),
+        if (data.accumulationCategories.isEmpty)
+          AppCard(child: EmptyState(icon: Icons.savings_rounded, message: l10n.noAccumulationCategories))
+        else
+          ResponsiveGrid(
+            minItemWidth: 280,
+            children: [
+              for (final acc in data.accumulationCategories)
+                _SavingsCard(
+                  acc: acc,
+                  balance: BalanceCalculator.accumulationBalance(acc, data.weekEntries, data.accumulationOperations),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _SavingsCard extends StatelessWidget {
+  final AccumulationCategory acc;
+  final double balance;
+
+  const _SavingsCard({required this.acc, required this.balance});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final p = AppPalette.of(context);
+    final color = Color(acc.colorValue);
+    final hasTarget = acc.targetAmount > 0;
+    final progress = hasTarget ? balance / acc.targetAmount : 0.0;
+
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(20, 18, 12, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              CategoryAvatar(color: color, icon: Icons.savings_rounded, size: 40),
+              const SizedBox(width: 12),
+              Expanded(child: Text(acc.name, style: theme.textTheme.titleSmall, overflow: TextOverflow.ellipsis)),
+              IconButton(
+                tooltip: l10n.operationsHistory,
+                onPressed: () => _showOperationsSheet(context, acc),
+                icon: Icon(Icons.history_rounded, color: p.muted, size: 20),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                context.money(balance),
+                style: theme.textTheme.headlineSmall?.copyWith(color: balance < 0 ? p.danger : null).tabular,
+              ),
+            ),
+          ),
+          if (hasTarget) ...[
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ProgressBar(value: progress.clamp(0.0, 1.0), color: color),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '${(progress * 100).clamp(0, 999).toStringAsFixed(0)}% · ${l10n.targetAmount.toLowerCase()} ${context.money(acc.targetAmount)}',
+              style: theme.textTheme.bodySmall.tabular,
+            ),
+          ],
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextButton.icon(
+                  onPressed: () => _showAmountDialog(context, acc, isTopUp: true),
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: Text(l10n.topUp, overflow: TextOverflow.ellipsis),
+                  style: TextButton.styleFrom(foregroundColor: color),
+                ),
+              ),
+              Expanded(
+                child: TextButton.icon(
+                  onPressed: () => _showAmountDialog(context, acc, isTopUp: false),
+                  icon: const Icon(Icons.remove_rounded, size: 18),
+                  label: Text(l10n.subtract, overflow: TextOverflow.ellipsis),
+                  style: TextButton.styleFrom(foregroundColor: p.muted),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> _showAmountDialog(BuildContext context, AccumulationCategory acc, {required bool isTopUp}) async {
+  final cubit = context.read<FinanceCubit>();
+  final result = await showDialog<({double amount, String comment})>(
+    context: context,
+    builder: (_) => _AmountDialog(acc: acc, isTopUp: isTopUp),
+  );
+  if (result == null) return;
+  await cubit.addAccumulationOperation(acc, isTopUp ? result.amount : -result.amount, comment: result.comment);
+}
+
+void _showOperationsSheet(BuildContext context, AccumulationCategory acc) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    constraints: const BoxConstraints(maxWidth: 640),
+    builder: (_) => _OperationsSheet(acc: acc),
+  );
 }
 
 class _AmountDialog extends StatefulWidget {
@@ -144,35 +524,31 @@ class _AmountDialogState extends State<_AmountDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AlertDialog(
-      title: Text('${widget.isTopUp ? l10n.topUp : l10n.deductFrom} "${widget.acc.name}"'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _amountCtrl,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              labelText: l10n.amount,
-              suffixText: context.currencySymbol,
-              errorText: _amountError,
+      title: Text('${widget.isTopUp ? l10n.topUp : l10n.deductFrom} «${widget.acc.name}»'),
+      content: SizedBox(
+        width: 380,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _amountCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: l10n.amount, suffixText: context.currencySymbol, errorText: _amountError),
+              autofocus: true,
             ),
-            autofocus: true,
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _commentCtrl,
-            decoration: InputDecoration(labelText: l10n.commentOptional),
-            textCapitalization: TextCapitalization.sentences,
-            onSubmitted: (_) => _submit(),
-          ),
-        ],
+            const SizedBox(height: 12),
+            TextField(
+              controller: _commentCtrl,
+              decoration: InputDecoration(labelText: l10n.commentOptional),
+              textCapitalization: TextCapitalization.sentences,
+              onSubmitted: (_) => _submit(),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-        FilledButton(
-          onPressed: _submit,
-          child: Text(widget.isTopUp ? l10n.topUp : l10n.subtract),
-        ),
+        FilledButton(onPressed: _submit, child: Text(widget.isTopUp ? l10n.topUp : l10n.subtract)),
       ],
     );
   }
@@ -187,312 +563,54 @@ class _OperationsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final dateFormat = DateFormat('dd.MM.yyyy');
+    final p = AppPalette.of(context);
+    final dateFormat = DateFormat('d MMM y', Localizations.localeOf(context).languageCode);
 
-    return BlocBuilder<FinanceCubit, FinanceState>(
-      builder: (context, state) {
-        final operations = state.maybeWhen(
-          loaded: (_, __, ___, operations) =>
-              operations.where((o) => o.accumulationId == acc.id).toList()..sort((a, b) => b.date.compareTo(a.date)),
-          orElse: () => <AccumulationOperation>[],
-        );
+    final operations = (context.watch<FinanceCubit>().state.data?.accumulationOperations ?? const [])
+        .where((o) => o.accumulationId == acc.id)
+        .toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
 
-        return ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Text('${l10n.operationsHistory}: ${acc.name}', style: theme.textTheme.titleLarge),
-              ),
-              if (operations.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Text(l10n.noOperations),
-                )
-              else
-                Flexible(
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: operations.length,
-                    itemBuilder: (context, index) {
-                      final op = operations[index];
-                      final isIncome = op.amount >= 0;
-                      return ListTile(
-                        leading: Icon(
-                          isIncome ? Icons.add_circle_outline : Icons.remove_circle_outline,
-                          color: isIncome ? Colors.green : theme.colorScheme.error,
-                        ),
-                        title: Text(
-                          '${isIncome ? '+' : ''}${context.money(op.amount, decimals: 2)}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: isIncome ? Colors.green : theme.colorScheme.error,
-                          ),
-                        ),
-                        subtitle: Text([dateFormat.format(op.date), if (op.comment != null) op.comment!].join(' • ')),
-                        trailing: IconButton(
-                          tooltip: l10n.cancelOperation,
-                          icon: const Icon(Icons.undo),
-                          onPressed: () => context.read<FinanceCubit>().deleteAccumulationOperation(op.id),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              const SizedBox(height: 16),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _WeeklyProgressCard extends StatelessWidget {
-  final WeekEntry lastEntry;
-  final List<ExpenseCategory> expenses;
-  const _WeeklyProgressCard({required this.lastEntry, required this.expenses});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ...lastEntry.expenses.entries.map((entry) {
-              final cat = expenses.firstWhere(
-                (e) => e.id == entry.key,
-                orElse: () => ExpenseCategory(id: '', name: l10n.removed, limit: 0, colorValue: Colors.grey.toARGB32()),
-              );
-              final spent = entry.value;
-              final limit = lastEntry.limitsSnapshot[entry.key] ?? 0.0;
-              final progress = limit > 0 ? (spent / limit).clamp(0.0, 1.0) : 0.0;
-              final color = Color(cat.colorValue);
-
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(cat.name, style: const TextStyle(fontWeight: FontWeight.w500)),
-                        Text('${spent.toStringAsFixed(0)} / ${context.money(limit)}', style: theme.textTheme.bodySmall),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 8,
-                        backgroundColor: color.withValues(alpha: 0.18),
-                        valueColor: AlwaysStoppedAnimation<Color>(color),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }),
-            if (lastEntry.expenses.isEmpty) Center(child: Text(l10n.noWeeklyExpenses)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _HeaderCard extends StatelessWidget {
-  final double totalBalance;
-  final double unlinkedOverspend;
-  const _HeaderCard({required this.totalBalance, required this.unlinkedOverspend});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isDark
-              ? [theme.colorScheme.primaryContainer, theme.colorScheme.surface]
-              : [theme.colorScheme.primary, theme.colorScheme.primary.withValues(alpha: 0.8)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.primary.withValues(alpha: 0.3),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.7),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l10n.generalBalance, style: TextStyle(color: isDark ? theme.colorScheme.onPrimaryContainer : Colors.white70, fontSize: 16)),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Text(
-                context.money(totalBalance),
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  color: isDark ? theme.colorScheme.onPrimaryContainer : Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const Spacer(),
-              Icon(
-                Icons.account_balance_wallet_outlined,
-                color: isDark ? theme.colorScheme.onPrimaryContainer : Colors.white24,
-                size: 40,
-              ),
-            ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text('${l10n.operationsHistory}: ${acc.name}', style: theme.textTheme.titleLarge),
           ),
-          if (unlinkedOverspend > 0) ...[
-            const SizedBox(height: 8),
-            Text(
-              '${l10n.unlinkedOverspend}: ${context.money(-unlinkedOverspend)}',
-              style: TextStyle(
-                color: isDark ? theme.colorScheme.onPrimaryContainer.withValues(alpha: 0.8) : Colors.white70,
-                fontSize: 14,
+          if (operations.isEmpty)
+            Padding(padding: const EdgeInsets.all(24), child: Text(l10n.noOperations, style: theme.textTheme.bodyMedium))
+          else
+            Flexible(
+              child: ListView.builder(
+                shrinkWrap: true,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                itemCount: operations.length,
+                itemBuilder: (context, index) {
+                  final op = operations[index];
+                  final isIncome = op.amount >= 0;
+                  final color = isIncome ? p.success : p.danger;
+                  return ListTile(
+                    leading: CategoryAvatar(color: color, icon: isIncome ? Icons.south_west_rounded : Icons.north_east_rounded, size: 40),
+                    title: Text(
+                      '${isIncome ? '+' : ''}${context.money(op.amount, decimals: 2)}',
+                      style: theme.textTheme.titleSmall?.copyWith(color: color).tabular,
+                    ),
+                    subtitle: Text([dateFormat.format(op.date), if (op.comment != null) op.comment!].join(' · ')),
+                    trailing: IconButton(
+                      tooltip: l10n.cancelOperation,
+                      icon: const Icon(Icons.undo_rounded),
+                      onPressed: () => context.read<FinanceCubit>().deleteAccumulationOperation(op.id),
+                    ),
+                  );
+                },
               ),
             ),
-          ],
+          const SizedBox(height: 16),
         ],
-      ),
-    );
-  }
-}
-
-class _AccumulationCard extends StatelessWidget {
-  final AccumulationCategory acc;
-  final double calcBalance;
-  final VoidCallback onSubtract;
-  final VoidCallback onTopUp;
-  final VoidCallback onShowHistory;
-
-  const _AccumulationCard({
-    required this.acc,
-    required this.calcBalance,
-    required this.onSubtract,
-    required this.onTopUp,
-    required this.onShowHistory,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final color = Color(acc.colorValue);
-    final theme = Theme.of(context);
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: color.withValues(alpha: 0.18), shape: BoxShape.circle),
-                  child: Icon(Icons.savings_outlined, color: color),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(acc.name, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                      Text(
-                        acc.description ?? l10n.addSavings,
-                        style: theme.textTheme.bodySmall?.copyWith(color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6)),
-                      ),
-                    ],
-                  ),
-                ),
-                Text(
-                  context.money(calcBalance),
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: calcBalance < 0 ? theme.colorScheme.error : color,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-            if (acc.targetAmount > 0) ...[
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('${l10n.targetAmount}: ${context.money(acc.targetAmount)}', style: theme.textTheme.bodySmall),
-                  Text(
-                    '${((calcBalance / acc.targetAmount) * 100).clamp(0, 100).toStringAsFixed(1)}%',
-                    style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: (calcBalance / acc.targetAmount).clamp(0.0, 1.0),
-                  minHeight: 8,
-                  backgroundColor: color.withValues(alpha: 0.18),
-                  valueColor: AlwaysStoppedAnimation<Color>(color),
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            const Divider(height: 1),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                IconButton(
-                  tooltip: l10n.operationsHistory,
-                  onPressed: onShowHistory,
-                  icon: Icon(Icons.history, color: color),
-                  visualDensity: VisualDensity.compact,
-                ),
-                const Spacer(),
-                TextButton.icon(
-                  onPressed: onTopUp,
-                  icon: const Icon(Icons.add_circle_outline, size: 18),
-                  label: Text(l10n.topUp),
-                  style: TextButton.styleFrom(
-                    foregroundColor: color,
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                TextButton.icon(
-                  onPressed: onSubtract,
-                  icon: const Icon(Icons.remove_circle_outline, size: 18),
-                  label: Text(l10n.subtract),
-                  style: TextButton.styleFrom(
-                    foregroundColor: color,
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }

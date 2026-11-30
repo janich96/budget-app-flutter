@@ -78,6 +78,7 @@ class MyApp extends StatelessWidget {
           return BlocBuilder<LocaleCubit, Locale>(
             builder: (context, locale) {
               return MaterialApp.router(
+                debugShowCheckedModeBanner: false,
                 title: 'Budget Tracker',
                 themeMode: themeMode,
                 theme: AppTheme.lightTheme,

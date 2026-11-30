@@ -130,8 +130,8 @@ class AppLocalizations {
       };
 
   String get noWeeklyExpenses => switch (language) {
-        AppLanguage.ru => 'На этой неделе еще нет трат',
-        AppLanguage.en => 'No expenses for this week yet',
+        AppLanguage.ru => 'За этот период ещё нет трат',
+        AppLanguage.en => 'No expenses for this period yet',
       };
 
   String get deductFrom => switch (language) {
@@ -309,8 +309,8 @@ class AppLocalizations {
       };
 
   String get noSavingsCategories => switch (language) {
-        AppLanguage.ru => 'Нет категорий накоплений. Добавьте их в настройках.',
-        AppLanguage.en => 'No savings categories yet. Add them in settings.',
+        AppLanguage.ru => 'Нет копилок. Создайте первую, чтобы откладывать остатки.',
+        AppLanguage.en => 'No savings yet. Create one to put leftovers aside.',
       };
 
   String get color => switch (language) {
@@ -396,8 +396,8 @@ class AppLocalizations {
       };
 
   String get spendingLimit => switch (language) {
-        AppLanguage.ru => 'Недельный лимит',
-        AppLanguage.en => 'Weekly limit',
+        AppLanguage.ru => 'Лимит на период',
+        AppLanguage.en => 'Limit per period',
       };
 
   String get limit => switch (language) {
@@ -421,13 +421,13 @@ class AppLocalizations {
       };
 
   String get weekStart => switch (language) {
-        AppLanguage.ru => 'Начало недели',
-        AppLanguage.en => 'Week start',
+        AppLanguage.ru => 'Начало периода',
+        AppLanguage.en => 'Period start',
       };
 
   String get weekEnd => switch (language) {
-        AppLanguage.ru => 'Конец недели',
-        AppLanguage.en => 'Week end',
+        AppLanguage.ru => 'Конец периода',
+        AppLanguage.en => 'Period end',
       };
 
   String get chooseDateRange => switch (language) {
@@ -441,8 +441,8 @@ class AppLocalizations {
       };
 
   String get noExpensesYet => switch (language) {
-        AppLanguage.ru => 'На этой неделе еще нет трат',
-        AppLanguage.en => 'No expenses for this week yet',
+        AppLanguage.ru => 'За этот период ещё нет трат',
+        AppLanguage.en => 'No expenses for this period yet',
       };
 
   String get noHistoryYet => switch (language) {
@@ -564,4 +564,255 @@ class AppLocalizations {
         AppLanguage.ru => 'Накопления',
         AppLanguage.en => 'Savings',
       };
+
+  // ---------- Бюджетный период и доход ----------
+
+  String get budget => switch (language) {
+        AppLanguage.ru => 'Бюджет',
+        AppLanguage.en => 'Budget',
+      };
+
+  String get budgetPeriod => switch (language) {
+        AppLanguage.ru => 'Период бюджета',
+        AppLanguage.en => 'Budget period',
+      };
+
+  String get periodWeek => switch (language) {
+        AppLanguage.ru => 'Неделя',
+        AppLanguage.en => 'Week',
+      };
+
+  String get periodTwoWeeks => switch (language) {
+        AppLanguage.ru => '2 недели',
+        AppLanguage.en => '2 weeks',
+      };
+
+  String get periodMonth => switch (language) {
+        AppLanguage.ru => 'Месяц',
+        AppLanguage.en => 'Month',
+      };
+
+  String get periodCustom => switch (language) {
+        AppLanguage.ru => 'Свой',
+        AppLanguage.en => 'Custom',
+      };
+
+  String daysCount(int n) => switch (language) {
+        AppLanguage.ru => '$n ${_ruPlural(n, 'день', 'дня', 'дней')}',
+        AppLanguage.en => n == 1 ? '1 day' : '$n days',
+      };
+
+  String get periodLength => switch (language) {
+        AppLanguage.ru => 'Длина периода',
+        AppLanguage.en => 'Period length',
+      };
+
+  String get weekStartsOn => switch (language) {
+        AppLanguage.ru => 'Неделя начинается',
+        AppLanguage.en => 'Week starts on',
+      };
+
+  String get monthStartsOn => switch (language) {
+        AppLanguage.ru => 'Месяц начинается',
+        AppLanguage.en => 'Month starts on',
+      };
+
+  String dayOfMonth(int day) => switch (language) {
+        AppLanguage.ru => '$day-го числа',
+        AppLanguage.en => 'day $day',
+      };
+
+  String get monthStartHint => switch (language) {
+        AppLanguage.ru => 'Например, в день зарплаты',
+        AppLanguage.en => 'For example, on payday',
+      };
+
+  String get periodStartsFrom => switch (language) {
+        AppLanguage.ru => 'Отсчёт периодов с',
+        AppLanguage.en => 'Periods count from',
+      };
+
+  String get incomePerPeriod => switch (language) {
+        AppLanguage.ru => 'Доход за период',
+        AppLanguage.en => 'Income per period',
+      };
+
+  String get income => switch (language) {
+        AppLanguage.ru => 'Доход',
+        AppLanguage.en => 'Income',
+      };
+
+  String get incomeNotSet => switch (language) {
+        AppLanguage.ru => 'Не указан',
+        AppLanguage.en => 'Not set',
+      };
+
+  String get incomeHint => switch (language) {
+        AppLanguage.ru => 'Зарплата и другие регулярные поступления. 0 — не учитывать.',
+        AppLanguage.en => "Salary and other regular income. 0 — don't track.",
+      };
+
+  String get remainderSavings => switch (language) {
+        AppLanguage.ru => 'Свободный остаток дохода',
+        AppLanguage.en => 'Unallocated income',
+      };
+
+  String get remainderSavingsHint => switch (language) {
+        AppLanguage.ru => 'Копилка, куда уходит доход, не распределённый по лимитам',
+        AppLanguage.en => 'Savings that receive income not assigned to limits',
+      };
+
+  String get notSelected => switch (language) {
+        AppLanguage.ru => 'Не выбрано',
+        AppLanguage.en => 'Not selected',
+      };
+
+  String get incomeAllocation => switch (language) {
+        AppLanguage.ru => 'Распределение дохода',
+        AppLanguage.en => 'Income allocation',
+      };
+
+  String get allocated => switch (language) {
+        AppLanguage.ru => 'Распределено',
+        AppLanguage.en => 'Allocated',
+      };
+
+  String get unallocated => switch (language) {
+        AppLanguage.ru => 'Свободно',
+        AppLanguage.en => 'Unallocated',
+      };
+
+  String overAllocatedBy(String amount) => switch (language) {
+        AppLanguage.ru => 'Лимиты больше дохода на $amount. Разница будет списана с копилки для остатка.',
+        AppLanguage.en => 'Limits exceed income by $amount. The difference comes out of your leftover savings.',
+      };
+
+  String unallocatedGoesTo(String amount, String savings) => switch (language) {
+        AppLanguage.ru => '$amount не распределено и уйдёт в «$savings»',
+        AppLanguage.en => '$amount is unallocated and goes to “$savings”',
+      };
+
+  String unallocatedNoTarget(String amount) => switch (language) {
+        AppLanguage.ru => '$amount не распределено. Выберите копилку для остатка в настройках.',
+        AppLanguage.en => '$amount is unallocated. Pick savings for it in settings.',
+      };
+
+  String get setIncomePrompt => switch (language) {
+        AppLanguage.ru => 'Укажите доход за период, чтобы видеть, сколько осталось распределить',
+        AppLanguage.en => 'Set your income per period to see how much is left to allocate',
+      };
+
+  String get setIncome => switch (language) {
+        AppLanguage.ru => 'Указать доход',
+        AppLanguage.en => 'Set income',
+      };
+
+  String get rescaleTitle => switch (language) {
+        AppLanguage.ru => 'Пересчитать лимиты?',
+        AppLanguage.en => 'Rescale limits?',
+      };
+
+  String rescaleBody(String from, String to) => switch (language) {
+        AppLanguage.ru =>
+          'Лимиты и доход сейчас заданы на период «$from». Пересчитать их пропорционально на «$to»? Прошлые записи не изменятся.',
+        AppLanguage.en =>
+          "Limits and income are set per “$from”. Rescale them proportionally to “$to”? Past entries won't change.",
+      };
+
+  String get rescale => switch (language) {
+        AppLanguage.ru => 'Пересчитать',
+        AppLanguage.en => 'Rescale',
+      };
+
+  String get keepAmounts => switch (language) {
+        AppLanguage.ru => 'Оставить суммы',
+        AppLanguage.en => 'Keep amounts',
+      };
+
+  String get currentPeriod => switch (language) {
+        AppLanguage.ru => 'Текущий период',
+        AppLanguage.en => 'Current period',
+      };
+
+  String get previousPeriod => switch (language) {
+        AppLanguage.ru => 'Предыдущий период',
+        AppLanguage.en => 'Previous period',
+      };
+
+  String get nextPeriod => switch (language) {
+        AppLanguage.ru => 'Следующий период',
+        AppLanguage.en => 'Next period',
+      };
+
+  String get editingExistingEntry => switch (language) {
+        AppLanguage.ru => 'За этот период уже есть запись — вы её редактируете',
+        AppLanguage.en => 'This period already has an entry — you are editing it',
+      };
+
+  String get leftToSpend => switch (language) {
+        AppLanguage.ru => 'Можно потратить',
+        AppLanguage.en => 'Left to spend',
+      };
+
+  String get overspent => switch (language) {
+        AppLanguage.ru => 'Перерасход',
+        AppLanguage.en => 'Overspent',
+      };
+
+  String get ofLimit => switch (language) {
+        AppLanguage.ru => 'из',
+        AppLanguage.en => 'of',
+      };
+
+  String get editPeriodExpenses => switch (language) {
+        AppLanguage.ru => 'Изменить траты',
+        AppLanguage.en => 'Edit expenses',
+      };
+
+  String get addPeriodExpenses => switch (language) {
+        AppLanguage.ru => 'Внести траты',
+        AppLanguage.en => 'Add expenses',
+      };
+
+  String daysLeft(int n) => switch (language) {
+        AppLanguage.ru => 'осталось ${daysCount(n)}',
+        AppLanguage.en => '${daysCount(n)} left',
+      };
+
+  String get appearance => switch (language) {
+        AppLanguage.ru => 'Оформление',
+        AppLanguage.en => 'Appearance',
+      };
+
+  String get account => switch (language) {
+        AppLanguage.ru => 'Аккаунт',
+        AppLanguage.en => 'Account',
+      };
+
+  String get about => switch (language) {
+        AppLanguage.ru => 'О приложении',
+        AppLanguage.en => 'About',
+      };
+
+  String get demoModeAccount => switch (language) {
+        AppLanguage.ru => 'Демо-режим: данные хранятся только на этом устройстве',
+        AppLanguage.en => 'Demo mode: data is stored on this device only',
+      };
+
+  String get loginTagline => switch (language) {
+        AppLanguage.ru => 'Планируйте бюджет, следите за тратами и копите на цели',
+        AppLanguage.en => 'Plan your budget, track spending and save for your goals',
+      };
+
+  String get total => switch (language) {
+        AppLanguage.ru => 'Итого',
+        AppLanguage.en => 'Total',
+      };
+
+  static String _ruPlural(int n, String one, String few, String many) {
+    final mod10 = n % 10, mod100 = n % 100;
+    if (mod10 == 1 && mod100 != 11) return one;
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
+    return many;
+  }
 }

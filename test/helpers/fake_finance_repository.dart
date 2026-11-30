@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:budget_app/core/errors/failures.dart';
 import 'package:budget_app/features/finance_tracker/domain/entities/accumulation_category.dart';
 import 'package:budget_app/features/finance_tracker/domain/entities/accumulation_operation.dart';
+import 'package:budget_app/features/finance_tracker/domain/entities/budget_settings.dart';
 import 'package:budget_app/features/finance_tracker/domain/entities/expense_category.dart';
 import 'package:budget_app/features/finance_tracker/domain/entities/finance_snapshot.dart';
 import 'package:budget_app/features/finance_tracker/domain/entities/week_entry.dart';
@@ -72,6 +73,10 @@ class FakeFinanceRepository implements IFinanceRepository {
   @override
   Future<Either<Failure, Unit>> addAccumulationOperation(AccumulationOperation operation) =>
       _write(() => snapshot = snapshot.copyWith(accumulationOperations: [...snapshot.accumulationOperations, operation]));
+
+  @override
+  Future<Either<Failure, Unit>> saveBudgetSettings(BudgetSettings settings) =>
+      _write(() => snapshot = snapshot.copyWith(budgetSettings: settings));
 
   @override
   Future<Either<Failure, Unit>> deleteAccumulationOperation(String id) => _write(() => snapshot = snapshot.copyWith(

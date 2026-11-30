@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import '../../domain/entities/accumulation_category.dart';
 import '../../domain/entities/accumulation_operation.dart';
+import '../../domain/entities/budget_settings.dart';
 import '../../domain/entities/expense_category.dart';
 import '../../domain/entities/week_entry.dart';
 
@@ -16,6 +17,7 @@ abstract class FinanceState with _$FinanceState {
     required List<AccumulationCategory> accumulationCategories,
     required List<WeekEntry> weekEntries,
     @Default([]) List<AccumulationOperation> accumulationOperations,
+    @Default(BudgetSettings.defaults) BudgetSettings budgetSettings,
   }) = _Loaded;
 
   /// Данные загрузить не удалось и показывать нечего.

@@ -327,7 +327,9 @@ class _Authenticated implements AuthState {
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, user);
+  int get hashCode {
+    return Object.hash(runtimeType, user);
+  }
 
   @override
   String toString() {
@@ -411,7 +413,9 @@ class _Error implements AuthState {
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, message);
+  int get hashCode {
+    return Object.hash(runtimeType, message);
+  }
 
   @override
   String toString() {

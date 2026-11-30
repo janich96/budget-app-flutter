@@ -35,25 +35,32 @@ mixin _$AccumulationOperationModel {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as AccumulationOperationModel;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is AccumulationOperationModel &&
-            (identical(other.id, id) || other.id == id) &&
-            (identical(other.accumulationId, accumulationId) ||
-                other.accumulationId == accumulationId) &&
-            (identical(other.amount, amount) || other.amount == amount) &&
-            (identical(other.date, date) || other.date == date) &&
-            (identical(other.comment, comment) || other.comment == comment));
+            (identical(other.id, _this.id) || other.id == _this.id) &&
+            (identical(other.accumulationId, _this.accumulationId) ||
+                other.accumulationId == _this.accumulationId) &&
+            (identical(other.amount, _this.amount) ||
+                other.amount == _this.amount) &&
+            (identical(other.date, _this.date) || other.date == _this.date) &&
+            (identical(other.comment, _this.comment) ||
+                other.comment == _this.comment));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, id, accumulationId, amount, date, comment);
+  int get hashCode {
+    final _this = this as AccumulationOperationModel;
+    return Object.hash(runtimeType, _this.id, _this.accumulationId,
+        _this.amount, _this.date, _this.comment);
+  }
 
   @override
   String toString() {
-    return 'AccumulationOperationModel(id: $id, accumulationId: $accumulationId, amount: $amount, date: $date, comment: $comment)';
+    final _this = this as AccumulationOperationModel;
+    return 'AccumulationOperationModel(id: ${_this.id}, accumulationId: ${_this.accumulationId}, amount: ${_this.amount}, date: ${_this.date}, comment: ${_this.comment})';
   }
 }
 
@@ -336,8 +343,9 @@ class _AccumulationOperationModel extends AccumulationOperationModel {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, id, accumulationId, amount, date, comment);
+  int get hashCode {
+    return Object.hash(runtimeType, id, accumulationId, amount, date, comment);
+  }
 
   @override
   String toString() {

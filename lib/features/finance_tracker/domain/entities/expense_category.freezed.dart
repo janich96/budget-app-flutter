@@ -37,28 +37,35 @@ mixin _$ExpenseCategory {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as ExpenseCategory;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is ExpenseCategory &&
-            (identical(other.id, id) || other.id == id) &&
-            (identical(other.name, name) || other.name == name) &&
-            (identical(other.limit, limit) || other.limit == limit) &&
-            (identical(other.linkedAccumulationId, linkedAccumulationId) ||
-                other.linkedAccumulationId == linkedAccumulationId) &&
-            (identical(other.description, description) ||
-                other.description == description) &&
-            (identical(other.colorValue, colorValue) ||
-                other.colorValue == colorValue));
+            (identical(other.id, _this.id) || other.id == _this.id) &&
+            (identical(other.name, _this.name) || other.name == _this.name) &&
+            (identical(other.limit, _this.limit) ||
+                other.limit == _this.limit) &&
+            (identical(
+                    other.linkedAccumulationId, _this.linkedAccumulationId) ||
+                other.linkedAccumulationId == _this.linkedAccumulationId) &&
+            (identical(other.description, _this.description) ||
+                other.description == _this.description) &&
+            (identical(other.colorValue, _this.colorValue) ||
+                other.colorValue == _this.colorValue));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, id, name, limit,
-      linkedAccumulationId, description, colorValue);
+  int get hashCode {
+    final _this = this as ExpenseCategory;
+    return Object.hash(runtimeType, _this.id, _this.name, _this.limit,
+        _this.linkedAccumulationId, _this.description, _this.colorValue);
+  }
 
   @override
   String toString() {
-    return 'ExpenseCategory(id: $id, name: $name, limit: $limit, linkedAccumulationId: $linkedAccumulationId, description: $description, colorValue: $colorValue)';
+    final _this = this as ExpenseCategory;
+    return 'ExpenseCategory(id: ${_this.id}, name: ${_this.name}, limit: ${_this.limit}, linkedAccumulationId: ${_this.linkedAccumulationId}, description: ${_this.description}, colorValue: ${_this.colorValue})';
   }
 }
 
@@ -355,8 +362,10 @@ class _ExpenseCategory implements ExpenseCategory {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, id, name, limit,
-      linkedAccumulationId, description, colorValue);
+  int get hashCode {
+    return Object.hash(runtimeType, id, name, limit, linkedAccumulationId,
+        description, colorValue);
+  }
 
   @override
   String toString() {

@@ -12,11 +12,12 @@ import '../../helpers/fake_finance_repository.dart';
 const vacation = AccumulationCategory(id: 'vacation', name: 'Отпуск');
 
 FinanceSnapshot snapshotOf(FinanceState state) => state.maybeWhen(
-      loaded: (expenses, accumulations, entries, operations) => FinanceSnapshot(
+      loaded: (expenses, accumulations, entries, operations, budget) => FinanceSnapshot(
         expenseCategories: expenses,
         accumulationCategories: accumulations,
         weekEntries: entries,
         accumulationOperations: operations,
+        budgetSettings: budget,
       ),
       orElse: () => throw StateError('Expected loaded state, got $state'),
     );

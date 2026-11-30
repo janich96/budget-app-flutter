@@ -161,7 +161,8 @@ extension FinanceStatePatterns on FinanceState {
             List<ExpenseCategory> expenseCategories,
             List<AccumulationCategory> accumulationCategories,
             List<WeekEntry> weekEntries,
-            List<AccumulationOperation> accumulationOperations)?
+            List<AccumulationOperation> accumulationOperations,
+            BudgetSettings budgetSettings)?
         loaded,
     TResult Function(String message)? error,
     required TResult orElse(),
@@ -173,8 +174,12 @@ extension FinanceStatePatterns on FinanceState {
       case _Loading() when loading != null:
         return loading();
       case _Loaded() when loaded != null:
-        return loaded(_that.expenseCategories, _that.accumulationCategories,
-            _that.weekEntries, _that.accumulationOperations);
+        return loaded(
+            _that.expenseCategories,
+            _that.accumulationCategories,
+            _that.weekEntries,
+            _that.accumulationOperations,
+            _that.budgetSettings);
       case _Error() when error != null:
         return error(_that.message);
       case _:
@@ -203,7 +208,8 @@ extension FinanceStatePatterns on FinanceState {
             List<ExpenseCategory> expenseCategories,
             List<AccumulationCategory> accumulationCategories,
             List<WeekEntry> weekEntries,
-            List<AccumulationOperation> accumulationOperations)
+            List<AccumulationOperation> accumulationOperations,
+            BudgetSettings budgetSettings)
         loaded,
     required TResult Function(String message) error,
   }) {
@@ -214,8 +220,12 @@ extension FinanceStatePatterns on FinanceState {
       case _Loading():
         return loading();
       case _Loaded():
-        return loaded(_that.expenseCategories, _that.accumulationCategories,
-            _that.weekEntries, _that.accumulationOperations);
+        return loaded(
+            _that.expenseCategories,
+            _that.accumulationCategories,
+            _that.weekEntries,
+            _that.accumulationOperations,
+            _that.budgetSettings);
       case _Error():
         return error(_that.message);
       case _:
@@ -243,7 +253,8 @@ extension FinanceStatePatterns on FinanceState {
             List<ExpenseCategory> expenseCategories,
             List<AccumulationCategory> accumulationCategories,
             List<WeekEntry> weekEntries,
-            List<AccumulationOperation> accumulationOperations)?
+            List<AccumulationOperation> accumulationOperations,
+            BudgetSettings budgetSettings)?
         loaded,
     TResult? Function(String message)? error,
   }) {
@@ -254,8 +265,12 @@ extension FinanceStatePatterns on FinanceState {
       case _Loading() when loading != null:
         return loading();
       case _Loaded() when loaded != null:
-        return loaded(_that.expenseCategories, _that.accumulationCategories,
-            _that.weekEntries, _that.accumulationOperations);
+        return loaded(
+            _that.expenseCategories,
+            _that.accumulationCategories,
+            _that.weekEntries,
+            _that.accumulationOperations,
+            _that.budgetSettings);
       case _Error() when error != null:
         return error(_that.message);
       case _:
@@ -311,7 +326,8 @@ class _Loaded implements FinanceState {
       {required List<ExpenseCategory> expenseCategories,
       required List<AccumulationCategory> accumulationCategories,
       required List<WeekEntry> weekEntries,
-      List<AccumulationOperation> accumulationOperations = const []})
+      List<AccumulationOperation> accumulationOperations = const [],
+      this.budgetSettings = BudgetSettings.defaults})
       : _expenseCategories = expenseCategories,
         _accumulationCategories = accumulationCategories,
         _weekEntries = weekEntries,
@@ -349,6 +365,9 @@ class _Loaded implements FinanceState {
     return EqualUnmodifiableListView(_accumulationOperations);
   }
 
+  @JsonKey()
+  final BudgetSettings budgetSettings;
+
   /// Create a copy of FinanceState
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -362,26 +381,31 @@ class _Loaded implements FinanceState {
         (other.runtimeType == runtimeType &&
             other is _Loaded &&
             const DeepCollectionEquality()
-                .equals(other._expenseCategories, _expenseCategories) &&
+                .equals(other.expenseCategories, _expenseCategories) &&
             const DeepCollectionEquality().equals(
-                other._accumulationCategories, _accumulationCategories) &&
+                other.accumulationCategories, _accumulationCategories) &&
             const DeepCollectionEquality()
-                .equals(other._weekEntries, _weekEntries) &&
+                .equals(other.weekEntries, _weekEntries) &&
             const DeepCollectionEquality().equals(
-                other._accumulationOperations, _accumulationOperations));
+                other.accumulationOperations, _accumulationOperations) &&
+            (identical(other.budgetSettings, budgetSettings) ||
+                other.budgetSettings == budgetSettings));
   }
 
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      const DeepCollectionEquality().hash(_expenseCategories),
-      const DeepCollectionEquality().hash(_accumulationCategories),
-      const DeepCollectionEquality().hash(_weekEntries),
-      const DeepCollectionEquality().hash(_accumulationOperations));
+  int get hashCode {
+    return Object.hash(
+        runtimeType,
+        const DeepCollectionEquality().hash(_expenseCategories),
+        const DeepCollectionEquality().hash(_accumulationCategories),
+        const DeepCollectionEquality().hash(_weekEntries),
+        const DeepCollectionEquality().hash(_accumulationOperations),
+        budgetSettings);
+  }
 
   @override
   String toString() {
-    return 'FinanceState.loaded(expenseCategories: $expenseCategories, accumulationCategories: $accumulationCategories, weekEntries: $weekEntries, accumulationOperations: $accumulationOperations)';
+    return 'FinanceState.loaded(expenseCategories: $expenseCategories, accumulationCategories: $accumulationCategories, weekEntries: $weekEntries, accumulationOperations: $accumulationOperations, budgetSettings: $budgetSettings)';
   }
 }
 
@@ -395,7 +419,8 @@ abstract mixin class _$LoadedCopyWith<$Res>
       {List<ExpenseCategory> expenseCategories,
       List<AccumulationCategory> accumulationCategories,
       List<WeekEntry> weekEntries,
-      List<AccumulationOperation> accumulationOperations});
+      List<AccumulationOperation> accumulationOperations,
+      BudgetSettings budgetSettings});
 }
 
 /// @nodoc
@@ -413,6 +438,7 @@ class __$LoadedCopyWithImpl<$Res> implements _$LoadedCopyWith<$Res> {
     Object? accumulationCategories = null,
     Object? weekEntries = null,
     Object? accumulationOperations = null,
+    Object? budgetSettings = null,
   }) {
     return _then(_Loaded(
       expenseCategories: null == expenseCategories
@@ -431,6 +457,10 @@ class __$LoadedCopyWithImpl<$Res> implements _$LoadedCopyWith<$Res> {
           ? _self._accumulationOperations
           : accumulationOperations // ignore: cast_nullable_to_non_nullable
               as List<AccumulationOperation>,
+      budgetSettings: null == budgetSettings
+          ? _self.budgetSettings
+          : budgetSettings // ignore: cast_nullable_to_non_nullable
+              as BudgetSettings,
     ));
   }
 }
@@ -458,7 +488,9 @@ class _Error implements FinanceState {
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, message);
+  int get hashCode {
+    return Object.hash(runtimeType, message);
+  }
 
   @override
   String toString() {

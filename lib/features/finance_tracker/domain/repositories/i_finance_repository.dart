@@ -2,6 +2,7 @@ import 'package:fpdart/fpdart.dart';
 import '../../../../core/errors/failures.dart';
 import '../entities/accumulation_category.dart';
 import '../entities/accumulation_operation.dart';
+import '../entities/budget_settings.dart';
 import '../entities/finance_snapshot.dart';
 import '../entities/expense_category.dart';
 import '../entities/week_entry.dart';
@@ -28,6 +29,9 @@ abstract interface class IFinanceRepository {
   Future<Either<Failure, List<AccumulationOperation>>> getAccumulationOperations();
   Future<Either<Failure, Unit>> addAccumulationOperation(AccumulationOperation operation);
   Future<Either<Failure, Unit>> deleteAccumulationOperation(String id);
+
+  // -- Настройки бюджета (период, доход) --
+  Future<Either<Failure, Unit>> saveBudgetSettings(BudgetSettings settings);
 
   Stream<FinanceSnapshot> watchFinanceSnapshot();
 }

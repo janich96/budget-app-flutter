@@ -11,6 +11,7 @@ import '../../features/auth/data/repositories/firebase_auth_repository.dart';
 
 import '../../features/finance_tracker/domain/entities/accumulation_category.dart';
 import '../../features/finance_tracker/domain/entities/accumulation_operation.dart';
+import '../../features/finance_tracker/domain/entities/budget_settings.dart';
 import '../../features/finance_tracker/domain/entities/expense_category.dart';
 import '../../features/finance_tracker/domain/entities/finance_snapshot.dart';
 import '../../features/finance_tracker/domain/entities/week_entry.dart';
@@ -136,6 +137,10 @@ class AuthAwareFinanceRepository implements IFinanceRepository {
   @override
   Future<Either<Failure, Unit>> deleteAccumulationOperation(String id) =>
       _activeRepo.deleteAccumulationOperation(id);
+
+  @override
+  Future<Either<Failure, Unit>> saveBudgetSettings(BudgetSettings settings) =>
+      _activeRepo.saveBudgetSettings(settings);
 
   /// Хранилище выбирается в момент подписки, поэтому FinanceCubit
   /// переподписывается при каждом входе/выходе из аккаунта.

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/errors/failures.dart';
 import '../../domain/entities/accumulation_category.dart';
 import '../../domain/entities/accumulation_operation.dart';
+import '../../domain/entities/budget_settings.dart';
 import '../../domain/entities/finance_snapshot.dart';
 import '../../domain/entities/expense_category.dart';
 import '../../domain/entities/week_entry.dart';
@@ -23,6 +24,7 @@ class LocalFinanceRepository implements IFinanceRepository {
   static const _accumulationsKey = 'accumulation_categories_db';
   static const _entriesKey = 'week_entries_db';
   static const _operationsKey = 'accumulation_operations_db';
+  static const _budgetKey = 'budget_settings_db';
 
   // --- Helpers to read/write raw JSON from SharedPreferences ---
   List<Map<String, dynamic>> _readList(String key) {
@@ -207,6 +209,28 @@ class LocalFinanceRepository implements IFinanceRepository {
     }
   }
 
+  // ================= BUDGET SETTINGS =================
+
+  BudgetSettings _readBudgetSettings() {
+    final raw = prefs.getString(_budgetKey);
+    if (raw == null) return BudgetSettings.defaults;
+    try {
+      return BudgetSettings.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return BudgetSettings.defaults;
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> saveBudgetSettings(BudgetSettings settings) async {
+    try {
+      await prefs.setString(_budgetKey, jsonEncode(settings.toJson()));
+      return right(unit);
+    } catch (e) {
+      return left(LocalStorageFailure('Failed to save budget settings: $e'));
+    }
+  }
+
   @override
   Stream<FinanceSnapshot> watchFinanceSnapshot() async* {
     yield FinanceSnapshot(
@@ -217,6 +241,7 @@ class LocalFinanceRepository implements IFinanceRepository {
       weekEntries: (await getAllWeekEntries()).getOrElse((_) => const []),
       accumulationOperations:
           (await getAccumulationOperations()).getOrElse((_) => const []),
+      budgetSettings: _readBudgetSettings(),
     );
   }
 }

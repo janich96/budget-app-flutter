@@ -6,6 +6,7 @@ import 'package:fpdart/fpdart.dart';
 import '../../../../core/errors/failures.dart';
 import '../../domain/entities/accumulation_category.dart';
 import '../../domain/entities/accumulation_operation.dart';
+import '../../domain/entities/budget_settings.dart';
 import '../../domain/entities/expense_category.dart';
 import '../../domain/entities/finance_snapshot.dart';
 import '../../domain/entities/week_entry.dart';
@@ -46,31 +47,6 @@ class FinanceCubit extends Cubit<FinanceState> {
     return super.close();
   }
 
-  Future<void> loadData() async {
-    emit(const FinanceState.loading());
-
-    final expensesResult = await _repository.getExpenseCategories();
-    final accumulationsResult = await _repository.getAccumulationCategories();
-    final entriesResult = await _repository.getAllWeekEntries();
-    final operationsResult = await _repository.getAccumulationOperations();
-
-    final failure = [expensesResult, accumulationsResult, entriesResult, operationsResult]
-        .map((r) => r.getLeft().toNullable())
-        .whereType<Failure>()
-        .firstOrNull;
-    if (failure != null) {
-      emit(FinanceState.error(failure.message));
-      return;
-    }
-
-    _emitSnapshot(FinanceSnapshot(
-      expenseCategories: expensesResult.getOrElse((_) => const []),
-      accumulationCategories: accumulationsResult.getOrElse((_) => const []),
-      weekEntries: entriesResult.getOrElse((_) => const []),
-      accumulationOperations: operationsResult.getOrElse((_) => const []),
-    ));
-  }
-
   void _watchFinanceSnapshot() {
     _subscription?.cancel();
     // Сбрасываем данные предыдущего пользователя, пока грузятся новые.
@@ -87,6 +63,7 @@ class FinanceCubit extends Cubit<FinanceState> {
           accumulationCategories: List.of(loaded.accumulationCategories),
           weekEntries: List.of(loaded.weekEntries),
           accumulationOperations: List.of(loaded.accumulationOperations),
+          budgetSettings: loaded.budgetSettings,
         ),
         orElse: () => null,
       );
@@ -98,6 +75,7 @@ class FinanceCubit extends Cubit<FinanceState> {
       accumulationCategories: snapshot.accumulationCategories,
       weekEntries: snapshot.weekEntries,
       accumulationOperations: snapshot.accumulationOperations,
+      budgetSettings: snapshot.budgetSettings,
     ));
   }
 
@@ -124,7 +102,7 @@ class FinanceCubit extends Cubit<FinanceState> {
       (_) {
         final snapshot = _snapshot;
         if (snapshot == null) {
-          loadData();
+          _watchFinanceSnapshot();
         } else {
           _emitSnapshot(update(snapshot));
         }
@@ -183,13 +161,20 @@ class FinanceCubit extends Cubit<FinanceState> {
         ),
       );
 
-  Future<void> deleteAccumulationCategory(String id) => _write(
-        () => _repository.deleteAccumulationCategory(id),
-        (s) => s.copyWith(
-          accumulationCategories: s.accumulationCategories.where((c) => c.id != id).toList(),
-          accumulationOperations: s.accumulationOperations.where((o) => o.accumulationId != id).toList(),
-        ),
-      );
+  Future<void> deleteAccumulationCategory(String id) async {
+    await _write(
+      () => _repository.deleteAccumulationCategory(id),
+      (s) => s.copyWith(
+        accumulationCategories: s.accumulationCategories.where((c) => c.id != id).toList(),
+        accumulationOperations: s.accumulationOperations.where((o) => o.accumulationId != id).toList(),
+      ),
+    );
+    // Удалённая копилка больше не может принимать остаток дохода.
+    final settings = _snapshot?.budgetSettings;
+    if (settings != null && settings.remainderAccumulationId == id) {
+      await saveBudgetSettings(settings.copyWith(clearRemainderAccumulation: true));
+    }
+  }
 
   // -- Ручные операции с копилками --
 
@@ -220,4 +205,32 @@ class FinanceCubit extends Cubit<FinanceState> {
           accumulationOperations: s.accumulationOperations.where((o) => o.id != id).toList(),
         ),
       );
+
+  // -- Настройки бюджета --
+
+  Future<void> saveBudgetSettings(BudgetSettings settings) => _write(
+        () => _repository.saveBudgetSettings(settings),
+        (s) => s.copyWith(budgetSettings: settings),
+      );
+
+  /// Меняет длину бюджетного периода. Если [rescale] — пересчитывает лимиты
+  /// категорий и доход пропорционально средней длине нового периода
+  /// (например, недельный лимит 1 000 → месячный ≈ 4 348) с округлением до целых.
+  Future<void> changeBudgetPeriod(BudgetSettings settings, {required bool rescale}) async {
+    final snapshot = _snapshot;
+    if (snapshot == null) return;
+    final factor = settings.averageLengthDays / snapshot.budgetSettings.averageLengthDays;
+
+    if (!rescale || factor == 1) {
+      await saveBudgetSettings(settings);
+      return;
+    }
+
+    double scale(double value) => (value * factor).roundToDouble();
+    await saveBudgetSettings(settings.copyWith(income: scale(settings.income)));
+    for (final category in snapshot.expenseCategories) {
+      if (category.limit == 0) continue;
+      await saveExpenseCategory(category.copyWith(limit: scale(category.limit)));
+    }
+  }
 }
