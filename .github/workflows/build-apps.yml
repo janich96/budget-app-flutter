@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - master
-    tags:
-      - 'v*'
   workflow_dispatch:
+
+concurrency:
+  group: build-apps-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -42,7 +44,7 @@ jobs:
           printf 'storeFile=upload-keystore.p12\nstorePassword=%s\nkeyPassword=%s\nkeyAlias=upload\n' \
             "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > android/key.properties
 
-      - run: flutter build apk --release
+      - run: flutter build apk --release --build-number=${{ github.run_number }}
 
       - run: mv build/app/outputs/flutter-apk/app-release.apk budget-app-android.apk
 
@@ -70,7 +72,7 @@ jobs:
           DESKTOP_GOOGLE_CLIENT_SECRET: ${{ secrets.DESKTOP_GOOGLE_CLIENT_SECRET }}
         run: |
           if (-not $env:DESKTOP_GOOGLE_CLIENT_ID) { Write-Output "::warning::DESKTOP_GOOGLE_* secrets are not set: Google sign-in will be unavailable." }
-          flutter build windows --release `
+          flutter build windows --release --build-number=${{ github.run_number }} `
             "--dart-define=DESKTOP_GOOGLE_CLIENT_ID=$env:DESKTOP_GOOGLE_CLIENT_ID" `
             "--dart-define=DESKTOP_GOOGLE_CLIENT_SECRET=$env:DESKTOP_GOOGLE_CLIENT_SECRET"
 
@@ -103,7 +105,7 @@ jobs:
           if [ -z "$DESKTOP_GOOGLE_CLIENT_ID" ]; then
             echo "::warning::DESKTOP_GOOGLE_* secrets are not set: Google sign-in will be unavailable."
           fi
-          flutter build macos --release \
+          flutter build macos --release --build-number=${{ github.run_number }} \
             "--dart-define=DESKTOP_GOOGLE_CLIENT_ID=$DESKTOP_GOOGLE_CLIENT_ID" \
             "--dart-define=DESKTOP_GOOGLE_CLIENT_SECRET=$DESKTOP_GOOGLE_CLIENT_SECRET"
 
@@ -116,16 +118,29 @@ jobs:
           path: budget-app-macos.zip
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.ref == 'refs/heads/master'
     needs: [android, windows, macos]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v5
+
+      - name: Compute release tag
+        id: version
+        run: |
+          VERSION=$(grep -m1 '^version:' pubspec.yaml | sed -E 's/version: *//; s/\+.*//')
+          echo "tag=v${VERSION}-build.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true
 
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          make_latest: true
           files: |
             budget-app-android.apk
             budget-app-windows.zip
