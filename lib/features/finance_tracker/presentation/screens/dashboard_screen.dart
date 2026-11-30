@@ -16,6 +16,8 @@ import '../../domain/entities/week_entry.dart';
 import '../../domain/services/balance_calculator.dart';
 import '../cubit/finance_cubit.dart';
 import '../cubit/finance_state_x.dart';
+import '../../../onboarding/getting_started_card.dart';
+import '../../../onboarding/onboarding_flow.dart';
 import '../widgets/allocation_card.dart';
 import '../widgets/finance_state_view.dart';
 import '../widgets/period_format.dart';
@@ -44,48 +46,68 @@ class DashboardScreen extends StatelessWidget {
           );
           final savings = _SavingsSection(data: data);
 
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 32),
-            children: [
-              PageHeader(title: l10n.dashboard, subtitle: periodDescription(context, settings)),
-              PageBody(
-                child: Padding(
-                  padding: PageBody.padding(context),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      if (constraints.maxWidth >= 960) {
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(flex: 6, child: Column(children: [hero, const SizedBox(height: 20), period])),
-                            const SizedBox(width: 24),
-                            Expanded(
-                              flex: 5,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [AllocationCard(data: data), const SizedBox(height: 20), savings],
-                              ),
-                            ),
-                          ],
-                        );
-                      }
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          hero,
-                          const SizedBox(height: 20),
-                          period,
-                          const SizedBox(height: 20),
-                          AllocationCard(data: data),
-                          const SizedBox(height: 20),
-                          savings,
-                        ],
-                      );
-                    },
+          return OnboardingGate(
+            data: data,
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 32),
+              children: [
+                PageHeader(
+                  title: l10n.dashboard,
+                  subtitle: periodDescription(context, settings),
+                  actions: [
+                    IconButton(
+                      tooltip: l10n.help,
+                      onPressed: () => context.push('/help'),
+                      icon: const Icon(Icons.help_outline_rounded),
+                    ),
+                  ],
+                ),
+                PageBody(
+                  child: Padding(
+                    padding: PageBody.padding(context),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        GettingStartedCard(data: data),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            if (constraints.maxWidth >= 960) {
+                              return Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                      flex: 6, child: Column(children: [hero, const SizedBox(height: 20), period])),
+                                  const SizedBox(width: 24),
+                                  Expanded(
+                                    flex: 5,
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: [AllocationCard(data: data), const SizedBox(height: 20), savings],
+                                    ),
+                                  ),
+                                ],
+                              );
+                            }
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                hero,
+                                const SizedBox(height: 20),
+                                period,
+                                const SizedBox(height: 20),
+                                AllocationCard(data: data),
+                                const SizedBox(height: 20),
+                                savings,
+                              ],
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           );
         },
       ),
@@ -104,11 +126,13 @@ class _BalanceHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final total = BalanceCalculator.totalBalance(data.accumulationCategories, data.weekEntries, data.accumulationOperations);
+    final total =
+        BalanceCalculator.totalBalance(data.accumulationCategories, data.weekEntries, data.accumulationOperations);
     final unlinked = BalanceCalculator.unlinkedOverspend(data.accumulationCategories, data.weekEntries);
 
     final entry = currentEntry;
-    final limits = entry != null ? BalanceCalculator.totalLimit(entry) : BalanceCalculator.allocatedLimits(data.expenseCategories);
+    final limits =
+        entry != null ? BalanceCalculator.totalLimit(entry) : BalanceCalculator.allocatedLimits(data.expenseCategories);
     final spent = entry != null ? BalanceCalculator.totalSpent(entry) : 0.0;
     final left = roundMoney(limits - spent);
     final daysLeft = daysBetween(DateTime.now(), current.end) + 1;
@@ -122,7 +146,11 @@ class _BalanceHero extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(l10n.generalBalance, style: theme.textTheme.titleSmall?.copyWith(color: white70))),
-              Pill(text: formatRange(context, current), color: Colors.white, icon: Icons.calendar_today_rounded, onGradient: true),
+              Pill(
+                  text: formatRange(context, current),
+                  color: Colors.white,
+                  icon: Icons.calendar_today_rounded,
+                  onGradient: true),
             ],
           ),
           const SizedBox(height: 10),
@@ -137,7 +165,8 @@ class _BalanceHero extends StatelessWidget {
           if (unlinked > 0)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text('${l10n.unlinkedOverspend}: ${context.money(-unlinked)}', style: theme.textTheme.bodySmall?.copyWith(color: white70)),
+              child: Text('${l10n.unlinkedOverspend}: ${context.money(-unlinked)}',
+                  style: theme.textTheme.bodySmall?.copyWith(color: white70)),
             ),
           const SizedBox(height: 22),
           Container(height: 1, color: Colors.white.withValues(alpha: 0.18)),
@@ -146,7 +175,8 @@ class _BalanceHero extends StatelessWidget {
             spacing: 28,
             runSpacing: 14,
             children: [
-              if (data.budgetSettings.hasIncome) _HeroStat(label: l10n.income, value: context.money(data.budgetSettings.income)),
+              if (data.budgetSettings.hasIncome)
+                _HeroStat(label: l10n.income, value: context.money(data.budgetSettings.income)),
               _HeroStat(label: l10n.spent, value: context.money(spent)),
               _HeroStat(label: left >= 0 ? l10n.leftToSpend : l10n.overspent, value: context.money(left.abs())),
               if (daysLeft > 0) _HeroStat(label: l10n.currentPeriod, value: l10n.daysLeft(daysLeft)),
@@ -274,7 +304,8 @@ class _PeriodCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text('${context.money(spent)} ${l10n.ofLimit} ${context.money(limit)}', style: theme.textTheme.bodySmall.tabular),
+                    Text('${context.money(spent)} ${l10n.ofLimit} ${context.money(limit)}',
+                        style: theme.textTheme.bodySmall.tabular),
                   ],
                 ),
               ),
@@ -337,7 +368,9 @@ class _CategoryProgressRow extends StatelessWidget {
                     ),
                     Text(
                       '${context.money(spent)} / ${context.money(limit)}',
-                      style: theme.textTheme.bodySmall?.copyWith(color: over ? p.danger : null, fontWeight: over ? FontWeight.w700 : null).tabular,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: over ? p.danger : null, fontWeight: over ? FontWeight.w700 : null)
+                          .tabular,
                     ),
                   ],
                 ),
@@ -533,7 +566,8 @@ class _AmountDialogState extends State<_AmountDialog> {
             TextField(
               controller: _amountCtrl,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: l10n.amount, suffixText: context.currencySymbol, errorText: _amountError),
+              decoration:
+                  InputDecoration(labelText: l10n.amount, suffixText: context.currencySymbol, errorText: _amountError),
               autofocus: true,
             ),
             const SizedBox(height: 12),
@@ -582,7 +616,8 @@ class _OperationsSheet extends StatelessWidget {
             child: Text('${l10n.operationsHistory}: ${acc.name}', style: theme.textTheme.titleLarge),
           ),
           if (operations.isEmpty)
-            Padding(padding: const EdgeInsets.all(24), child: Text(l10n.noOperations, style: theme.textTheme.bodyMedium))
+            Padding(
+                padding: const EdgeInsets.all(24), child: Text(l10n.noOperations, style: theme.textTheme.bodyMedium))
           else
             Flexible(
               child: ListView.builder(
@@ -594,7 +629,8 @@ class _OperationsSheet extends StatelessWidget {
                   final isIncome = op.amount >= 0;
                   final color = isIncome ? p.success : p.danger;
                   return ListTile(
-                    leading: CategoryAvatar(color: color, icon: isIncome ? Icons.south_west_rounded : Icons.north_east_rounded, size: 40),
+                    leading: CategoryAvatar(
+                        color: color, icon: isIncome ? Icons.south_west_rounded : Icons.north_east_rounded, size: 40),
                     title: Text(
                       '${isIncome ? '+' : ''}${context.money(op.amount, decimals: 2)}',
                       style: theme.textTheme.titleSmall?.copyWith(color: color).tabular,

@@ -78,9 +78,9 @@ Future<void> editRemainderSavings(BuildContext context) async {
 
 /// Настройка периода бюджета. Если длина периода меняется, предлагает
 /// пересчитать лимиты и доход под новый период.
-Future<void> editBudgetPeriod(BuildContext context) async {
+Future<bool> editBudgetPeriod(BuildContext context) async {
   final data = _data(context);
-  if (data == null) return;
+  if (data == null) return false;
   final cubit = context.read<FinanceCubit>();
   final l10n = AppLocalizations.of(context);
   final old = data.budgetSettings;
@@ -89,16 +89,17 @@ Future<void> editBudgetPeriod(BuildContext context) async {
     context: context,
     builder: (_) => _BudgetPeriodDialog(initial: old),
   );
-  if (updated == null || updated == old) return;
+  if (updated == null) return false;
+  if (updated == old) return true;
 
   final lengthChanged = updated.averageLengthDays != old.averageLengthDays;
   final hasAmounts = old.hasIncome || data.expenseCategories.any((c) => c.limit > 0);
   if (!lengthChanged || !hasAmounts) {
     await cubit.saveBudgetSettings(updated);
-    return;
+    return true;
   }
 
-  if (!context.mounted) return;
+  if (!context.mounted) return false;
   final rescale = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
@@ -111,8 +112,9 @@ Future<void> editBudgetPeriod(BuildContext context) async {
       ],
     ),
   );
-  if (rescale == null) return;
+  if (rescale == null) return false;
   await cubit.changeBudgetPeriod(updated, rescale: rescale);
+  return true;
 }
 
 class _AmountInputDialog extends StatefulWidget {

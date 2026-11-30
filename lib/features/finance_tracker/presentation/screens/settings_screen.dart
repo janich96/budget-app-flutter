@@ -14,6 +14,7 @@ import '../../../../core/theme/theme_cubit.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../auth/presentation/cubit/auth_state.dart';
 import '../../domain/entities/finance_snapshot.dart';
+import '../../../onboarding/onboarding_flow.dart';
 import '../widgets/budget_dialogs.dart';
 import '../widgets/finance_state_view.dart';
 import '../widgets/period_format.dart';
@@ -32,6 +33,24 @@ class SettingsScreen extends StatelessWidget {
             _BudgetSection(data: data),
             const _AppearanceSection(),
             const _AccountSection(),
+            _Section(
+              title: l10n.help,
+              icon: Icons.help_outline_rounded,
+              children: [
+                _SettingTile(
+                  icon: Icons.menu_book_rounded,
+                  title: l10n.howItWorks,
+                  value: l10n.howItWorksSubtitle,
+                  onTap: () => context.push('/help'),
+                ),
+                _SettingTile(
+                  icon: Icons.play_circle_outline_rounded,
+                  title: l10n.showTourAgain,
+                  value: l10n.gettingStarted,
+                  onTap: () => runWelcomeTour(context),
+                ),
+              ],
+            ),
             _Section(
               title: l10n.about,
               icon: Icons.info_outline_rounded,
@@ -54,7 +73,15 @@ class SettingsScreen extends StatelessWidget {
                         return Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(child: Column(children: [sections[0], const SizedBox(height: 20), sections[3]])),
+                            Expanded(
+                              child: Column(children: [
+                                sections[0],
+                                const SizedBox(height: 20),
+                                sections[3],
+                                const SizedBox(height: 20),
+                                sections[4],
+                              ]),
+                            ),
                             const SizedBox(width: 20),
                             Expanded(child: Column(children: [sections[1], const SizedBox(height: 20), sections[2]])),
                           ],

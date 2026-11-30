@@ -26,6 +26,69 @@ Android, Windows and macOS builds are attached to every [GitHub Release](../../r
 - Income per period: see how much is allocated to category limits; the unallocated part goes to a chosen savings
 - Track spending per period and financial history (CSV export)
 - Sync data across devices when signed in
+- Guided onboarding (intro tour + “Getting started” checklist) and an in-app Help section
+
+## How It Works
+
+The app is built around one idea: **plan limits per category, record what you actually spent,
+and let every leftover flow into savings automatically.**
+
+### Core concepts
+
+| Concept | Meaning |
+| --- | --- |
+| **Budget period** | How often you plan: a week (any start weekday), 2 weeks, a month (any start day 1–28, e.g. payday) or N days. Set in *Settings → Budget*. |
+| **Spending category** | What you spend on (“Groceries”, “Transport”). Has a **limit per period** and a color. A limit is a plan, not a ban. |
+| **Savings** | A goal or reserve (“Emergency fund”, “Vacation”) with a starting balance and an optional target amount. |
+| **Link** | A category can be linked to savings: its leftover tops the savings up, its overspending is taken from them. |
+| **Income per period** | Optional. Shows how much income is allocated to limits and how much is free. |
+| **Unallocated income** | Income minus the sum of limits. Goes to the savings chosen in *Settings → Budget*. If limits exceed income, the app warns (it never blocks) and the difference is taken from those savings. |
+| **Entry** | What you actually spent per category in one period. One entry per period; opening a period that already has one edits it. |
+
+### Typical flow
+
+1. Choose the budget period (and, optionally, your income per period).
+2. Create savings, then spending categories with limits; link categories to savings.
+3. During or at the end of each period, tap **+** and enter how much you spent per category.
+4. Watch the dashboard: progress per category, money left to spend, savings balances and the total balance.
+
+### How balances are calculated
+
+```text
+savings balance = starting balance
+                + manual top-ups / withdrawals
+                + Σ (limit − spent) of categories linked to these savings
+                + Σ (income − Σ limits) of periods where these savings receive unallocated income
+
+total balance   = Σ savings balances − overspending that has no savings to come from
+```
+
+Leftovers of categories that are **not linked** to savings go nowhere; their overspending reduces the total balance.
+When every category is linked and income is set, the total change equals *earned − spent*.
+
+**Example** (monthly, income 90,000):
+
+| Category | Limit | Linked to | Spent | Effect |
+| --- | ---: | --- | ---: | --- |
+| Groceries | 25,000 | Emergency fund | 21,400 | +3,600 → Emergency fund |
+| Eating out | 10,000 | Vacation | 12,300 | −2,300 → Vacation |
+| Home | 35,000 | — | 35,000 | 0 |
+| *Unallocated* | 90,000 − 70,000 | Emergency fund | | +20,000 → Emergency fund |
+
+Result: Emergency fund +23,600, Vacation −2,300, total +21,300 = 90,000 earned − 68,700 spent.
+
+### Changes never rewrite the past
+
+Each entry stores a snapshot of the limits, links and income at the moment it was created.
+Changing a limit, a link or your income later affects only new entries; past periods and savings balances stay the same.
+Changing the period length offers to rescale limits and income proportionally (e.g. weekly 1,000 → monthly ≈ 4,348).
+
+### Demo mode vs. account
+
+- **Demo mode** keeps data on the device only (SharedPreferences). The intro tour offers to fill it with an example budget.
+- **Google sign-in** stores data in Firestore under `users/{uid}` and syncs it across devices. Demo data is not moved to the account.
+
+The same explanation is available inside the app: *Settings → Help → How the app works*.
 
 ## Tech Stack
 

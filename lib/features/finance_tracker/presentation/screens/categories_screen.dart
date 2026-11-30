@@ -104,7 +104,7 @@ class _ExpenseCategoriesTab extends StatelessWidget {
         SectionHeader(
           title: l10n.expenseCategories,
           trailing: TextButton.icon(
-            onPressed: () => _editExpense(context, null, data.accumulationCategories),
+            onPressed: () => editExpenseCategory(context, null, data.accumulationCategories),
             icon: const Icon(Icons.add_rounded, size: 18),
             label: Text(l10n.addCategory),
           ),
@@ -115,7 +115,7 @@ class _ExpenseCategoriesTab extends StatelessWidget {
               icon: Icons.donut_large_rounded,
               message: l10n.noExpenseCategories,
               actionLabel: l10n.addExpenseCategory,
-              onAction: () => _editExpense(context, null, data.accumulationCategories),
+              onAction: () => editExpenseCategory(context, null, data.accumulationCategories),
             ),
           )
         else
@@ -144,7 +144,7 @@ class _SavingsTab extends StatelessWidget {
         SectionHeader(
           title: l10n.accumulationCategories,
           trailing: TextButton.icon(
-            onPressed: () => _editSavings(context, null),
+            onPressed: () => editSavingsCategory(context, null),
             icon: const Icon(Icons.add_rounded, size: 18),
             label: Text(l10n.addAccumulation),
           ),
@@ -155,7 +155,7 @@ class _SavingsTab extends StatelessWidget {
               icon: Icons.savings_rounded,
               message: l10n.noSavingsCategories,
               actionLabel: l10n.addAccumulation,
-              onAction: () => _editSavings(context, null),
+              onAction: () => editSavingsCategory(context, null),
             ),
           )
         else
@@ -175,7 +175,7 @@ class _SavingsTab extends StatelessWidget {
   }
 }
 
-void _editExpense(BuildContext context, ExpenseCategory? existing, List<AccumulationCategory> accumulations) {
+void editExpenseCategory(BuildContext context, ExpenseCategory? existing, List<AccumulationCategory> accumulations) {
   final cubit = context.read<FinanceCubit>();
   showDialog<void>(
     context: context,
@@ -188,7 +188,7 @@ void _editExpense(BuildContext context, ExpenseCategory? existing, List<Accumula
   );
 }
 
-void _editSavings(BuildContext context, AccumulationCategory? existing) {
+void editSavingsCategory(BuildContext context, AccumulationCategory? existing) {
   final cubit = context.read<FinanceCubit>();
   showDialog<void>(
     context: context,
@@ -215,7 +215,7 @@ class _ExpenseCategoryTile extends StatelessWidget {
 
     return AppCard(
       padding: const EdgeInsets.all(16),
-      onTap: () => _editExpense(context, category, accumulations),
+      onTap: () => editExpenseCategory(context, category, accumulations),
       child: Row(
         children: [
           CategoryAvatar(color: color, icon: Icons.shopping_bag_rounded),
@@ -260,7 +260,7 @@ class _SavingsTile extends StatelessWidget {
 
     return AppCard(
       padding: const EdgeInsets.all(16),
-      onTap: () => _editSavings(context, category),
+      onTap: () => editSavingsCategory(context, category),
       child: Row(
         children: [
           CategoryAvatar(color: color, icon: Icons.savings_rounded),

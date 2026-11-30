@@ -6,6 +6,7 @@ import '../../features/finance_tracker/presentation/screens/categories_screen.da
 import '../../features/finance_tracker/presentation/screens/dashboard_screen.dart';
 import '../../features/finance_tracker/presentation/screens/history_screen.dart';
 import '../../features/finance_tracker/presentation/screens/settings_screen.dart';
+import '../../features/onboarding/help_screen.dart';
 import '../presentation/screens/main_shell.dart';
 
 final GoRouter appRouter = GoRouter(
@@ -14,6 +15,11 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/login',
       builder: (context, state) => const LoginScreen(),
+    ),
+    // Справка открывается поверх любого экрана и возвращает туда же.
+    GoRoute(
+      path: '/help',
+      builder: (context, state) => const HelpScreen(),
     ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {
