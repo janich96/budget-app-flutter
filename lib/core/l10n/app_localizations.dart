@@ -83,10 +83,8 @@ class AppLocalizations {
       };
 
   String get noAccumulationCategories => switch (language) {
-        AppLanguage.ru =>
-          'Нет категорий накоплений.\nДобавьте их во вкладке "Категории".',
-        AppLanguage.en =>
-          'No accumulation categories yet.\nAdd them in the "Categories" tab.',
+        AppLanguage.ru => 'Нет категорий накоплений.\nДобавьте их во вкладке "Категории".',
+        AppLanguage.en => 'No accumulation categories yet.\nAdd them in the "Categories" tab.',
       };
 
   String get lastPeriod => switch (language) {
@@ -229,8 +227,7 @@ class AppLocalizations {
         AppLanguage.en => 'Choose a currency',
       };
 
-  String currencyName(AppCurrency currency) =>
-      language == AppLanguage.ru ? currency.nameRu : currency.nameEn;
+  String currencyName(AppCurrency currency) => language == AppLanguage.ru ? currency.nameRu : currency.nameEn;
 
   String get searchCurrency => switch (language) {
         AppLanguage.ru => 'Поиск: название или код',
@@ -440,10 +437,8 @@ class AppLocalizations {
       };
 
   String get noHistoryYet => switch (language) {
-        AppLanguage.ru =>
-          'История пуста.\nДобавьте первую запись в разделе «Расход».',
-        AppLanguage.en =>
-          'History is empty.\nAdd your first entry in the Expense section.',
+        AppLanguage.ru => 'История пуста.\nЗапишите первую трату — период появится здесь.',
+        AppLanguage.en => 'History is empty.\nRecord your first expense and the period shows up here.',
       };
 
   String get historyTitle => switch (language) {
@@ -463,8 +458,7 @@ class AppLocalizations {
 
   String get confirmDeleteRecord => switch (language) {
         AppLanguage.ru => 'Вы уверены, что хотите удалить запись за период',
-        AppLanguage.en =>
-          'Are you sure you want to delete the record for the period',
+        AppLanguage.en => 'Are you sure you want to delete the record for the period',
       };
 
   String get recordDeleted => switch (language) {
@@ -483,10 +477,8 @@ class AppLocalizations {
       };
 
   String get emptySavings => switch (language) {
-        AppLanguage.ru =>
-          'Нет категорий накоплений.\nДобавьте их во вкладке "Категории".',
-        AppLanguage.en =>
-          'No savings categories yet.\nAdd them in the "Categories" tab.',
+        AppLanguage.ru => 'Нет категорий накоплений.\nДобавьте их во вкладке "Категории".',
+        AppLanguage.en => 'No savings categories yet.\nAdd them in the "Categories" tab.',
       };
 
   String get targetAmount => switch (language) {
@@ -1040,21 +1032,21 @@ class AppLocalizations {
 
   String get tutorialEntryBody => switch (language) {
         AppLanguage.ru =>
-          'Здесь вы записываете, сколько потратили за период; стрелки сверху переключают периоды. Введите сумму в поле категории — ниже сразу видно, сколько ещё можно потратить.',
+          'Записывайте каждую трату, когда она случилась: сумма, категория, при желании дата и комментарий. На каждой категории видно, сколько ещё можно потратить до конца периода.',
         AppLanguage.en =>
-          'Here you record what you spent in a period; the arrows at the top switch periods. Enter an amount for the category — you instantly see how much is left to spend.',
+          'Record each purchase when it happens: amount, category and optionally a date and a comment. Each category shows how much is left to spend until the end of the period.',
       };
 
   String get tutorialSaveTitle => switch (language) {
-        AppLanguage.ru => 'Сохраните траты',
-        AppLanguage.en => 'Save your spending',
+        AppLanguage.ru => 'Запишите трату',
+        AppLanguage.en => 'Record an expense',
       };
 
   String get tutorialSaveBody => switch (language) {
         AppLanguage.ru =>
-          'Нажмите «Сохранить». Остаток или перерасход сразу отразится в привязанной копилке. Вносить и уточнять траты можно в течение всего периода.',
+          'Введите сумму и нажмите «Записать трату». Трата появится в списке справа или ниже. Когда период закончится, остаток лимита уйдёт в привязанную копилку.',
         AppLanguage.en =>
-          'Tap “Save”. The leftover or overspending shows up in the linked savings right away. You can add and adjust spending throughout the period.',
+          'Enter an amount and tap “Record expense”. It appears in the list next to the form. When the period ends, the leftover of the limit goes to the linked savings.',
       };
 
   String get tutorialDoneTitle => switch (language) {
@@ -1082,5 +1074,119 @@ class AppLocalizations {
   String get brightness => switch (language) {
         AppLanguage.ru => 'Яркость',
         AppLanguage.en => 'Lightness',
+      };
+
+  String get newExpense => switch (language) {
+        AppLanguage.ru => 'Новая трата',
+        AppLanguage.en => 'New expense',
+      };
+
+  String get recordExpense => switch (language) {
+        AppLanguage.ru => 'Записать трату',
+        AppLanguage.en => 'Record expense',
+      };
+
+  String get expenseRecorded => switch (language) {
+        AppLanguage.ru => 'Трата записана',
+        AppLanguage.en => 'Expense recorded',
+      };
+
+  String get expenseDeleted => switch (language) {
+        AppLanguage.ru => 'Трата удалена',
+        AppLanguage.en => 'Expense deleted',
+      };
+
+  String get deleteExpense => switch (language) {
+        AppLanguage.ru => 'Удалить трату',
+        AppLanguage.en => 'Delete expense',
+      };
+
+  String get undo => switch (language) {
+        AppLanguage.ru => 'Отменить',
+        AppLanguage.en => 'Undo',
+      };
+
+  String get category => switch (language) {
+        AppLanguage.ru => 'Категория',
+        AppLanguage.en => 'Category',
+      };
+
+  String get date => switch (language) {
+        AppLanguage.ru => 'Дата',
+        AppLanguage.en => 'Date',
+      };
+
+  String get today => switch (language) {
+        AppLanguage.ru => 'Сегодня',
+        AppLanguage.en => 'Today',
+      };
+
+  String get yesterday => switch (language) {
+        AppLanguage.ru => 'Вчера',
+        AppLanguage.en => 'Yesterday',
+      };
+
+  String get chooseDate => switch (language) {
+        AppLanguage.ru => 'Выбрать дату',
+        AppLanguage.en => 'Choose date',
+      };
+
+  String get periodTotals => switch (language) {
+        AppLanguage.ru => 'Итоги за период',
+        AppLanguage.en => 'Period totals',
+      };
+
+  String get periodTotalsHint => switch (language) {
+        AppLanguage.ru =>
+          'Здесь можно ввести итог по каждой категории целиком. Отдельные траты удобнее записывать по мере покупок на вкладке «Траты».',
+        AppLanguage.en =>
+          'Here you can enter a whole total per category. Individual purchases are easier to record as they happen on the Spending tab.',
+      };
+
+  String get periodSpending => switch (language) {
+        AppLanguage.ru => 'Траты за период',
+        AppLanguage.en => 'Spending in this period',
+      };
+
+  String get unitemized => switch (language) {
+        AppLanguage.ru => 'Без детализации',
+        AppLanguage.en => 'Not itemized',
+      };
+
+  String get periodClosedNote => switch (language) {
+        AppLanguage.ru => 'Период закрыт: остатки и перерасход уже учтены в копилках.',
+        AppLanguage.en => 'This period is closed: leftovers and overspending are already in your savings.',
+      };
+
+  String get periodInProgress => switch (language) {
+        AppLanguage.ru => 'Идёт',
+        AppLanguage.en => 'In progress',
+      };
+
+  String get expectedAtPeriodEnd => switch (language) {
+        AppLanguage.ru => 'В конце периода',
+        AppLanguage.en => 'At period end',
+      };
+
+  String get categoryRequired => switch (language) {
+        AppLanguage.ru => 'Выберите категорию',
+        AppLanguage.en => 'Choose a category',
+      };
+
+  String periodSettlesOn(String date) => switch (language) {
+        AppLanguage.ru =>
+          'Когда период закончится ($date), остаток лимитов уйдёт в привязанные копилки, а перерасход спишется с них.',
+        AppLanguage.en =>
+          'When the period ends ($date), leftovers go to the linked savings and overspending is taken from them.',
+      };
+
+  String get willGoToSavings => switch (language) {
+        AppLanguage.ru => 'Уйдёт в',
+        AppLanguage.en => 'Will go to',
+      };
+
+  String get willBeTakenFromSavings => switch (language) {
+        AppLanguage.ru => 'Спишется с',
+        AppLanguage.en => 'Will be taken from',
       };
 }

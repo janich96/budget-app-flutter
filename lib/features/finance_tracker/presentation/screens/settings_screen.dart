@@ -344,7 +344,8 @@ void _showChoiceDialog<T>(
             if (val != null) onSelected(val);
             Navigator.pop(dialogContext);
           },
-          child: ListView(
+          child: ClippedList(
+              child: ListView(
             shrinkWrap: true,
             children: [
               for (final option in options)
@@ -356,7 +357,7 @@ void _showChoiceDialog<T>(
                   value: option.value,
                 ),
             ],
-          ),
+          )),
         ),
       ),
     ),
@@ -423,13 +424,15 @@ class _CurrencyDialogState extends State<_CurrencyDialog> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: TextField(
-                decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: l10n.searchCurrency),
+                decoration:
+                    InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: l10n.searchCurrency),
                 onChanged: (v) => setState(() => _query = v),
               ),
             ),
             const SizedBox(height: 8),
             Expanded(
-              child: ListView.builder(
+              child: ClippedList(
+                  child: ListView.builder(
                 itemCount: items.length,
                 itemBuilder: (context, i) {
                   final c = items[i];
@@ -447,7 +450,7 @@ class _CurrencyDialogState extends State<_CurrencyDialog> {
                     onTap: () => Navigator.pop(context, c),
                   );
                 },
-              ),
+              )),
             ),
           ],
         ),

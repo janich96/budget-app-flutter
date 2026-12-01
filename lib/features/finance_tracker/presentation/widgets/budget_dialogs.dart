@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/presentation/widgets/date_picker_dialog.dart';
+import '../../../../core/presentation/widgets/ui.dart';
+
 import '../../../../core/currency/money_format.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/utils/money.dart';
@@ -52,7 +55,8 @@ Future<void> editRemainderSavings(BuildContext context) async {
         child: RadioGroup<String>(
           groupValue: settings.remainderAccumulationId ?? none,
           onChanged: (value) => Navigator.pop(dialogContext, value),
-          child: ListView(
+          child: ClippedList(
+              child: ListView(
             shrinkWrap: true,
             children: [
               Padding(
@@ -67,7 +71,7 @@ Future<void> editRemainderSavings(BuildContext context) async {
                   secondary: Icon(Icons.savings_rounded, color: Color(acc.colorValue)),
                 ),
             ],
-          ),
+          )),
         ),
       ),
     ),
@@ -189,8 +193,7 @@ class _AmountInputDialogState extends State<_AmountInputDialog> {
 }
 
 /// 1500.0 → "1500", 12.5 → "12.5" — для подстановки суммы в поле ввода.
-String formatAmountInput(double value) =>
-    value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toString();
+String formatAmountInput(double value) => value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toString();
 
 class _BudgetPeriodDialog extends StatefulWidget {
   final BudgetSettings initial;
@@ -205,8 +208,7 @@ class _BudgetPeriodDialogState extends State<_BudgetPeriodDialog> {
   late int _weekday = widget.initial.anchor.weekday;
   late int _monthDay = widget.initial.monthStartDay;
   late DateTime _startDate = _defaultStartDate();
-  late final TextEditingController _daysController =
-      TextEditingController(text: widget.initial.customDays.toString());
+  late final TextEditingController _daysController = TextEditingController(text: widget.initial.customDays.toString());
   String? _daysError;
 
   DateTime _defaultStartDate() {
@@ -223,8 +225,8 @@ class _BudgetPeriodDialogState extends State<_BudgetPeriodDialog> {
   }
 
   Future<void> _pickStartDate() async {
-    final picked = await showDatePicker(
-      context: context,
+    final picked = await showAppDatePicker(
+      context,
       initialDate: _startDate,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),

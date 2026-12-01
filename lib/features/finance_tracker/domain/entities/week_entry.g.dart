@@ -24,10 +24,12 @@ _WeekEntry _$WeekEntryFromJson(Map<String, dynamic> json) => _WeekEntry(
           const {},
       incomeSnapshot: (json['incomeSnapshot'] as num?)?.toDouble() ?? 0.0,
       remainderLinkSnapshot: json['remainderLinkSnapshot'] as String?,
+      records:
+          (json['records'] as List<dynamic>?)?.map((e) => ExpenseRecord.fromJson(e as Map<String, dynamic>)).toList() ??
+              const [],
     );
 
-Map<String, dynamic> _$WeekEntryToJson(_WeekEntry instance) =>
-    <String, dynamic>{
+Map<String, dynamic> _$WeekEntryToJson(_WeekEntry instance) => <String, dynamic>{
       'id': instance.id,
       'startDate': instance.startDate.toIso8601String(),
       'endDate': instance.endDate.toIso8601String(),
@@ -36,4 +38,5 @@ Map<String, dynamic> _$WeekEntryToJson(_WeekEntry instance) =>
       'linksSnapshot': instance.linksSnapshot,
       'incomeSnapshot': instance.incomeSnapshot,
       'remainderLinkSnapshot': instance.remainderLinkSnapshot,
+      'records': instance.records,
     };

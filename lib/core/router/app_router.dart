@@ -4,6 +4,7 @@ import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/finance_tracker/presentation/screens/add_entry_screen.dart';
 import '../../features/finance_tracker/presentation/screens/categories_screen.dart';
 import '../../features/finance_tracker/presentation/screens/dashboard_screen.dart';
+import '../../features/finance_tracker/presentation/screens/expense_screen.dart';
 import '../../features/finance_tracker/presentation/screens/history_screen.dart';
 import '../../features/finance_tracker/presentation/screens/settings_screen.dart';
 import '../../features/onboarding/help_screen.dart';
@@ -24,21 +25,21 @@ final GoRouter appRouter = GoRouter(
       path: '/help',
       builder: (context, state) => const HelpScreen(),
     ),
+    // Итоги за период целиком (или правка записи из истории) — тоже поверх вкладок.
+    GoRoute(
+      path: '/period',
+      builder: (context, state) => AddEntryScreen(initialEntry: state.extra as WeekEntry?),
+    ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {
         return MainShell(navigationShell: navigationShell);
       },
       branches: [
         StatefulShellBranch(routes: [
-          GoRoute(
-              path: '/dashboard', builder: (_, __) => const DashboardScreen()),
+          GoRoute(path: '/dashboard', builder: (_, __) => const DashboardScreen()),
         ]),
         StatefulShellBranch(routes: [
-          GoRoute(
-            path: '/add_entry',
-            builder: (context, state) =>
-                AddEntryScreen(initialEntry: state.extra as WeekEntry?),
-          ),
+          GoRoute(path: '/add_entry', builder: (_, __) => const ExpenseScreen()),
         ]),
         StatefulShellBranch(routes: [
           GoRoute(
@@ -50,8 +51,7 @@ final GoRouter appRouter = GoRouter(
           GoRoute(path: '/history', builder: (_, __) => const HistoryScreen()),
         ]),
         StatefulShellBranch(routes: [
-          GoRoute(
-              path: '/settings', builder: (_, __) => const SettingsScreen()),
+          GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
         ]),
       ],
     ),

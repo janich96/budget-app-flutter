@@ -8,9 +8,12 @@ import '../../domain/entities/accumulation_category.dart';
 import '../../domain/entities/accumulation_operation.dart';
 import '../../domain/entities/budget_settings.dart';
 import '../../domain/entities/expense_category.dart';
+import '../../domain/entities/expense_record.dart';
 import '../../domain/entities/finance_snapshot.dart';
 import '../../domain/entities/week_entry.dart';
 import '../../domain/repositories/i_finance_repository.dart';
+import '../../domain/services/expense_log.dart';
+import '../../domain/services/week_entry_builder.dart';
 import 'finance_state.dart';
 
 class FinanceCubit extends Cubit<FinanceState> {
@@ -52,9 +55,9 @@ class FinanceCubit extends Cubit<FinanceState> {
     // Сбрасываем данные предыдущего пользователя, пока грузятся новые.
     emit(const FinanceState.loading());
     _subscription = _repository.watchFinanceSnapshot().listen(
-      _emitSnapshot,
-      onError: (Object error) => _reportError(error.toString()),
-    );
+          _emitSnapshot,
+          onError: (Object error) => _reportError(error.toString()),
+        );
   }
 
   FinanceSnapshot? get _snapshot => state.maybeMap(
@@ -126,8 +129,7 @@ class FinanceCubit extends Cubit<FinanceState> {
   Future<void> addWeekEntry(WeekEntry entry) => _write(
         () => _repository.addWeekEntry(entry),
         (s) => s.copyWith(
-          weekEntries: _upsert(s.weekEntries, entry, (e) => e.id)
-            ..sort((a, b) => b.startDate.compareTo(a.startDate)),
+          weekEntries: _upsert(s.weekEntries, entry, (e) => e.id)..sort((a, b) => b.startDate.compareTo(a.startDate)),
         ),
       );
 
@@ -136,20 +138,93 @@ class FinanceCubit extends Cubit<FinanceState> {
         (s) => s.copyWith(weekEntries: s.weekEntries.where((e) => e.id != id).toList()),
       );
 
+  // -- Отдельные траты --
+
+  /// Записывает трату в период, к которому относится её дата.
+  /// Возвращает созданную трату (например, чтобы отменить её), или null, если данных нет.
+  Future<ExpenseRecord?> addExpense({
+    required String categoryId,
+    required double amount,
+    DateTime? date,
+    String? comment,
+  }) async {
+    final now = _clock();
+    final trimmed = comment?.trim();
+    final record = ExpenseRecord(
+      id: now.microsecondsSinceEpoch.toString(),
+      categoryId: categoryId,
+      amount: amount,
+      date: date ?? now,
+      comment: (trimmed == null || trimmed.isEmpty) ? null : trimmed,
+    );
+    return await addExpenseRecord(record) ? record : null;
+  }
+
+  /// Добавляет готовую трату — в том числе возвращает удалённую при отмене.
+  Future<bool> addExpenseRecord(ExpenseRecord record) async {
+    final snapshot = _snapshot;
+    if (snapshot == null) return false;
+    final now = _clock();
+    final entry = addExpenseRecordTo(
+      record: record,
+      entries: snapshot.weekEntries,
+      categories: snapshot.expenseCategories,
+      budget: snapshot.budgetSettings,
+      now: now,
+      newEntryId: now.millisecondsSinceEpoch.toString(),
+    );
+    await addWeekEntry(entry);
+    return true;
+  }
+
+  Future<void> deleteExpenseRecord(String recordId) async {
+    final entry = _snapshot?.weekEntries.where((e) => e.records.any((r) => r.id == recordId)).firstOrNull;
+    if (entry == null) return;
+    await addWeekEntry(removeExpenseRecord(entry, recordId));
+  }
+
+  /// Идущие периоды следуют за настройками: после изменения лимитов, привязок
+  /// или дохода обновляем их снимки. Закрытые периоды не трогаем.
+  Future<void> _refreshOpenEntries() async {
+    final snapshot = _snapshot;
+    if (snapshot == null) return;
+    final now = _clock();
+    for (final entry in snapshot.weekEntries) {
+      if (isPeriodClosed(entry, now)) continue;
+      final refreshed = buildWeekEntry(
+        id: entry.id,
+        startDate: entry.startDate,
+        endDate: entry.endDate,
+        categories: snapshot.expenseCategories,
+        spent: entry.expenses,
+        budget: snapshot.budgetSettings,
+        original: entry,
+        refreshSnapshots: true,
+      );
+      if (refreshed != entry) await addWeekEntry(refreshed);
+    }
+  }
+
   // -- Категории трат --
 
-  Future<void> saveExpenseCategory(ExpenseCategory category) => _write(
-        () => _repository.saveExpenseCategory(category),
-        (s) => s.copyWith(
-          expenseCategories: _upsert(s.expenseCategories, category, (e) => e.id)
-            ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
-        ),
-      );
+  Future<void> saveExpenseCategory(ExpenseCategory category) async {
+    await _write(
+      () => _repository.saveExpenseCategory(category),
+      (s) => s.copyWith(
+        expenseCategories: _upsert(s.expenseCategories, category, (e) => e.id)
+          ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
+      ),
+    );
+    await _refreshOpenEntries();
+  }
 
-  Future<void> deleteExpenseCategory(String id) => _write(
-        () => _repository.deleteExpenseCategory(id),
-        (s) => s.copyWith(expenseCategories: s.expenseCategories.where((c) => c.id != id).toList()),
-      );
+  Future<void> deleteExpenseCategory(String id) async {
+    await _write(
+      () => _repository.deleteExpenseCategory(id),
+      (s) => s.copyWith(expenseCategories: s.expenseCategories.where((c) => c.id != id).toList()),
+    );
+    await _refreshOpenEntries();
+  }
 
   // -- Копилки --
 
@@ -208,10 +283,13 @@ class FinanceCubit extends Cubit<FinanceState> {
 
   // -- Настройки бюджета --
 
-  Future<void> saveBudgetSettings(BudgetSettings settings) => _write(
-        () => _repository.saveBudgetSettings(settings),
-        (s) => s.copyWith(budgetSettings: settings),
-      );
+  Future<void> saveBudgetSettings(BudgetSettings settings) async {
+    await _write(
+      () => _repository.saveBudgetSettings(settings),
+      (s) => s.copyWith(budgetSettings: settings),
+    );
+    await _refreshOpenEntries();
+  }
 
   /// Меняет длину бюджетного периода. Если [rescale] — пересчитывает лимиты
   /// категорий и доход пропорционально средней длине нового периода

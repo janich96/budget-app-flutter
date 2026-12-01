@@ -16,9 +16,9 @@ List<HelpSection> helpSections(AppLanguage language) => language == AppLanguage.
 const _ru = [
   HelpSection(Icons.lightbulb_outline_rounded, 'Основная идея', [
     'Вы заранее решаете, сколько можно потратить на каждую категорию за период, — это лимиты. '
-        'Потом записываете, сколько потратили на самом деле.',
-    'Всё, что осталось от лимитов, автоматически откладывается в копилки, а перерасход списывается из них. '
-        'Так общий баланс всегда показывает, сколько вы реально накопили.',
+        'Потом записываете траты по мере покупок и видите, сколько ещё осталось.',
+    'Когда период заканчивается, всё, что осталось от лимитов, автоматически откладывается в копилки, '
+        'а перерасход списывается из них. Так общий баланс всегда показывает, сколько вы реально накопили.',
   ]),
   HelpSection(Icons.date_range_rounded, 'Период бюджета', [
     'Период задаёт, как часто вы планируете бюджет. Настраивается в «Настройки → Бюджет → Период бюджета»:',
@@ -54,12 +54,19 @@ const _ru = [
     'Если лимиты больше дохода, приложение предупредит, но сохранять не запретит: разница будет списана с той же копилки. '
         'Доход можно не указывать — тогда эта часть просто не используется.',
   ]),
-  HelpSection(Icons.edit_note_rounded, 'Как вносить траты', [
-    'Нажмите «+» (на компьютере — «Добавить расход»). Откроется текущий период; стрелками можно перейти к соседним.',
-    'Введите, сколько потрачено по каждой категории. Под каждым полем видно, сколько ещё можно потратить, '
-        'а внизу — итог: лимит, потрачено, остаток и свободный доход.',
-    'Если за период уже есть запись, она откроется для редактирования — две записи за один период не появятся. '
-        'Вносить траты можно по ходу периода и уточнять их до его конца.',
+  HelpSection(Icons.edit_note_rounded, 'Как записывать траты', [
+    'Нажмите «+» (на компьютере — «Добавить расход»). Введите сумму, выберите категорию и нажмите «Записать трату». '
+        'По желанию укажите дату (по умолчанию — сегодня) и комментарий.',
+    'На каждой категории видно, сколько ещё можно потратить до конца периода. Рядом — список трат периода: '
+        'ошибочную трату можно удалить крестиком, а удаление — отменить.',
+    'Не хотите записывать каждую покупку? Кнопка «Итоги за период» вверху позволяет ввести итог по каждой категории целиком.',
+  ]),
+  HelpSection(Icons.event_available_rounded, 'Конец периода', [
+    'Пока период идёт, копилки не меняются: на сводке у копилки видно, сколько в неё поступит «В конце периода», '
+        'если больше ничего не потратить.',
+    'На следующий день после окончания периода остаток каждого лимита уходит в привязанную копилку, '
+        'перерасход списывается из неё, а свободный доход уходит в копилку для остатка.',
+    'Пока период не закончился, он следует за настройками: изменили лимит или доход — изменится и текущий период.',
   ]),
   HelpSection(Icons.calculate_rounded, 'Как считается баланс', [
     'Баланс копилки = начальный баланс + ручные операции + остатки и перерасход привязанных категорий + свободный доход.',
@@ -71,13 +78,13 @@ const _ru = [
     '• Итого +21 300 — ровно столько, сколько вы заработали (90 000) минус потратили (68 700).',
   ]),
   HelpSection(Icons.history_toggle_off_rounded, 'Изменения не переписывают прошлое', [
-    'Каждая запись запоминает лимиты, привязки и доход на момент создания. Если позже вы поменяете лимит, '
+    'Закончившийся период запоминает лимиты, привязки и доход, с которыми он закончился. Если позже вы поменяете лимит, '
         'привяжете категорию к другой копилке или измените доход, прошлые периоды и балансы копилок не пересчитаются.',
-    'Новые настройки действуют для новых записей. Категории, удалённые после записи, в ней сохраняются.',
+    'Новые настройки действуют для текущего и следующих периодов. Траты по категориям, удалённым позже, сохраняются.',
   ]),
   HelpSection(Icons.receipt_long_rounded, 'История и экспорт', [
-    'Во вкладке «История» — все периоды с итогом: зелёная сумма — сэкономили, красная — перерасход. '
-        'Нажмите на период, чтобы увидеть детали, изменить или удалить запись.',
+    'Во вкладке «История» — все периоды с итогом: зелёная сумма — сэкономили, красная — перерасход, «Идёт» — текущий период. '
+        'Нажмите на период, чтобы увидеть детали и список трат, изменить итоги или удалить запись.',
     'Кнопка «Поделиться» вверху выгружает историю в CSV, который открывается в Excel или Google Таблицах.',
   ]),
   HelpSection(Icons.cloud_sync_rounded, 'Демо-режим и аккаунт', [
@@ -86,8 +93,10 @@ const _ru = [
     'Данные демо-режима в аккаунт не переносятся: это два разных бюджета. Выйти из аккаунта можно в настройках.',
   ]),
   HelpSection(Icons.help_outline_rounded, 'Частые вопросы', [
-    '• Что будет, если я превышу лимит? Ничего страшного: перерасход спишется из привязанной копилки или уменьшит общий баланс.',
-    '• Можно ли изменить запись за прошлый период? Да: «История» → период → «Редактировать».',
+    '• Что будет, если я превышу лимит? Ничего страшного: в конце периода перерасход спишется из привязанной копилки или уменьшит общий баланс.',
+    '• Почему копилка не пополнилась сразу? Остаток зачисляется, когда период заканчивается: пока он идёт, вы ещё можете потратить эти деньги.',
+    '• Забыл записать трату вчера. Выберите нужную дату при записи — трата попадёт в свой период.',
+    '• Можно ли изменить прошлый период? Да: «История» → период → «Редактировать».',
     '• Почему копилка в минусе? Перерасход по привязанным категориям был больше их остатков и пополнений. Это сигнал пересмотреть лимиты.',
     '• Как начать заново? Удалите записи в «Истории» и категории в «Категориях» или войдите в другой аккаунт.',
   ]),
@@ -96,9 +105,9 @@ const _ru = [
 const _en = [
   HelpSection(Icons.lightbulb_outline_rounded, 'The main idea', [
     'You decide in advance how much you may spend on each category per period — these are limits. '
-        'Then you record how much you actually spent.',
-    'Whatever is left of the limits is put into savings automatically, and overspending is taken from them. '
-        'So the total balance always shows how much you have really saved.',
+        'Then you record purchases as they happen and see how much is left.',
+    'When the period ends, whatever is left of the limits is put into savings automatically, '
+        'and overspending is taken from them. So the total balance always shows how much you have really saved.',
   ]),
   HelpSection(Icons.date_range_rounded, 'Budget period', [
     'The period sets how often you plan your budget. Change it in Settings → Budget → Budget period:',
@@ -135,11 +144,18 @@ const _en = [
         'Income is optional — without it this part is simply not used.',
   ]),
   HelpSection(Icons.edit_note_rounded, 'Recording spending', [
-    'Tap “+” (on desktop — “Add expense”). The current period opens; use the arrows to move to neighbouring periods.',
-    'Enter how much you spent per category. Each field shows how much is left to spend, '
-        'and the summary shows the limit, spent, remaining and unallocated income.',
-    'If the period already has an entry, it opens for editing — you never get two entries for one period. '
-        'You can record spending during the period and adjust it until the end.',
+    'Tap “+” (on desktop — “Add expense”). Enter the amount, pick a category and tap “Record expense”. '
+        'Optionally set a date (today by default) and a comment.',
+    'Each category shows how much is left to spend until the end of the period. Next to the form is the list of '
+        'this period’s expenses: remove a wrong one with the cross, and undo the removal if needed.',
+    'Don’t want to record every purchase? The “Period totals” button at the top lets you enter a whole total per category.',
+  ]),
+  HelpSection(Icons.event_available_rounded, 'End of the period', [
+    'While a period is running, savings do not change: on the dashboard each savings card shows what it will get '
+        '“At period end” if you spend nothing more.',
+    'The day after the period ends, the leftover of every limit goes to the linked savings, overspending is taken '
+        'from them, and unallocated income goes to the savings chosen for it.',
+    'Until a period ends it follows your settings: change a limit or the income and the current period changes too.',
   ]),
   HelpSection(Icons.calculate_rounded, 'How the balance is calculated', [
     'Savings balance = starting balance + manual operations + leftovers and overspending of linked categories + unallocated income.',
@@ -151,13 +167,13 @@ const _en = [
     '• Total +21,300 — exactly what you earned (90,000) minus what you spent (68,700).',
   ]),
   HelpSection(Icons.history_toggle_off_rounded, 'Changes do not rewrite the past', [
-    'Every entry remembers the limits, links and income at the moment it was created. If you later change a limit, '
+    'A finished period remembers the limits, links and income it ended with. If you later change a limit, '
         'link a category to other savings or change your income, past periods and savings balances stay the same.',
-    'New settings apply to new entries. Categories deleted after an entry are kept inside it.',
+    'New settings apply to the current and future periods. Spending in categories deleted later is kept.',
   ]),
   HelpSection(Icons.receipt_long_rounded, 'History and export', [
-    'The History tab lists all periods with a result: green — saved, red — overspent. '
-        'Tap a period to see details, edit or delete the entry.',
+    'The History tab lists all periods with a result: green — saved, red — overspent, “In progress” — the current one. '
+        'Tap a period to see details and its expenses, edit the totals or delete the entry.',
     'The Share button at the top exports the history as CSV for Excel or Google Sheets.',
   ]),
   HelpSection(Icons.cloud_sync_rounded, 'Demo mode and account', [
@@ -166,7 +182,9 @@ const _en = [
     'Demo data is not moved to the account: these are two separate budgets. You can sign out in Settings.',
   ]),
   HelpSection(Icons.help_outline_rounded, 'FAQ', [
-    '• What if I exceed a limit? Nothing bad: the overspending is taken from the linked savings or reduces the total balance.',
+    '• What if I exceed a limit? Nothing bad: at the end of the period the overspending is taken from the linked savings or reduces the total balance.',
+    '• Why didn’t my savings grow right away? Leftovers are added when the period ends: until then you can still spend that money.',
+    '• I forgot to record yesterday’s purchase. Pick that date when recording — it goes to its own period.',
     '• Can I change a past period? Yes: History → period → Edit.',
     '• Why are my savings negative? Overspending of linked categories exceeded their leftovers and top-ups. Time to revisit the limits.',
     '• How do I start over? Delete entries in History and categories in Categories, or sign in with another account.',

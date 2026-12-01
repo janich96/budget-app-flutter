@@ -14,6 +14,7 @@ import '../../domain/entities/expense_category.dart';
 import '../../domain/entities/finance_snapshot.dart';
 import '../../domain/entities/week_entry.dart';
 import '../../domain/services/balance_calculator.dart';
+import '../../domain/services/week_entry_builder.dart';
 import '../cubit/finance_cubit.dart';
 import '../cubit/finance_state_x.dart';
 import '../../../onboarding/onboarding_flow.dart';
@@ -33,16 +34,9 @@ class DashboardScreen extends StatelessWidget {
           final settings = data.budgetSettings;
           final current = settings.currentPeriod(DateTime.now());
           final currentEntry = entryForPeriod(data.weekEntries, current);
-          final sorted = [...data.weekEntries]..sort((a, b) => b.startDate.compareTo(a.startDate));
-          final shownEntry = currentEntry ?? sorted.firstOrNull;
 
           final hero = _BalanceHero(data: data, current: current, currentEntry: currentEntry);
-          final period = _PeriodCard(
-            data: data,
-            entry: shownEntry,
-            isCurrent: currentEntry != null,
-            current: current,
-          );
+          final period = _PeriodCard(data: data, entry: currentEntry, current: current);
           final savings = _SavingsSection(data: data);
 
           return OnboardingGate(
@@ -124,9 +118,15 @@ class _BalanceHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final total =
-        BalanceCalculator.totalBalance(data.accumulationCategories, data.weekEntries, data.accumulationOperations);
-    final unlinked = BalanceCalculator.unlinkedOverspend(data.accumulationCategories, data.weekEntries);
+    final now = DateTime.now();
+    // Баланс — по закрытым периодам: остаток идущего зачислится, когда он закончится.
+    final total = BalanceCalculator.totalBalance(
+      data.accumulationCategories,
+      data.weekEntries,
+      data.accumulationOperations,
+      asOf: now,
+    );
+    final unlinked = BalanceCalculator.unlinkedOverspend(data.accumulationCategories, data.weekEntries, asOf: now);
 
     final entry = currentEntry;
     final limits =
@@ -206,31 +206,41 @@ class _HeroStat extends StatelessWidget {
   }
 }
 
+/// Текущий период: сколько потрачено и осталось по категориям. Пока трат нет,
+/// показываются лимиты из настроек категорий.
 class _PeriodCard extends StatelessWidget {
   final FinanceSnapshot data;
   final WeekEntry? entry;
-  final bool isCurrent;
   final PeriodRange current;
 
-  const _PeriodCard({required this.data, required this.entry, required this.isCurrent, required this.current});
+  const _PeriodCard({required this.data, required this.entry, required this.current});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final p = AppPalette.of(context);
-    final entry = this.entry;
 
-    if (entry == null) {
+    if (data.expenseCategories.isEmpty && this.entry == null) {
       return AppCard(
         child: EmptyState(
           icon: Icons.receipt_long_rounded,
-          message: l10n.noWeeklyExpenses,
-          actionLabel: l10n.addPeriodExpenses,
-          onAction: () => context.go('/add_entry'),
+          message: l10n.noExpenseCategories,
+          actionLabel: l10n.addExpenseCategory,
+          onAction: () => context.go('/categories'),
         ),
       );
     }
+
+    final entry = this.entry ??
+        buildWeekEntry(
+          id: '',
+          startDate: current.start,
+          endDate: current.end,
+          categories: data.expenseCategories,
+          spent: const {},
+          budget: data.budgetSettings,
+        );
 
     final limit = BalanceCalculator.totalLimit(entry);
     final spent = BalanceCalculator.totalSpent(entry);
@@ -255,16 +265,16 @@ class _PeriodCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(isCurrent ? l10n.currentPeriod : l10n.lastPeriod, style: theme.textTheme.titleMedium),
+                    Text(l10n.currentPeriod, style: theme.textTheme.titleMedium),
                     const SizedBox(height: 2),
                     Text(formatPeriod(context, entry.startDate, entry.endDate), style: theme.textTheme.bodySmall),
                   ],
                 ),
               ),
               IconButton(
-                tooltip: l10n.edit,
-                onPressed: () => context.push('/add_entry', extra: entry),
-                icon: const Icon(Icons.edit_rounded, size: 20),
+                tooltip: l10n.periodTotals,
+                onPressed: () => context.push('/period', extra: this.entry),
+                icon: const Icon(Icons.edit_note_rounded),
               ),
             ],
           ),
@@ -313,17 +323,16 @@ class _PeriodCard extends StatelessWidget {
             const SizedBox(height: 20),
             for (final row in rows) _CategoryProgressRow(category: row.category, limit: row.limit, spent: row.spent),
           ],
-          if (!isCurrent) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () => context.go('/add_entry'),
-                icon: const Icon(Icons.add_rounded),
-                label: Text('${l10n.addPeriodExpenses}: ${formatRange(context, current)}'),
-              ),
+          Text(l10n.periodSettlesOn(formatDate(context, current.end)), style: theme.textTheme.bodySmall),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => context.go('/add_entry'),
+              icon: const Icon(Icons.add_rounded),
+              label: Text(l10n.recordExpense),
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -390,6 +399,7 @@ class _SavingsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final now = DateTime.now();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -410,7 +420,13 @@ class _SavingsSection extends StatelessWidget {
               for (final acc in data.accumulationCategories)
                 _SavingsCard(
                   acc: acc,
-                  balance: BalanceCalculator.accumulationBalance(acc, data.weekEntries, data.accumulationOperations),
+                  balance: BalanceCalculator.accumulationBalance(
+                    acc,
+                    data.weekEntries,
+                    data.accumulationOperations,
+                    asOf: now,
+                  ),
+                  pending: BalanceCalculator.pendingContribution(acc, data.weekEntries, now),
                 ),
             ],
           ),
@@ -423,7 +439,10 @@ class _SavingsCard extends StatelessWidget {
   final AccumulationCategory acc;
   final double balance;
 
-  const _SavingsCard({required this.acc, required this.balance});
+  /// Сколько поступит (или спишется), когда закончится идущий период.
+  final double pending;
+
+  const _SavingsCard({required this.acc, required this.balance, required this.pending});
 
   @override
   Widget build(BuildContext context) {
@@ -463,6 +482,14 @@ class _SavingsCard extends StatelessWidget {
               ),
             ),
           ),
+          if (pending != 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 2, right: 8),
+              child: Text(
+                '${l10n.expectedAtPeriodEnd}: ${pending > 0 ? '+' : ''}${context.money(pending)}',
+                style: theme.textTheme.bodySmall?.copyWith(color: pending > 0 ? p.success : p.danger).tabular,
+              ),
+            ),
           if (hasTarget) ...[
             const SizedBox(height: 10),
             Padding(
@@ -618,7 +645,8 @@ class _OperationsSheet extends StatelessWidget {
                 padding: const EdgeInsets.all(24), child: Text(l10n.noOperations, style: theme.textTheme.bodyMedium))
           else
             Flexible(
-              child: ListView.builder(
+              child: ClippedList(
+                  child: ListView.builder(
                 shrinkWrap: true,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 itemCount: operations.length,
@@ -641,7 +669,7 @@ class _OperationsSheet extends StatelessWidget {
                     ),
                   );
                 },
-              ),
+              )),
             ),
           const SizedBox(height: 16),
         ],

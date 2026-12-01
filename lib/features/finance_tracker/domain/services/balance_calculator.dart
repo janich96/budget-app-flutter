@@ -3,6 +3,7 @@ import '../entities/accumulation_category.dart';
 import '../entities/accumulation_operation.dart';
 import '../entities/expense_category.dart';
 import '../entities/week_entry.dart';
+import 'expense_log.dart';
 
 /// Расчёт балансов копилок. Чистые функции без состояния — легко тестировать.
 ///
@@ -15,20 +16,38 @@ import '../entities/week_entry.dart';
 /// так итог совпадает с реальностью «заработал − потратил».
 ///
 /// Общий баланс = Σ балансов копилок − перерасход, которому некуда списаться.
+///
+/// Если передан [asOf], учитываются только закрытые периоды: остаток идущего
+/// периода зачисляется в копилки, когда период закончится. Без [asOf] — все записи.
 class BalanceCalculator {
   const BalanceCalculator._();
+
+  static Iterable<WeekEntry> _settled(List<WeekEntry> entries, DateTime? asOf) =>
+      asOf == null ? entries : entries.where((e) => isPeriodClosed(e, asOf));
 
   static double accumulationBalance(
     AccumulationCategory acc,
     List<WeekEntry> entries,
-    List<AccumulationOperation> operations,
-  ) {
+    List<AccumulationOperation> operations, {
+    DateTime? asOf,
+  }) {
     var cents = toCents(acc.currentBalance);
 
     for (final op in operations) {
       if (op.accumulationId == acc.id) cents += toCents(op.amount);
     }
 
+    cents += toCents(_periodsContribution(acc, _settled(entries, asOf)));
+    return fromCents(cents);
+  }
+
+  /// Сколько поступит в копилку (или спишется с неё), когда закончатся идущие периоды —
+  /// если до конца периода больше ничего не потратить.
+  static double pendingContribution(AccumulationCategory acc, List<WeekEntry> entries, DateTime asOf) =>
+      _periodsContribution(acc, entries.where((e) => !isPeriodClosed(e, asOf)));
+
+  static double _periodsContribution(AccumulationCategory acc, Iterable<WeekEntry> entries) {
+    var cents = 0;
     for (final entry in entries) {
       for (final link in entry.linksSnapshot.entries) {
         if (link.value != acc.id) continue;
@@ -57,12 +76,13 @@ class BalanceCalculator {
   /// над доходом, если копилка для остатка не выбрана или удалена.
   static double unlinkedOverspend(
     List<AccumulationCategory> accumulations,
-    List<WeekEntry> entries,
-  ) {
+    List<WeekEntry> entries, {
+    DateTime? asOf,
+  }) {
     final accIds = accumulations.map((a) => a.id).toSet();
     var cents = 0;
 
-    for (final entry in entries) {
+    for (final entry in _settled(entries, asOf)) {
       for (final expense in entry.expenses.entries) {
         final linkedAccId = entry.linksSnapshot[expense.key];
         if (linkedAccId != null && accIds.contains(linkedAccId)) continue;
@@ -84,11 +104,12 @@ class BalanceCalculator {
   static double totalBalance(
     List<AccumulationCategory> accumulations,
     List<WeekEntry> entries,
-    List<AccumulationOperation> operations,
-  ) {
-    var cents = -toCents(unlinkedOverspend(accumulations, entries));
+    List<AccumulationOperation> operations, {
+    DateTime? asOf,
+  }) {
+    var cents = -toCents(unlinkedOverspend(accumulations, entries, asOf: asOf));
     for (final acc in accumulations) {
-      cents += toCents(accumulationBalance(acc, entries, operations));
+      cents += toCents(accumulationBalance(acc, entries, operations, asOf: asOf));
     }
     return fromCents(cents);
   }

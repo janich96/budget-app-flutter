@@ -23,14 +23,14 @@ mixin _$WeekEntryModel {
   Map<String, String> get linksSnapshot;
   double get incomeSnapshot;
   String? get remainderLinkSnapshot;
+  List<ExpenseRecord> get records;
 
   /// Create a copy of WeekEntryModel
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
   @pragma('vm:prefer-inline')
   $WeekEntryModelCopyWith<WeekEntryModel> get copyWith =>
-      _$WeekEntryModelCopyWithImpl<WeekEntryModel>(
-          this as WeekEntryModel, _$identity);
+      _$WeekEntryModelCopyWithImpl<WeekEntryModel>(this as WeekEntryModel, _$identity);
 
   /// Serializes this WeekEntryModel to a JSON map.
   Map<String, dynamic> toJson();
@@ -42,21 +42,15 @@ mixin _$WeekEntryModel {
         (other.runtimeType == runtimeType &&
             other is WeekEntryModel &&
             (identical(other.id, _this.id) || other.id == _this.id) &&
-            (identical(other.startDate, _this.startDate) ||
-                other.startDate == _this.startDate) &&
-            (identical(other.endDate, _this.endDate) ||
-                other.endDate == _this.endDate) &&
-            const DeepCollectionEquality()
-                .equals(other.expenses, _this.expenses) &&
-            const DeepCollectionEquality()
-                .equals(other.limitsSnapshot, _this.limitsSnapshot) &&
-            const DeepCollectionEquality()
-                .equals(other.linksSnapshot, _this.linksSnapshot) &&
-            (identical(other.incomeSnapshot, _this.incomeSnapshot) ||
-                other.incomeSnapshot == _this.incomeSnapshot) &&
-            (identical(
-                    other.remainderLinkSnapshot, _this.remainderLinkSnapshot) ||
-                other.remainderLinkSnapshot == _this.remainderLinkSnapshot));
+            (identical(other.startDate, _this.startDate) || other.startDate == _this.startDate) &&
+            (identical(other.endDate, _this.endDate) || other.endDate == _this.endDate) &&
+            const DeepCollectionEquality().equals(other.expenses, _this.expenses) &&
+            const DeepCollectionEquality().equals(other.limitsSnapshot, _this.limitsSnapshot) &&
+            const DeepCollectionEquality().equals(other.linksSnapshot, _this.linksSnapshot) &&
+            (identical(other.incomeSnapshot, _this.incomeSnapshot) || other.incomeSnapshot == _this.incomeSnapshot) &&
+            (identical(other.remainderLinkSnapshot, _this.remainderLinkSnapshot) ||
+                other.remainderLinkSnapshot == _this.remainderLinkSnapshot) &&
+            const DeepCollectionEquality().equals(other.records, _this.records));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -72,20 +66,20 @@ mixin _$WeekEntryModel {
         const DeepCollectionEquality().hash(_this.limitsSnapshot),
         const DeepCollectionEquality().hash(_this.linksSnapshot),
         _this.incomeSnapshot,
-        _this.remainderLinkSnapshot);
+        _this.remainderLinkSnapshot,
+        const DeepCollectionEquality().hash(_this.records));
   }
 
   @override
   String toString() {
     final _this = this as WeekEntryModel;
-    return 'WeekEntryModel(id: ${_this.id}, startDate: ${_this.startDate}, endDate: ${_this.endDate}, expenses: ${_this.expenses}, limitsSnapshot: ${_this.limitsSnapshot}, linksSnapshot: ${_this.linksSnapshot}, incomeSnapshot: ${_this.incomeSnapshot}, remainderLinkSnapshot: ${_this.remainderLinkSnapshot})';
+    return 'WeekEntryModel(id: ${_this.id}, startDate: ${_this.startDate}, endDate: ${_this.endDate}, expenses: ${_this.expenses}, limitsSnapshot: ${_this.limitsSnapshot}, linksSnapshot: ${_this.linksSnapshot}, incomeSnapshot: ${_this.incomeSnapshot}, remainderLinkSnapshot: ${_this.remainderLinkSnapshot}, records: ${_this.records})';
   }
 }
 
 /// @nodoc
 abstract mixin class $WeekEntryModelCopyWith<$Res> {
-  factory $WeekEntryModelCopyWith(
-          WeekEntryModel value, $Res Function(WeekEntryModel) _then) =
+  factory $WeekEntryModelCopyWith(WeekEntryModel value, $Res Function(WeekEntryModel) _then) =
       _$WeekEntryModelCopyWithImpl;
   @useResult
   $Res call(
@@ -96,12 +90,12 @@ abstract mixin class $WeekEntryModelCopyWith<$Res> {
       Map<String, double> limitsSnapshot,
       Map<String, String> linksSnapshot,
       double incomeSnapshot,
-      String? remainderLinkSnapshot});
+      String? remainderLinkSnapshot,
+      List<ExpenseRecord> records});
 }
 
 /// @nodoc
-class _$WeekEntryModelCopyWithImpl<$Res>
-    implements $WeekEntryModelCopyWith<$Res> {
+class _$WeekEntryModelCopyWithImpl<$Res> implements $WeekEntryModelCopyWith<$Res> {
   _$WeekEntryModelCopyWithImpl(this._self, this._then);
 
   final WeekEntryModel _self;
@@ -120,6 +114,7 @@ class _$WeekEntryModelCopyWithImpl<$Res>
     Object? linksSnapshot = null,
     Object? incomeSnapshot = null,
     Object? remainderLinkSnapshot = freezed,
+    Object? records = null,
   }) {
     return _then(WeekEntryModel(
       id: null == id
@@ -154,6 +149,10 @@ class _$WeekEntryModelCopyWithImpl<$Res>
           ? _self.remainderLinkSnapshot
           : remainderLinkSnapshot // ignore: cast_nullable_to_non_nullable
               as String?,
+      records: null == records
+          ? _self.records
+          : records // ignore: cast_nullable_to_non_nullable
+              as List<ExpenseRecord>,
     ));
   }
 }
@@ -259,22 +258,16 @@ extension WeekEntryModelPatterns on WeekEntryModel {
             Map<String, double> limitsSnapshot,
             Map<String, String> linksSnapshot,
             double incomeSnapshot,
-            String? remainderLinkSnapshot)?
+            String? remainderLinkSnapshot,
+            List<ExpenseRecord> records)?
         $default, {
     required TResult orElse(),
   }) {
     final _that = this;
     switch (_that) {
       case _WeekEntryModel() when $default != null:
-        return $default(
-            _that.id,
-            _that.startDate,
-            _that.endDate,
-            _that.expenses,
-            _that.limitsSnapshot,
-            _that.linksSnapshot,
-            _that.incomeSnapshot,
-            _that.remainderLinkSnapshot);
+        return $default(_that.id, _that.startDate, _that.endDate, _that.expenses, _that.limitsSnapshot,
+            _that.linksSnapshot, _that.incomeSnapshot, _that.remainderLinkSnapshot, _that.records);
       case _:
         return orElse();
     }
@@ -303,21 +296,15 @@ extension WeekEntryModelPatterns on WeekEntryModel {
             Map<String, double> limitsSnapshot,
             Map<String, String> linksSnapshot,
             double incomeSnapshot,
-            String? remainderLinkSnapshot)
+            String? remainderLinkSnapshot,
+            List<ExpenseRecord> records)
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _WeekEntryModel():
-        return $default(
-            _that.id,
-            _that.startDate,
-            _that.endDate,
-            _that.expenses,
-            _that.limitsSnapshot,
-            _that.linksSnapshot,
-            _that.incomeSnapshot,
-            _that.remainderLinkSnapshot);
+        return $default(_that.id, _that.startDate, _that.endDate, _that.expenses, _that.limitsSnapshot,
+            _that.linksSnapshot, _that.incomeSnapshot, _that.remainderLinkSnapshot, _that.records);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -345,21 +332,15 @@ extension WeekEntryModelPatterns on WeekEntryModel {
             Map<String, double> limitsSnapshot,
             Map<String, String> linksSnapshot,
             double incomeSnapshot,
-            String? remainderLinkSnapshot)?
+            String? remainderLinkSnapshot,
+            List<ExpenseRecord> records)?
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _WeekEntryModel() when $default != null:
-        return $default(
-            _that.id,
-            _that.startDate,
-            _that.endDate,
-            _that.expenses,
-            _that.limitsSnapshot,
-            _that.linksSnapshot,
-            _that.incomeSnapshot,
-            _that.remainderLinkSnapshot);
+        return $default(_that.id, _that.startDate, _that.endDate, _that.expenses, _that.limitsSnapshot,
+            _that.linksSnapshot, _that.incomeSnapshot, _that.remainderLinkSnapshot, _that.records);
       case _:
         return null;
     }
@@ -367,7 +348,8 @@ extension WeekEntryModelPatterns on WeekEntryModel {
 }
 
 /// @nodoc
-@JsonSerializable()
+
+@JsonSerializable(explicitToJson: true)
 class _WeekEntryModel extends WeekEntryModel {
   const _WeekEntryModel(
       {required this.id,
@@ -377,13 +359,14 @@ class _WeekEntryModel extends WeekEntryModel {
       Map<String, double> limitsSnapshot = const {},
       Map<String, String> linksSnapshot = const {},
       this.incomeSnapshot = 0.0,
-      this.remainderLinkSnapshot})
+      this.remainderLinkSnapshot,
+      List<ExpenseRecord> records = const []})
       : _expenses = expenses,
         _limitsSnapshot = limitsSnapshot,
         _linksSnapshot = linksSnapshot,
+        _records = records,
         super._();
-  factory _WeekEntryModel.fromJson(Map<String, dynamic> json) =>
-      _$WeekEntryModelFromJson(json);
+  factory _WeekEntryModel.fromJson(Map<String, dynamic> json) => _$WeekEntryModelFromJson(json);
 
   @override
   final String id;
@@ -423,6 +406,14 @@ class _WeekEntryModel extends WeekEntryModel {
   final double incomeSnapshot;
   @override
   final String? remainderLinkSnapshot;
+  final List<ExpenseRecord> _records;
+  @override
+  @JsonKey()
+  List<ExpenseRecord> get records {
+    if (_records is EqualUnmodifiableListView) return _records;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_records);
+  }
 
   /// Create a copy of WeekEntryModel
   /// with the given fields replaced by the non-null parameter values.
@@ -445,18 +436,15 @@ class _WeekEntryModel extends WeekEntryModel {
         (other.runtimeType == runtimeType &&
             other is _WeekEntryModel &&
             (identical(other.id, id) || other.id == id) &&
-            (identical(other.startDate, startDate) ||
-                other.startDate == startDate) &&
+            (identical(other.startDate, startDate) || other.startDate == startDate) &&
             (identical(other.endDate, endDate) || other.endDate == endDate) &&
             const DeepCollectionEquality().equals(other.expenses, _expenses) &&
-            const DeepCollectionEquality()
-                .equals(other.limitsSnapshot, _limitsSnapshot) &&
-            const DeepCollectionEquality()
-                .equals(other.linksSnapshot, _linksSnapshot) &&
-            (identical(other.incomeSnapshot, incomeSnapshot) ||
-                other.incomeSnapshot == incomeSnapshot) &&
+            const DeepCollectionEquality().equals(other.limitsSnapshot, _limitsSnapshot) &&
+            const DeepCollectionEquality().equals(other.linksSnapshot, _linksSnapshot) &&
+            (identical(other.incomeSnapshot, incomeSnapshot) || other.incomeSnapshot == incomeSnapshot) &&
             (identical(other.remainderLinkSnapshot, remainderLinkSnapshot) ||
-                other.remainderLinkSnapshot == remainderLinkSnapshot));
+                other.remainderLinkSnapshot == remainderLinkSnapshot) &&
+            const DeepCollectionEquality().equals(other.records, _records));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -471,20 +459,19 @@ class _WeekEntryModel extends WeekEntryModel {
         const DeepCollectionEquality().hash(_limitsSnapshot),
         const DeepCollectionEquality().hash(_linksSnapshot),
         incomeSnapshot,
-        remainderLinkSnapshot);
+        remainderLinkSnapshot,
+        const DeepCollectionEquality().hash(_records));
   }
 
   @override
   String toString() {
-    return 'WeekEntryModel(id: $id, startDate: $startDate, endDate: $endDate, expenses: $expenses, limitsSnapshot: $limitsSnapshot, linksSnapshot: $linksSnapshot, incomeSnapshot: $incomeSnapshot, remainderLinkSnapshot: $remainderLinkSnapshot)';
+    return 'WeekEntryModel(id: $id, startDate: $startDate, endDate: $endDate, expenses: $expenses, limitsSnapshot: $limitsSnapshot, linksSnapshot: $linksSnapshot, incomeSnapshot: $incomeSnapshot, remainderLinkSnapshot: $remainderLinkSnapshot, records: $records)';
   }
 }
 
 /// @nodoc
-abstract mixin class _$WeekEntryModelCopyWith<$Res>
-    implements $WeekEntryModelCopyWith<$Res> {
-  factory _$WeekEntryModelCopyWith(
-          _WeekEntryModel value, $Res Function(_WeekEntryModel) _then) =
+abstract mixin class _$WeekEntryModelCopyWith<$Res> implements $WeekEntryModelCopyWith<$Res> {
+  factory _$WeekEntryModelCopyWith(_WeekEntryModel value, $Res Function(_WeekEntryModel) _then) =
       __$WeekEntryModelCopyWithImpl;
   @override
   @useResult
@@ -496,12 +483,12 @@ abstract mixin class _$WeekEntryModelCopyWith<$Res>
       Map<String, double> limitsSnapshot,
       Map<String, String> linksSnapshot,
       double incomeSnapshot,
-      String? remainderLinkSnapshot});
+      String? remainderLinkSnapshot,
+      List<ExpenseRecord> records});
 }
 
 /// @nodoc
-class __$WeekEntryModelCopyWithImpl<$Res>
-    implements _$WeekEntryModelCopyWith<$Res> {
+class __$WeekEntryModelCopyWithImpl<$Res> implements _$WeekEntryModelCopyWith<$Res> {
   __$WeekEntryModelCopyWithImpl(this._self, this._then);
 
   final _WeekEntryModel _self;
@@ -520,6 +507,7 @@ class __$WeekEntryModelCopyWithImpl<$Res>
     Object? linksSnapshot = null,
     Object? incomeSnapshot = null,
     Object? remainderLinkSnapshot = freezed,
+    Object? records = null,
   }) {
     return _then(_WeekEntryModel(
       id: null == id
@@ -554,6 +542,10 @@ class __$WeekEntryModelCopyWithImpl<$Res>
           ? _self.remainderLinkSnapshot
           : remainderLinkSnapshot // ignore: cast_nullable_to_non_nullable
               as String?,
+      records: null == records
+          ? _self._records
+          : records // ignore: cast_nullable_to_non_nullable
+              as List<ExpenseRecord>,
     ));
   }
 }

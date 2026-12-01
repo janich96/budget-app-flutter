@@ -3,7 +3,8 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/l10n/app_localizations.dart';
 import '../../domain/entities/budget_settings.dart';
-import '../../domain/entities/week_entry.dart';
+
+export '../../domain/services/expense_log.dart' show entryForPeriod;
 
 String _capitalize(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
@@ -48,16 +49,9 @@ String periodDescription(BuildContext context, BudgetSettings settings) {
   final detail = switch (settings.periodType) {
     BudgetPeriodType.week => weekdayName(context, settings.anchor.weekday),
     BudgetPeriodType.month => l10n.dayOfMonth(settings.monthStartDay),
-    BudgetPeriodType.twoWeeks || BudgetPeriodType.days =>
+    BudgetPeriodType.twoWeeks ||
+    BudgetPeriodType.days =>
       '${l10n.periodStartsFrom.toLowerCase()} ${formatDate(context, settings.anchor)}',
   };
   return '$type · $detail';
-}
-
-/// Запись, которая точно покрывает этот период (сравниваются даты без времени).
-WeekEntry? entryForPeriod(List<WeekEntry> entries, PeriodRange range) {
-  for (final entry in entries) {
-    if (dateOnly(entry.startDate) == range.start && dateOnly(entry.endDate) == range.end) return entry;
-  }
-  return null;
 }

@@ -11,6 +11,7 @@ import '../../domain/entities/budget_settings.dart';
 import '../../domain/entities/expense_category.dart';
 import '../../domain/entities/finance_snapshot.dart';
 import '../../domain/entities/week_entry.dart';
+import '../../domain/services/expense_log.dart';
 import '../../domain/services/week_entry_builder.dart';
 import '../cubit/finance_cubit.dart';
 import '../widgets/budget_dialogs.dart';
@@ -18,9 +19,10 @@ import '../widgets/finance_state_view.dart';
 import '../widgets/period_format.dart';
 import '../../../onboarding/tutorial/tutorial_controller.dart';
 
-/// Ввод трат за бюджетный период. Без [initialEntry] открывается текущий период;
-/// если за выбранный период уже есть запись, она открывается для редактирования,
-/// чтобы не появилось двух записей за один период.
+/// Итоги трат за бюджетный период целиком — для тех, кто не записывает каждую трату.
+/// Без [initialEntry] открывается текущий период; если за выбранный период уже есть
+/// запись, она открывается для редактирования, чтобы не появилось двух записей за один период.
+/// Отдельные траты записываются на экране [ExpenseScreen]; здесь видны их суммы по категориям.
 class AddEntryScreen extends StatefulWidget {
   final WeekEntry? initialEntry;
   const AddEntryScreen({super.key, this.initialEntry});
@@ -109,6 +111,8 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
       spent: _spent(data.expenseCategories),
       budget: data.budgetSettings,
       original: editing,
+      // Идущий период следует за текущими лимитами, закрытый сохраняет свои.
+      refreshSnapshots: editing != null && !isPeriodClosed(editing, DateTime.now()),
     );
     context.read<FinanceCubit>().addWeekEntry(entry);
     tutorialController.emit(TutorialEvent.entrySaved);
@@ -145,7 +149,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
           }
 
           final header = PageHeader(
-            title: _editing != null ? l10n.editPeriodExpenses : l10n.addPeriodExpenses,
+            title: l10n.periodTotals,
             leading: context.canPop()
                 ? IconButton(onPressed: () => context.pop(), icon: const Icon(Icons.arrow_back_rounded))
                 : null,
@@ -180,24 +184,23 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
                 onPrevious: () => _selectPeriod(data.budgetSettings.previousPeriod(_range!), data),
                 onNext: () => _selectPeriod(data.budgetSettings.nextPeriod(_range!), data),
               ),
+              const SizedBox(height: 12),
+              _InfoBanner(text: l10n.periodTotalsHint),
               if (_editing != null && !_fixedEntry) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 _InfoBanner(text: l10n.editingExistingEntry),
               ],
               const SizedBox(height: 16),
               for (final (index, category) in data.expenseCategories.indexed)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: TutorialTarget(
-                    id: index == 0 ? TutorialTargets.entryFirstInput : 'entry.input.${category.id}',
-                    child: _CategoryInput(
-                      category: category,
-                      // Для существующей записи лимит берём из её снимка.
-                      limit: _editing?.limitsSnapshot[category.id] ?? category.limit,
-                      controller: _controllerFor(category.id),
-                      isLast: index == data.expenseCategories.length - 1,
-                      onSubmitLast: () => _submit(data),
-                    ),
+                  child: _CategoryInput(
+                    category: category,
+                    // Для существующей записи лимит берём из её снимка.
+                    limit: _editing?.limitsSnapshot[category.id] ?? category.limit,
+                    controller: _controllerFor(category.id),
+                    isLast: index == data.expenseCategories.length - 1,
+                    onSubmitLast: () => _submit(data),
                   ),
                 ),
             ],
@@ -461,10 +464,7 @@ class _SummaryCard extends StatelessWidget {
           if (unallocated != 0)
             row(l10n.unallocated, context.money(unallocated), color: unallocated < 0 ? p.danger : p.success),
           const SizedBox(height: 16),
-          TutorialTarget(
-            id: TutorialTargets.entrySave,
-            child: GradientButton(label: l10n.save, icon: Icons.check_rounded, onPressed: onSave),
-          ),
+          GradientButton(label: l10n.save, icon: Icons.check_rounded, onPressed: onSave),
         ],
       ),
     );

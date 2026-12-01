@@ -63,7 +63,8 @@ class PageHeader extends StatelessWidget {
                 if (subtitle != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text(subtitle!, style: theme.textTheme.bodyMedium?.copyWith(color: AppPalette.of(context).muted)),
+                    child: Text(subtitle!,
+                        style: theme.textTheme.bodyMedium?.copyWith(color: AppPalette.of(context).muted)),
                   ),
               ],
             ),
@@ -110,7 +111,6 @@ class AppCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: borderRadius,
-          mouseCursor: onTap == null ? SystemMouseCursors.basic : SystemMouseCursors.click,
           child: Padding(padding: padding, child: child),
         ),
       ),
@@ -156,7 +156,9 @@ class HeroCard extends StatelessWidget {
               bottom: -90,
               child: _Circle(size: 160, color: Colors.white.withValues(alpha: 0.08)),
             ),
-            Padding(padding: padding, child: DefaultTextStyle.merge(style: const TextStyle(color: Colors.white), child: child)),
+            Padding(
+                padding: padding,
+                child: DefaultTextStyle.merge(style: const TextStyle(color: Colors.white), child: child)),
           ],
         ),
       ),
@@ -209,7 +211,8 @@ class GradientButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             if (enabled)
-              BoxShadow(color: p.brandGradient.last.withValues(alpha: 0.25), blurRadius: 16, offset: const Offset(0, 6)),
+              BoxShadow(
+                  color: p.brandGradient.last.withValues(alpha: 0.25), blurRadius: 16, offset: const Offset(0, 6)),
           ],
         ),
         child: Material(
@@ -420,7 +423,8 @@ class EmptyState extends StatelessWidget {
             child: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 30),
           ),
           const SizedBox(height: 16),
-          Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: p.muted)),
+          Text(message,
+              textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: p.muted)),
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: 20),
             GradientButton(label: actionLabel!, onPressed: onAction, expand: false, icon: Icons.add_rounded),
@@ -485,5 +489,22 @@ class Pill extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Прокручиваемый список внутри диалога или шторки.
+///
+/// Фон выбранного элемента и эффекты наведения/нажатия рисуются на ближайшем
+/// Material. Без своего Material это был бы фон диалога, и подсветка уехавшего
+/// при прокрутке элемента оставалась бы видна за заголовком и полем поиска.
+/// Здесь она рисуется на Material списка и обрезается по его границам.
+class ClippedList extends StatelessWidget {
+  final Widget child;
+
+  const ClippedList({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRect(child: Material(type: MaterialType.transparency, child: child));
   }
 }

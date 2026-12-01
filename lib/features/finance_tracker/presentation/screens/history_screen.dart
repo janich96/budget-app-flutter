@@ -14,8 +14,12 @@ import '../../domain/entities/expense_category.dart';
 import '../../domain/entities/finance_snapshot.dart';
 import '../../domain/entities/week_entry.dart';
 import '../../domain/services/balance_calculator.dart';
+import '../../domain/services/expense_log.dart';
 import '../cubit/finance_cubit.dart';
+import '../cubit/finance_state.dart';
+import '../cubit/finance_state_x.dart';
 import '../widgets/finance_state_view.dart';
+import 'expense_screen.dart';
 import '../widgets/period_format.dart';
 
 class HistoryScreen extends StatelessWidget {
@@ -82,7 +86,7 @@ class HistoryScreen extends StatelessWidget {
                           child: EmptyState(
                             icon: Icons.receipt_long_rounded,
                             message: l10n.noHistoryYet,
-                            actionLabel: l10n.addPeriodExpenses,
+                            actionLabel: l10n.recordExpense,
                             onAction: () => context.go('/add_entry'),
                           ),
                         )
@@ -116,6 +120,7 @@ class _HistoryTile extends StatelessWidget {
     final spent = BalanceCalculator.totalSpent(entry);
     final remainder = roundMoney(limit - spent);
     final positive = remainder >= 0;
+    final open = !isPeriodClosed(entry, DateTime.now());
 
     return AppCard(
       padding: const EdgeInsets.all(18),
@@ -128,15 +133,19 @@ class _HistoryTile extends StatelessWidget {
               Expanded(
                 child: Text(formatPeriod(context, entry.startDate, entry.endDate), style: theme.textTheme.titleSmall),
               ),
-              Pill(
-                text: '${positive ? '+' : '−'}${context.money(remainder.abs())}',
-                color: positive ? p.success : p.danger,
-                icon: positive ? Icons.trending_up_rounded : Icons.trending_down_rounded,
-              ),
+              if (open)
+                Pill(text: l10n.periodInProgress, color: theme.colorScheme.primary, icon: Icons.schedule_rounded)
+              else
+                Pill(
+                  text: '${positive ? '+' : '−'}${context.money(remainder.abs())}',
+                  color: positive ? p.success : p.danger,
+                  icon: positive ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+                ),
             ],
           ),
           const SizedBox(height: 12),
-          ProgressBar(value: limit > 0 ? spent / limit : (spent > 0 ? 2 : 0), color: theme.colorScheme.primary, height: 6),
+          ProgressBar(
+              value: limit > 0 ? spent / limit : (spent > 0 ? 2 : 0), color: theme.colorScheme.primary, height: 6),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -147,7 +156,8 @@ class _HistoryTile extends StatelessWidget {
                 ),
               ),
               if (entry.incomeSnapshot > 0)
-                Text('${l10n.income}: ${context.money(entry.incomeSnapshot)}', style: theme.textTheme.bodySmall.tabular),
+                Text('${l10n.income}: ${context.money(entry.incomeSnapshot)}',
+                    style: theme.textTheme.bodySmall.tabular),
             ],
           ),
         ],
@@ -165,17 +175,24 @@ void _showDetails(BuildContext context, WeekEntry entry, FinanceSnapshot data) {
       expand: false,
       initialChildSize: 0.7,
       maxChildSize: 0.95,
-      builder: (sheetContext, scrollController) => _EntryDetails(
-        entry: entry,
-        data: data,
-        scrollController: scrollController,
-        onEdit: () {
-          Navigator.pop(sheetContext);
-          context.push('/add_entry', extra: entry);
-        },
-        onDelete: () {
-          Navigator.pop(sheetContext);
-          _confirmDelete(context, entry);
+      // Подписка на данные: после удаления траты подробности сразу обновляются.
+      builder: (sheetContext, scrollController) => BlocBuilder<FinanceCubit, FinanceState>(
+        builder: (_, state) {
+          final live = state.data ?? data;
+          final current = live.weekEntries.where((e) => e.id == entry.id).firstOrNull ?? entry;
+          return _EntryDetails(
+            entry: current,
+            data: live,
+            scrollController: scrollController,
+            onEdit: () {
+              Navigator.pop(sheetContext);
+              context.push('/period', extra: current);
+            },
+            onDelete: () {
+              Navigator.pop(sheetContext);
+              _confirmDelete(context, current);
+            },
+          );
         },
       ),
     ),
@@ -231,17 +248,24 @@ class _EntryDetails extends StatelessWidget {
     final ids = {...entry.expenses.keys, ...entry.limitsSnapshot.keys}.toList();
     final unallocated = BalanceCalculator.unallocatedIncome(entry);
     final remainderAcc = _acc(entry.remainderLinkSnapshot);
+    final records = [...entry.records]..sort((a, b) => b.date.compareTo(a.date));
+    final open = !isPeriodClosed(entry, DateTime.now());
 
     return ListView(
       controller: scrollController,
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
       children: [
         Text(formatPeriod(context, entry.startDate, entry.endDate), style: theme.textTheme.titleLarge),
+        if (open) ...[
+          const SizedBox(height: 6),
+          Text(l10n.periodSettlesOn(formatDate(context, entry.endDate)), style: theme.textTheme.bodySmall),
+        ],
         const SizedBox(height: 16),
         Row(
           children: [
             Expanded(
-              child: OutlinedButton.icon(onPressed: onEdit, icon: const Icon(Icons.edit_rounded), label: Text(l10n.edit)),
+              child:
+                  OutlinedButton.icon(onPressed: onEdit, icon: const Icon(Icons.edit_rounded), label: Text(l10n.edit)),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -273,7 +297,7 @@ class _EntryDetails extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
-                      '${unallocated > 0 ? l10n.redirectedToSavings : l10n.takenFromSavings}: ${remainderAcc.name}',
+                      '${_direction(l10n, unallocated > 0, open)}: ${remainderAcc.name}',
                       style: theme.textTheme.bodySmall,
                     ),
                   ),
@@ -282,7 +306,13 @@ class _EntryDetails extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 8),
-        for (final id in ids) _categoryRow(context, id),
+        for (final id in ids) _categoryRow(context, id, open),
+        if (records.isNotEmpty) ...[
+          const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider()),
+          Text(l10n.periodSpending, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          for (final record in records) ExpenseRecordTile(record: record, data: data),
+        ],
       ],
     );
   }
@@ -293,14 +323,20 @@ class _EntryDetails extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: AppPalette.of(context).muted))),
+          Expanded(
+              child: Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: AppPalette.of(context).muted))),
           Text(value, style: theme.textTheme.titleSmall?.copyWith(color: color).tabular),
         ],
       ),
     );
   }
 
-  Widget _categoryRow(BuildContext context, String id) {
+  /// Для идущего периода деньги ещё не перемещены — подпись в будущем времени.
+  static String _direction(AppLocalizations l10n, bool toSavings, bool open) => toSavings
+      ? (open ? l10n.willGoToSavings : l10n.redirectedToSavings)
+      : (open ? l10n.willBeTakenFromSavings : l10n.takenFromSavings);
+
+  Widget _categoryRow(BuildContext context, String id, bool open) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final p = AppPalette.of(context);
@@ -342,7 +378,7 @@ class _EntryDetails extends StatelessWidget {
                 ),
                 if (linked != null && remainder != 0)
                   Text(
-                    '${remainder > 0 ? l10n.redirectedToSavings : l10n.takenFromSavings}: ${linked.name}',
+                    '${_direction(l10n, remainder > 0, open)}: ${linked.name}',
                     style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
                   ),
               ],

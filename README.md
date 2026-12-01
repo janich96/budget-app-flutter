@@ -24,16 +24,18 @@ Android, Windows and macOS builds are attached to every [GitHub Release](../../r
 - Manage accumulation categories
 - Budget periods: week, 2 weeks, month (from any start day, e.g. payday) or a custom number of days
 - Income per period: see how much is allocated to category limits; the unallocated part goes to a chosen savings
-- Track spending per period and financial history (CSV export)
+- Record each expense as it happens (amount, category, date, comment) and see what is left of every limit
+- Leftovers move to the linked savings automatically when the period ends
+- Financial history with every expense of the period (CSV export)
 - Sync data across devices when signed in
-- Interactive tutorial: highlights the real buttons and walks the user through currency → period → income → savings → categories → first entry
+- Interactive tutorial: highlights the real buttons and walks the user through currency → period → income → savings → categories → first expense
 - 50 currencies with search; 36 category colors plus any custom color
 - In-app Help section explaining the budget logic
 
 ## How It Works
 
-The app is built around one idea: **plan limits per category, record what you actually spent,
-and let every leftover flow into savings automatically.**
+The app is built around one idea: **plan limits per category, record purchases as they happen,
+and when the period ends let every leftover flow into savings automatically.**
 
 ### Core concepts
 
@@ -45,14 +47,17 @@ and let every leftover flow into savings automatically.**
 | **Link** | A category can be linked to savings: its leftover tops the savings up, its overspending is taken from them. |
 | **Income per period** | Optional. Shows how much income is allocated to limits and how much is free. |
 | **Unallocated income** | Income minus the sum of limits. Goes to the savings chosen in *Settings → Budget*. If limits exceed income, the app warns (it never blocks) and the difference is taken from those savings. |
-| **Entry** | What you actually spent per category in one period. One entry per period; opening a period that already has one edits it. |
+| **Expense** | One purchase: amount, category, date and an optional comment. It belongs to the period its date falls into. |
+| **Entry** | One per period: the expenses of the period, the total per category and the snapshot of limits, links and income. Created by the first expense of the period; totals can also be entered at once (*Period totals*). |
+| **Settlement** | The day after a period ends, its leftovers and overspending go to the linked savings. While it runs, savings show the amount expected at the period end. |
 
 ### Typical flow
 
 1. Choose the budget period (and, optionally, your income per period).
 2. Create savings, then spending categories with limits; link categories to savings.
-3. During or at the end of each period, tap **+** and enter how much you spent per category.
-4. Watch the dashboard: progress per category, money left to spend, savings balances and the total balance.
+3. Whenever you buy something, tap **+**, enter the amount and pick the category. The form shows what is left of every limit.
+4. Watch the dashboard: progress per category, money left to spend, savings balances and what they will receive at the period end.
+5. When the period ends, leftovers move to the savings and a new period starts with fresh limits.
 
 ### How balances are calculated
 
@@ -64,6 +69,9 @@ savings balance = starting balance
 
 total balance   = Σ savings balances − overspending that has no savings to come from
 ```
+
+Only **finished** periods are counted: a period is settled the day after its last day.
+For the running period the dashboard shows the expected amount per savings instead.
 
 Leftovers of categories that are **not linked** to savings go nowhere; their overspending reduces the total balance.
 When every category is linked and income is set, the total change equals *earned − spent*.
@@ -81,8 +89,9 @@ Result: Emergency fund +23,600, Vacation −2,300, total +21,300 = 90,000 earned
 
 ### Changes never rewrite the past
 
-Each entry stores a snapshot of the limits, links and income at the moment it was created.
-Changing a limit, a link or your income later affects only new entries; past periods and savings balances stay the same.
+Each entry stores a snapshot of the limits, links and income. While the period runs, the snapshot follows the settings;
+once it has ended, it is frozen. Changing a limit, a link or your income later affects only the current and future periods;
+past periods and savings balances stay the same.
 Changing the period length offers to rescale limits and income proportionally (e.g. weekly 1,000 → monthly ≈ 4,348).
 
 ### Demo mode vs. account
