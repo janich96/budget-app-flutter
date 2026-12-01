@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_theme.dart';
+import '../../theme/motion.dart';
+
+export 'expressive.dart' show CategoryAvatar, ProgressBar, RingProgress, ScallopBorder;
 
 /// Ширины экрана, на которых меняется раскладка.
 extension Breakpoints on BuildContext {
@@ -99,7 +102,7 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     final borderRadius = BorderRadius.circular(radius);
-    return Material(
+    final card = Material(
       color: Colors.transparent,
       child: Ink(
         decoration: BoxDecoration(
@@ -115,6 +118,7 @@ class AppCard extends StatelessWidget {
         ),
       ),
     );
+    return onTap == null ? card : PressScale(scale: 0.98, child: card);
   }
 }
 
@@ -203,24 +207,27 @@ class GradientButton extends StatelessWidget {
         ),
       ],
     );
-    return Opacity(
-      opacity: enabled ? 1 : 0.5,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: p.brand,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            if (enabled)
-              BoxShadow(
-                  color: p.brandGradient.last.withValues(alpha: 0.25), blurRadius: 16, offset: const Offset(0, 6)),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
+    return PressScale(
+      enabled: enabled,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.5,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: p.brand,
             borderRadius: BorderRadius.circular(16),
-            onTap: onPressed,
-            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16), child: content),
+            boxShadow: [
+              if (enabled)
+                BoxShadow(
+                    color: p.brandGradient.last.withValues(alpha: 0.25), blurRadius: 16, offset: const Offset(0, 6)),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: onPressed,
+              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16), child: content),
+            ),
           ),
         ),
       ),
@@ -246,151 +253,6 @@ class SectionHeader extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Круглая иконка категории в её цвете.
-class CategoryAvatar extends StatelessWidget {
-  final Color color;
-  final IconData icon;
-  final double size;
-
-  const CategoryAvatar({super.key, required this.color, required this.icon, this.size = 44});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.32),
-        gradient: LinearGradient(
-          colors: [color.withValues(alpha: 0.30), color.withValues(alpha: 0.14)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Icon(icon, color: color, size: size * 0.5),
-    );
-  }
-}
-
-/// Линейный прогресс; при значении больше 1 полоса становится цветом перерасхода.
-class ProgressBar extends StatelessWidget {
-  final double value;
-  final Color color;
-  final double height;
-
-  const ProgressBar({super.key, required this.value, required this.color, this.height = 8});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
-    final over = value > 1;
-    final fill = over ? p.danger : color;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(height),
-      child: SizedBox(
-        height: height,
-        child: Stack(
-          children: [
-            Positioned.fill(child: ColoredBox(color: color.withValues(alpha: 0.14))),
-            FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              heightFactor: 1,
-              widthFactor: value.isNaN ? 0 : value.clamp(0.0, 1.0),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(height),
-                  gradient: LinearGradient(colors: [fill.withValues(alpha: 0.75), fill]),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Кольцевой прогресс с содержимым в центре.
-class RingProgress extends StatelessWidget {
-  final double value;
-  final double size;
-  final double stroke;
-  final List<Color> colors;
-  final Color? trackColor;
-  final Widget? child;
-
-  const RingProgress({
-    super.key,
-    required this.value,
-    required this.colors,
-    this.size = 64,
-    this.stroke = 7,
-    this.trackColor,
-    this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
-    final over = value > 1;
-    return SizedBox(
-      width: size,
-      height: size,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: value.isNaN ? 0 : value.clamp(0.0, 1.0)),
-        duration: const Duration(milliseconds: 700),
-        curve: Curves.easeOutCubic,
-        builder: (context, animated, _) => CustomPaint(
-          painter: _RingPainter(
-            value: animated,
-            stroke: stroke,
-            colors: over ? [p.danger.withValues(alpha: 0.8), p.danger] : colors,
-            track: trackColor ?? colors.last.withValues(alpha: 0.14),
-          ),
-          child: Center(child: child),
-        ),
-      ),
-    );
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  final double value;
-  final double stroke;
-  final List<Color> colors;
-  final Color track;
-
-  _RingPainter({required this.value, required this.stroke, required this.colors, required this.track});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final arcRect = rect.deflate(stroke / 2);
-    final trackPaint = Paint()
-      ..color = track
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke;
-    canvas.drawArc(arcRect, 0, math.pi * 2, false, trackPaint);
-    if (value <= 0) return;
-
-    final progressPaint = Paint()
-      ..shader = SweepGradient(
-        colors: colors,
-        startAngle: 0,
-        endAngle: math.pi * 2,
-        transform: const GradientRotation(-math.pi / 2),
-      ).createShader(rect)
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = stroke;
-    canvas.drawArc(arcRect, -math.pi / 2, math.pi * 2 * value, false, progressPaint);
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter old) =>
-      old.value != value || old.colors != colors || old.track != track || old.stroke != stroke;
 }
 
 /// Пустое состояние с иконкой, текстом и необязательной кнопкой.

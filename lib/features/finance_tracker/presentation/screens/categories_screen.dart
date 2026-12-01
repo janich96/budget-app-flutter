@@ -5,6 +5,7 @@ import '../../../../core/currency/money_format.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/presentation/widgets/ui.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/motion.dart';
 import '../../../../core/utils/money.dart';
 import '../../domain/entities/accumulation_category.dart';
 import '../../domain/entities/expense_category.dart';
@@ -310,7 +311,7 @@ class _SavingsTile extends StatelessWidget {
       onTap: () => editSavingsCategory(context, category),
       child: Row(
         children: [
-          CategoryAvatar(color: color, icon: Icons.savings_rounded),
+          CategoryAvatar(color: color, icon: Icons.savings_rounded, shape: ScallopBorder.flower),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -391,7 +392,8 @@ class _ColorPicker extends StatelessWidget {
         onTap: onTap,
         customBorder: const CircleBorder(),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
+          duration: AppMotion.spatialFast.duration,
+          curve: AppMotion.spatialFast,
           width: 34,
           height: 34,
           decoration: BoxDecoration(

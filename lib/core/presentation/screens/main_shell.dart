@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/motion.dart';
 import '../../../features/onboarding/tutorial/tutorial_controller.dart';
 import '../widgets/ui.dart';
 
@@ -161,8 +162,9 @@ class _NavItem extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            duration: AppMotion.spatial.duration,
+            curve: AppMotion.spatial,
+            padding: EdgeInsets.symmetric(horizontal: selected ? 18 : 14, vertical: 4),
             decoration: BoxDecoration(
               color: selected ? color.withValues(alpha: 0.14) : Colors.transparent,
               borderRadius: BorderRadius.circular(12),
@@ -197,23 +199,26 @@ class _AddButton extends StatelessWidget {
     final p = AppPalette.of(context);
     return Tooltip(
       message: tooltip,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: p.brand,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(color: p.brandGradient.last.withValues(alpha: 0.3), blurRadius: 14, offset: const Offset(0, 4)),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
+      child: PressScale(
+        scale: 0.9,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: p.brand,
             borderRadius: BorderRadius.circular(18),
-            child: SizedBox(
-              width: 54,
-              height: 46,
-              child: Icon(selected ? Icons.edit_note_rounded : Icons.add_rounded, color: Colors.white, size: 28),
+            boxShadow: [
+              BoxShadow(color: p.brandGradient.last.withValues(alpha: 0.3), blurRadius: 14, offset: const Offset(0, 4)),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(18),
+              child: SizedBox(
+                width: 54,
+                height: 46,
+                child: Icon(selected ? Icons.edit_note_rounded : Icons.add_rounded, color: Colors.white, size: 28),
+              ),
             ),
           ),
         ),
@@ -317,21 +322,24 @@ class _SideItem extends StatelessWidget {
 
     return Tooltip(
       message: extended ? '' : destination.label,
-      child: Material(
-        color: selected ? primary.withValues(alpha: 0.12) : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          onTap: onTap,
+      child: PressScale(
+        scale: 0.97,
+        child: Material(
+          color: selected ? primary.withValues(alpha: 0.12) : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: extended ? 14 : 8, vertical: 12),
-            child: extended
-                ? Row(children: [icon, const SizedBox(width: 14), Expanded(child: label)])
-                : Column(children: [
-                    icon,
-                    const SizedBox(height: 4),
-                    DefaultTextStyle.merge(style: const TextStyle(fontSize: 11), child: label),
-                  ]),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: extended ? 14 : 8, vertical: 12),
+              child: extended
+                  ? Row(children: [icon, const SizedBox(width: 14), Expanded(child: label)])
+                  : Column(children: [
+                      icon,
+                      const SizedBox(height: 4),
+                      DefaultTextStyle.merge(style: const TextStyle(fontSize: 11), child: label),
+                    ]),
+            ),
           ),
         ),
       ),
@@ -353,7 +361,12 @@ class AppLogo extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: p.brand,
         borderRadius: BorderRadius.circular(size * 0.3),
-        boxShadow: [BoxShadow(color: p.brandGradient.first.withValues(alpha: 0.3), blurRadius: size * 0.4, offset: Offset(0, size * 0.08))],
+        boxShadow: [
+          BoxShadow(
+              color: p.brandGradient.first.withValues(alpha: 0.3),
+              blurRadius: size * 0.4,
+              offset: Offset(0, size * 0.08))
+        ],
       ),
       child: Icon(Icons.account_balance_wallet_rounded, color: Colors.white, size: size * 0.55),
     );

@@ -8,6 +8,7 @@ import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/presentation/widgets/date_picker_dialog.dart';
 import '../../../../core/presentation/widgets/ui.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/motion.dart';
 import '../../../../core/utils/money.dart';
 import '../../domain/entities/budget_settings.dart';
 import '../../domain/entities/expense_category.dart';
@@ -340,46 +341,58 @@ class _CategoryChoice extends StatelessWidget {
     final p = AppPalette.of(context);
     final color = Color(category.colorValue);
     final left = roundMoney(limit - spent);
-    final radius = BorderRadius.circular(14);
+    // Выбранная категория скругляется сильнее — смена формы в духе Material 3 Expressive.
+    final radius = BorderRadius.circular(selected ? 26 : 12);
 
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 120, maxWidth: 240),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: radius,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
-            decoration: BoxDecoration(
-              color: selected ? color.withValues(alpha: 0.16) : p.cardHigh,
-              borderRadius: radius,
-              border: Border.all(color: selected ? color : p.border, width: selected ? 2 : 1),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                ),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(category.name, style: theme.textTheme.titleSmall, overflow: TextOverflow.ellipsis),
-                      Text(
-                        limit > 0 || spent > 0 ? context.money(left) : '—',
-                        style: theme.textTheme.bodySmall?.copyWith(color: left < 0 ? p.danger : null).tabular,
-                      ),
-                    ],
+      child: PressScale(
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: radius,
+            child: AnimatedContainer(
+              duration: AppMotion.spatial.duration,
+              curve: AppMotion.spatial,
+              padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+              decoration: BoxDecoration(
+                color: selected ? color.withValues(alpha: 0.16) : p.cardHigh,
+                borderRadius: radius,
+                border: Border.all(color: selected ? color : p.border, width: selected ? 2 : 1),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedSwitcher(
+                    duration: AppMotion.spatialFast.duration,
+                    switchInCurve: AppMotion.spatialFast,
+                    transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
+                    child: selected
+                        ? Icon(Icons.check_circle_rounded, key: const ValueKey(true), color: color, size: 18)
+                        : Container(
+                            key: const ValueKey(false),
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                          ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(category.name, style: theme.textTheme.titleSmall, overflow: TextOverflow.ellipsis),
+                        Text(
+                          limit > 0 || spent > 0 ? context.money(left) : '—',
+                          style: theme.textTheme.bodySmall?.copyWith(color: left < 0 ? p.danger : null).tabular,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

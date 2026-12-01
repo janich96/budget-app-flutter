@@ -285,7 +285,7 @@ class _PeriodCard extends StatelessWidget {
                 value: limit > 0 ? spent / limit : (spent > 0 ? 2 : 0),
                 colors: p.brandGradient,
                 size: 112,
-                stroke: 11,
+                stroke: 8,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -460,7 +460,7 @@ class _SavingsCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              CategoryAvatar(color: color, icon: Icons.savings_rounded, size: 40),
+              CategoryAvatar(color: color, icon: Icons.savings_rounded, size: 40, shape: ScallopBorder.flower),
               const SizedBox(width: 12),
               Expanded(child: Text(acc.name, style: theme.textTheme.titleSmall, overflow: TextOverflow.ellipsis)),
               IconButton(

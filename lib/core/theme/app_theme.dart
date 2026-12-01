@@ -239,6 +239,7 @@ class AppTheme {
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(foregroundColor: onSurface),
+        variant: StyleVariant.material3Expressive,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
