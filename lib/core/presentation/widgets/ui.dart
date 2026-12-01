@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/motion.dart';
 
+import 'expressive.dart';
+
 export 'expressive.dart' show CategoryAvatar, ProgressBar, RingProgress, ScallopBorder;
 
 /// Ширины экрана, на которых меняется раскладка.
@@ -62,7 +64,7 @@ class PageHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: theme.textTheme.headlineSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(title, style: theme.textTheme.headlineMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
                 if (subtitle != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
@@ -109,7 +111,6 @@ class AppCard extends StatelessWidget {
           color: gradient == null ? (color ?? p.card) : null,
           gradient: gradient,
           borderRadius: borderRadius,
-          border: gradient == null ? Border.all(color: p.border) : null,
         ),
         child: InkWell(
           onTap: onTap,
@@ -122,47 +123,57 @@ class AppCard extends StatelessWidget {
   }
 }
 
-/// Яркая карточка с градиентом, мягким свечением и декоративными кругами.
+/// Главная карточка: сплошной основной цвет с декоративными волнистыми фигурами
+/// Material 3 Expressive.
 class HeroCard extends StatelessWidget {
   final Widget child;
+
+  /// Цвет карточки; по умолчанию — основной цвет темы.
   final List<Color>? colors;
   final EdgeInsetsGeometry padding;
 
   const HeroCard({super.key, required this.child, this.colors, this.padding = const EdgeInsets.all(24)});
 
+  /// Фон главной карточки: в светлой теме — основной цвет, в тёмной — его
+  /// контейнер (светлый основной цвет тёмной темы слишком ярок для большой площади).
+  static Color background(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return scheme.brightness == Brightness.dark ? scheme.primaryContainer : scheme.primary;
+  }
+
+  /// Цвет текста и иконок на главной карточке.
+  static Color foreground(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return scheme.brightness == Brightness.dark ? scheme.onPrimaryContainer : scheme.onPrimary;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
-    final gradientColors = colors ?? p.brandGradient;
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: LinearGradient(colors: gradientColors, begin: Alignment.topLeft, end: Alignment.bottomRight),
-        boxShadow: [
-          BoxShadow(
-            color: gradientColors.first.withValues(alpha: 0.28),
-            blurRadius: 30,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
+    final color = colors?.first ?? background(context);
+    final onColor = colors == null
+        ? foreground(context)
+        : (ThemeData.estimateBrightnessForColor(color) == Brightness.dark ? Colors.white : Colors.black);
+    final decor = Color.lerp(color, onColor, 0.12)!;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(32),
+      child: ColoredBox(
+        color: color,
         child: Stack(
           children: [
             Positioned(
-              right: -60,
-              top: -70,
-              child: _Circle(size: 200, color: Colors.white.withValues(alpha: 0.12)),
+              right: -70,
+              top: -80,
+              child: _Decor(size: 230, color: decor, shape: ScallopBorder.sunny),
             ),
             Positioned(
-              right: 50,
-              bottom: -90,
-              child: _Circle(size: 160, color: Colors.white.withValues(alpha: 0.08)),
+              right: 80,
+              bottom: -64,
+              child: _Decor(size: 120, color: decor.withValues(alpha: 0.7), shape: ScallopBorder.clover),
             ),
             Padding(
-                padding: padding,
-                child: DefaultTextStyle.merge(style: const TextStyle(color: Colors.white), child: child)),
+              padding: padding,
+              child: DefaultTextStyle.merge(style: TextStyle(color: onColor), child: child),
+            ),
           ],
         ),
       ),
@@ -170,68 +181,49 @@ class HeroCard extends StatelessWidget {
   }
 }
 
-class _Circle extends StatelessWidget {
+class _Decor extends StatelessWidget {
   final double size;
   final Color color;
-  const _Circle({required this.size, required this.color});
+  final ShapeBorder shape;
+  const _Decor({required this.size, required this.color, required this.shape});
 
   @override
   Widget build(BuildContext context) =>
-      Container(width: size, height: size, decoration: BoxDecoration(shape: BoxShape.circle, color: color));
+      Container(width: size, height: size, decoration: ShapeDecoration(color: color, shape: shape));
 }
 
-/// Основная кнопка с фирменным градиентом.
-class GradientButton extends StatelessWidget {
+/// Основная кнопка: «пилюля» основного цвета, при нажатии пружинит.
+class PrimaryButton extends StatelessWidget {
   final String label;
   final IconData? icon;
   final VoidCallback? onPressed;
   final bool expand;
 
-  const GradientButton({super.key, required this.label, this.icon, this.onPressed, this.expand = true});
+  const PrimaryButton({super.key, required this.label, this.icon, this.onPressed, this.expand = true});
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final enabled = onPressed != null;
-    final content = Row(
-      mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (icon != null) ...[Icon(icon, color: Colors.white, size: 20), const SizedBox(width: 10)],
-        Flexible(
-          child: Text(
-            label,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.white, fontSize: 15),
-          ),
-        ),
-      ],
-    );
-    return PressScale(
-      enabled: enabled,
-      child: Opacity(
-        opacity: enabled ? 1 : 0.5,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: p.brand,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              if (enabled)
-                BoxShadow(
-                    color: p.brandGradient.last.withValues(alpha: 0.25), blurRadius: 16, offset: const Offset(0, 6)),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: onPressed,
-              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16), child: content),
-            ),
-          ),
-        ),
+    final button = FilledButton(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(64, 56),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 16),
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+      ),
+      child: Row(
+        mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 22), const SizedBox(width: 10)],
+          Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+        ],
       ),
     );
+    return PressScale(enabled: enabled, child: button);
   }
 }
 
@@ -273,23 +265,18 @@ class EmptyState extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(colors: [
-                p.brandGradient.first.withValues(alpha: 0.22),
-                p.brandGradient.last.withValues(alpha: 0.12),
-              ]),
-            ),
-            child: Icon(icon, color: Theme.of(context).colorScheme.primary, size: 30),
+            width: 72,
+            height: 72,
+            decoration:
+                ShapeDecoration(color: Theme.of(context).colorScheme.primaryContainer, shape: ScallopBorder.cookie),
+            child: Icon(icon, color: Theme.of(context).colorScheme.onPrimaryContainer, size: 32),
           ),
           const SizedBox(height: 16),
           Text(message,
               textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: p.muted)),
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: 20),
-            GradientButton(label: actionLabel!, onPressed: onAction, expand: false, icon: Icons.add_rounded),
+            PrimaryButton(label: actionLabel!, onPressed: onAction, expand: false, icon: Icons.add_rounded),
           ],
         ],
       ),
@@ -332,8 +319,9 @@ class Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = onGradient ? Colors.white.withValues(alpha: 0.18) : color.withValues(alpha: 0.14);
-    final fg = onGradient ? Colors.white : color;
+    final on = HeroCard.foreground(context);
+    final bg = onGradient ? on.withValues(alpha: 0.16) : color.withValues(alpha: 0.14);
+    final fg = onGradient ? on : color;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
@@ -368,5 +356,51 @@ class ClippedList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRect(child: Material(type: MaterialType.transparency, child: child));
+  }
+}
+
+/// Сгруппированный список Material 3 Expressive: элементы разделены тонкими
+/// зазорами, сильно скруглены только внешние углы группы.
+class GroupedList extends StatelessWidget {
+  final List<Widget> children;
+  final EdgeInsetsGeometry itemPadding;
+  final Color? color;
+
+  const GroupedList({
+    super.key,
+    required this.children,
+    this.itemPadding = const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    this.color,
+  });
+
+  static const outer = 24.0;
+  static const inner = 6.0;
+
+  static BorderRadius radiusFor(int index, int count) {
+    final first = index == 0;
+    final last = index == count - 1;
+    return BorderRadius.vertical(
+      top: Radius.circular(first ? outer : inner),
+      bottom: Radius.circular(last ? outer : inner),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final fill =
+        color ?? (scheme.brightness == Brightness.dark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLowest);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, child) in children.indexed) ...[
+          if (i > 0) const SizedBox(height: 3),
+          DecoratedBox(
+            decoration: BoxDecoration(color: fill, borderRadius: radiusFor(i, children.length)),
+            child: Padding(padding: itemPadding, child: child),
+          ),
+        ],
+      ],
+    );
   }
 }

@@ -311,7 +311,7 @@ class _ExpenseForm extends StatelessWidget {
           const SizedBox(height: 20),
           TutorialTarget(
             id: TutorialTargets.entrySave,
-            child: GradientButton(label: l10n.recordExpense, icon: Icons.check_rounded, onPressed: onSubmit),
+            child: PrimaryButton(label: l10n.recordExpense, icon: Icons.check_rounded, onPressed: onSubmit),
           ),
         ],
       ),
@@ -480,7 +480,11 @@ class _PeriodLog extends StatelessWidget {
               child: Text(l10n.noExpensesYet,
                   textAlign: TextAlign.center, style: theme.textTheme.bodyMedium?.copyWith(color: p.muted)),
             ),
-          for (final record in records) ExpenseRecordTile(record: record, data: data),
+          if (records.isNotEmpty)
+            GroupedList(
+              itemPadding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+              children: [for (final record in records) ExpenseRecordTile(record: record, data: data)],
+            ),
           if (unitemized > 0)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),

@@ -64,20 +64,30 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-  # Manrope (SIL Open Font License, assets/fonts/Manrope-OFL.txt) is bundled
-  # so text looks the same offline and every weight is a real font file.
+  # Roboto Flex (SIL Open Font License, assets/fonts/RobotoFlex-OFL.txt) — шрифт
+  # Material 3 Expressive. Статические начертания из вариативного шрифта:
+  # RobotoFlex — обычная ширина для текста, RobotoFlexWide — расширенная
+  # для заголовков и крупных сумм.
   fonts:
-    - family: Manrope
+    - family: RobotoFlex
       fonts:
-        - asset: assets/fonts/Manrope-Regular.ttf
+        - asset: assets/fonts/RobotoFlex-Regular.ttf
           weight: 400
-        - asset: assets/fonts/Manrope-Medium.ttf
+        - asset: assets/fonts/RobotoFlex-Medium.ttf
           weight: 500
-        - asset: assets/fonts/Manrope-SemiBold.ttf
+        - asset: assets/fonts/RobotoFlex-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/Manrope-Bold.ttf
+        - asset: assets/fonts/RobotoFlex-Bold.ttf
           weight: 700
-        - asset: assets/fonts/Manrope-ExtraBold.ttf
+        - asset: assets/fonts/RobotoFlex-ExtraBold.ttf
+          weight: 800
+    - family: RobotoFlexWide
+      fonts:
+        - asset: assets/fonts/RobotoFlexWide-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/RobotoFlexWide-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/RobotoFlexWide-ExtraBold.ttf
           weight: 800
 
 flutter_launcher_icons:

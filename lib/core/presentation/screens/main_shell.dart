@@ -109,15 +109,12 @@ class _BottomBar extends StatelessWidget {
           ),
         );
 
-    return Container(
-      decoration: BoxDecoration(
-        color: p.card,
-        border: Border(top: BorderSide(color: p.border)),
-      ),
+    return ColoredBox(
+      color: p.card,
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 68,
+          height: 76,
           child: Row(
             children: [
               item(destinations[0]),
@@ -154,7 +151,8 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final color = selected ? Theme.of(context).colorScheme.primary : p.muted;
+    final scheme = Theme.of(context).colorScheme;
+    final color = selected ? scheme.onSecondaryContainer : p.muted;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
@@ -166,8 +164,8 @@ class _NavItem extends StatelessWidget {
             curve: AppMotion.spatial,
             padding: EdgeInsets.symmetric(horizontal: selected ? 18 : 14, vertical: 4),
             decoration: BoxDecoration(
-              color: selected ? color.withValues(alpha: 0.14) : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
+              color: selected ? scheme.secondaryContainer : Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Icon(selected ? destination.selectedIcon : destination.icon, color: color, size: 22),
           ),
@@ -177,7 +175,7 @@ class _NavItem extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: color,
+                  color: selected ? scheme.onSurface : p.muted,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                 ),
           ),
@@ -196,29 +194,22 @@ class _AddButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final scheme = Theme.of(context).colorScheme;
     return Tooltip(
       message: tooltip,
       child: PressScale(
         scale: 0.9,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: p.brand,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: [
-              BoxShadow(color: p.brandGradient.last.withValues(alpha: 0.3), blurRadius: 14, offset: const Offset(0, 4)),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(18),
-              child: SizedBox(
-                width: 54,
-                height: 46,
-                child: Icon(selected ? Icons.edit_note_rounded : Icons.add_rounded, color: Colors.white, size: 28),
-              ),
+        // FAB основного цвета; на открытой вкладке скругляется сильнее.
+        child: Material(
+          color: scheme.primary,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(selected ? 24 : 16)),
+          child: InkWell(
+            onTap: onTap,
+            customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(selected ? 24 : 16)),
+            child: SizedBox(
+              width: 56,
+              height: 52,
+              child: Icon(selected ? Icons.edit_note_rounded : Icons.add_rounded, color: scheme.onPrimary, size: 28),
             ),
           ),
         ),
@@ -251,10 +242,7 @@ class _SideBar extends StatelessWidget {
 
     return Container(
       width: extended ? 248 : 96,
-      decoration: BoxDecoration(
-        color: p.card,
-        border: Border(right: BorderSide(color: p.border)),
-      ),
+      color: p.card,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
       child: Column(
         crossAxisAlignment: extended ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
@@ -273,7 +261,7 @@ class _SideBar extends StatelessWidget {
           if (extended)
             TutorialTarget(
               id: _Tab.target(_Tab.add),
-              child: GradientButton(label: addLabel, icon: Icons.add_rounded, onPressed: () => onSelect(_Tab.add)),
+              child: PrimaryButton(label: addLabel, icon: Icons.add_rounded, onPressed: () => onSelect(_Tab.add)),
             )
           else
             TutorialTarget(
@@ -354,21 +342,12 @@ class AppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.of(context);
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        gradient: p.brand,
-        borderRadius: BorderRadius.circular(size * 0.3),
-        boxShadow: [
-          BoxShadow(
-              color: p.brandGradient.first.withValues(alpha: 0.3),
-              blurRadius: size * 0.4,
-              offset: Offset(0, size * 0.08))
-        ],
-      ),
-      child: Icon(Icons.account_balance_wallet_rounded, color: Colors.white, size: size * 0.55),
+      decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(size * 0.3)),
+      child: Icon(Icons.account_balance_wallet_rounded, color: scheme.onPrimary, size: size * 0.55),
     );
   }
 }

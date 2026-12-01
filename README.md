@@ -31,6 +31,7 @@ Android, Windows and macOS builds are attached to every [GitHub Release](../../r
 - Interactive tutorial: highlights the real buttons and walks the user through currency → period → income → savings → categories → first expense
 - 50 currencies with search; 36 category colors plus any custom color
 - In-app Help section explaining the budget logic
+- Material 3 Expressive design: tonal colours, Roboto Flex, wavy progress indicators, expressive shapes and spring animations; light and dark themes
 
 ## How It Works
 
@@ -170,5 +171,5 @@ This app uses Firebase for authentication and cloud storage. Make sure your Fire
 - Web sign-in uses a Firebase popup flow.
 - Android sign-in uses Google Sign-In with Firebase Auth.
 - Windows and macOS sign in through the system browser (OAuth loopback flow with PKCE).
-- The Manrope font is bundled under the SIL Open Font License (`assets/fonts/Manrope-OFL.txt`).
+- The Roboto Flex font is bundled under the SIL Open Font License (`assets/fonts/RobotoFlex-OFL.txt`).
 - Demo mode stores data locally instead of syncing to Firestore.

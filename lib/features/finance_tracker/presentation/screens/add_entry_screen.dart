@@ -268,8 +268,8 @@ class _PeriodSwitcher extends StatelessWidget {
     Widget arrow(IconData icon, String tooltip, VoidCallback onTap) => IconButton(
           tooltip: tooltip,
           onPressed: onTap,
-          style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.18)),
-          icon: Icon(icon, color: Colors.white),
+          style: IconButton.styleFrom(backgroundColor: HeroCard.foreground(context).withValues(alpha: 0.16)),
+          icon: Icon(icon, color: HeroCard.foreground(context)),
         );
 
     return HeroCard(
@@ -282,13 +282,13 @@ class _PeriodSwitcher extends StatelessWidget {
               children: [
                 Text(
                   isCurrent ? l10n.currentPeriod : l10n.periodExpenses,
-                  style: theme.textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.75)),
+                  style: theme.textTheme.bodySmall?.copyWith(color: HeroCard.foreground(context).withValues(alpha: 0.8)),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   formatRange(context, range),
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.titleLarge?.copyWith(color: Colors.white),
+                  style: theme.textTheme.titleLarge?.copyWith(color: HeroCard.foreground(context)),
                 ),
               ],
             ),
@@ -464,7 +464,7 @@ class _SummaryCard extends StatelessWidget {
           if (unallocated != 0)
             row(l10n.unallocated, context.money(unallocated), color: unallocated < 0 ? p.danger : p.success),
           const SizedBox(height: 16),
-          GradientButton(label: l10n.save, icon: Icons.check_rounded, onPressed: onSave),
+          PrimaryButton(label: l10n.save, icon: Icons.check_rounded, onPressed: onSave),
         ],
       ),
     );

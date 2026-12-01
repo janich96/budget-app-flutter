@@ -7,6 +7,7 @@ import '../../../../core/currency/money_format.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/presentation/widgets/ui.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/motion.dart';
 import '../../../../core/utils/money.dart';
 import '../../domain/entities/accumulation_category.dart';
 import '../../domain/entities/budget_settings.dart';
@@ -135,7 +136,8 @@ class _BalanceHero extends StatelessWidget {
     final left = roundMoney(limits - spent);
     final daysLeft = daysBetween(DateTime.now(), current.end) + 1;
 
-    final white70 = Colors.white.withValues(alpha: 0.75);
+    final on = HeroCard.foreground(context);
+    final white70 = on.withValues(alpha: 0.8);
 
     return HeroCard(
       child: Column(
@@ -145,10 +147,7 @@ class _BalanceHero extends StatelessWidget {
             children: [
               Expanded(child: Text(l10n.generalBalance, style: theme.textTheme.titleSmall?.copyWith(color: white70))),
               Pill(
-                  text: formatRange(context, current),
-                  color: Colors.white,
-                  icon: Icons.calendar_today_rounded,
-                  onGradient: true),
+                  text: formatRange(context, current), color: on, icon: Icons.calendar_today_rounded, onGradient: true),
             ],
           ),
           const SizedBox(height: 10),
@@ -157,7 +156,7 @@ class _BalanceHero extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               context.money(total),
-              style: theme.textTheme.displaySmall?.copyWith(color: Colors.white, fontSize: 40).tabular,
+              style: theme.textTheme.displayMedium?.copyWith(color: on, fontSize: 52).tabular,
             ),
           ),
           if (unlinked > 0)
@@ -166,17 +165,19 @@ class _BalanceHero extends StatelessWidget {
               child: Text('${l10n.unlinkedOverspend}: ${context.money(-unlinked)}',
                   style: theme.textTheme.bodySmall?.copyWith(color: white70)),
             ),
-          const SizedBox(height: 22),
-          Container(height: 1, color: Colors.white.withValues(alpha: 0.18)),
-          const SizedBox(height: 18),
+          const SizedBox(height: 20),
           Wrap(
-            spacing: 28,
-            runSpacing: 14,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               if (data.budgetSettings.hasIncome)
                 _HeroStat(label: l10n.income, value: context.money(data.budgetSettings.income)),
               _HeroStat(label: l10n.spent, value: context.money(spent)),
-              _HeroStat(label: left >= 0 ? l10n.leftToSpend : l10n.overspent, value: context.money(left.abs())),
+              _HeroStat(
+                label: left >= 0 ? l10n.leftToSpend : l10n.overspent,
+                value: context.money(left.abs()),
+                highlighted: true,
+              ),
               if (daysLeft > 0) _HeroStat(label: l10n.currentPeriod, value: l10n.daysLeft(daysLeft)),
             ],
           ),
@@ -186,22 +187,42 @@ class _BalanceHero extends StatelessWidget {
   }
 }
 
+/// Плитка показателя на карточке баланса; [highlighted] — тональная, для главного числа.
 class _HeroStat extends StatelessWidget {
   final String label;
   final String value;
-  const _HeroStat({required this.label, required this.value});
+  final bool highlighted;
+  const _HeroStat({required this.label, required this.value, this.highlighted = false});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(label, style: theme.textTheme.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.7))),
-        const SizedBox(height: 2),
-        Text(value, style: theme.textTheme.titleMedium?.copyWith(color: Colors.white).tabular),
-      ],
+    final scheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    // Главное число выделено «обратной» тональностью относительно карточки.
+    final highlightBg = dark ? scheme.primary : scheme.primaryContainer;
+    final highlightFg = dark ? scheme.onPrimary : scheme.onPrimaryContainer;
+    final on = HeroCard.foreground(context);
+    final fg = highlighted ? highlightFg : on;
+    return Container(
+      constraints: const BoxConstraints(minWidth: 112),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+      decoration: BoxDecoration(
+        color: highlighted ? highlightBg : on.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label, style: theme.textTheme.bodySmall?.copyWith(color: fg.withValues(alpha: 0.8))),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: theme.textTheme.titleMedium?.copyWith(color: fg, fontFamily: AppTheme.wideFont).tabular,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -321,7 +342,13 @@ class _PeriodCard extends StatelessWidget {
           ),
           if (rows.isNotEmpty) ...[
             const SizedBox(height: 20),
-            for (final row in rows) _CategoryProgressRow(category: row.category, limit: row.limit, spent: row.spent),
+            GroupedList(
+              children: [
+                for (final row in rows)
+                  _CategoryProgressRow(category: row.category, limit: row.limit, spent: row.spent),
+              ],
+            ),
+            const SizedBox(height: 14),
           ],
           Text(l10n.periodSettlesOn(formatDate(context, current.end)), style: theme.textTheme.bodySmall),
           const SizedBox(height: 8),
@@ -355,10 +382,10 @@ class _CategoryProgressRow extends StatelessWidget {
     final over = spent > limit;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
+      padding: EdgeInsets.zero,
       child: Row(
         children: [
-          CategoryAvatar(color: color, icon: Icons.shopping_bag_rounded, size: 36),
+          CategoryAvatar(color: color, icon: Icons.shopping_bag_rounded, size: 40),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -453,21 +480,24 @@ class _SavingsCard extends StatelessWidget {
     final hasTarget = acc.targetAmount > 0;
     final progress = hasTarget ? balance / acc.targetAmount : 0.0;
 
+    final dark = theme.brightness == Brightness.dark;
+    final tone = Color.alphaBlend(color.withValues(alpha: dark ? 0.22 : 0.16), theme.colorScheme.surface);
     return AppCard(
-      padding: const EdgeInsets.fromLTRB(20, 18, 12, 12),
+      color: tone,
+      padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              CategoryAvatar(color: color, icon: Icons.savings_rounded, size: 40, shape: ScallopBorder.flower),
-              const SizedBox(width: 12),
-              Expanded(child: Text(acc.name, style: theme.textTheme.titleSmall, overflow: TextOverflow.ellipsis)),
-              IconButton(
-                tooltip: l10n.operationsHistory,
-                onPressed: () => _showOperationsSheet(context, acc),
-                icon: Icon(Icons.history_rounded, color: p.muted, size: 20),
+              Container(
+                width: 48,
+                height: 48,
+                decoration: ShapeDecoration(color: color, shape: ScallopBorder.flower),
+                child: Icon(Icons.savings_rounded, color: _onColor(color), size: 24),
               ),
+              const SizedBox(width: 12),
+              Expanded(child: Text(acc.name, style: theme.textTheme.titleMedium, overflow: TextOverflow.ellipsis)),
             ],
           ),
           const SizedBox(height: 14),
@@ -478,7 +508,7 @@ class _SavingsCard extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: Text(
                 context.money(balance),
-                style: theme.textTheme.headlineSmall?.copyWith(color: balance < 0 ? p.danger : null).tabular,
+                style: theme.textTheme.headlineMedium?.copyWith(color: balance < 0 ? p.danger : null).tabular,
               ),
             ),
           ),
@@ -502,30 +532,120 @@ class _SavingsCard extends StatelessWidget {
               style: theme.textTheme.bodySmall.tabular,
             ),
           ],
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: () => _showAmountDialog(context, acc, isTopUp: true),
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: Text(l10n.topUp, overflow: TextOverflow.ellipsis),
-                  style: TextButton.styleFrom(foregroundColor: color),
+          const SizedBox(height: 14),
+          // Группа соединённых кнопок Material 3 Expressive.
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _GroupButton(
+                    position: _GroupPosition.first,
+                    filled: true,
+                    color: color,
+                    icon: Icons.add_rounded,
+                    label: l10n.topUp,
+                    onPressed: () => _showAmountDialog(context, acc, isTopUp: true),
+                  ),
                 ),
-              ),
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: () => _showAmountDialog(context, acc, isTopUp: false),
-                  icon: const Icon(Icons.remove_rounded, size: 18),
-                  label: Text(l10n.subtract, overflow: TextOverflow.ellipsis),
-                  style: TextButton.styleFrom(foregroundColor: p.muted),
+                const SizedBox(width: 3),
+                Expanded(
+                  child: _GroupButton(
+                    position: _GroupPosition.middle,
+                    color: color,
+                    icon: Icons.remove_rounded,
+                    label: l10n.subtract,
+                    onPressed: () => _showAmountDialog(context, acc, isTopUp: false),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 3),
+                _GroupButton(
+                  position: _GroupPosition.last,
+                  color: color,
+                  icon: Icons.history_rounded,
+                  tooltip: l10n.operationsHistory,
+                  onPressed: () => _showOperationsSheet(context, acc),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
+  }
+}
+
+/// Цвет текста и иконок поверх цвета категории или копилки.
+Color _onColor(Color color) =>
+    ThemeData.estimateBrightnessForColor(color) == Brightness.dark ? Colors.white : const Color(0xFF1C1B20);
+
+enum _GroupPosition { first, middle, last }
+
+/// Кнопка из группы соединённых кнопок: внешние углы скруглены сильнее внутренних.
+class _GroupButton extends StatelessWidget {
+  final _GroupPosition position;
+  final Color color;
+  final IconData icon;
+  final String? label;
+  final String? tooltip;
+  final bool filled;
+  final VoidCallback onPressed;
+
+  const _GroupButton({
+    required this.position,
+    required this.color,
+    required this.icon,
+    required this.onPressed,
+    this.label,
+    this.tooltip,
+    this.filled = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const outer = Radius.circular(22);
+    const inner = Radius.circular(6);
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.horizontal(
+        left: position == _GroupPosition.first ? outer : inner,
+        right: position == _GroupPosition.last ? outer : inner,
+      ),
+    );
+    final bg = filled ? color : color.withValues(alpha: theme.brightness == Brightness.dark ? 0.30 : 0.22);
+    final fg = filled ? _onColor(color) : theme.colorScheme.onSurface;
+    final content = SizedBox(
+      height: 44,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 20, color: fg),
+            if (label != null) ...[
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label!,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(color: fg),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+    final button = PressScale(
+      child: Material(
+        color: bg,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(onTap: onPressed, child: content),
+      ),
+    );
+    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
   }
 }
 

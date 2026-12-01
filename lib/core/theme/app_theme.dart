@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 /// Дополнительные цвета дизайна, которых нет в [ColorScheme].
 @immutable
 class AppPalette extends ThemeExtension<AppPalette> {
-  /// Главный градиент: карточка баланса, основная кнопка, активные элементы.
+  /// Фирменный цвет (бывший градиент; теперь оба цвета — основной цвет темы).
   final List<Color> brandGradient;
 
   /// Градиент для копилок и положительных сумм.
@@ -91,133 +91,177 @@ class AppPalette extends ThemeExtension<AppPalette> {
   }
 }
 
+/// Тема в стиле Material 3 Expressive: тональная палитра от фирменного фиолетового,
+/// шрифт Roboto Flex (расширенный — для заголовков и сумм), крупные скругления
+/// и «пилюли» у кнопок.
 class AppTheme {
-  static const double radius = 24;
+  /// Скругление карточек (M3: extra-large).
+  static const double radius = 28;
 
-  static const _violet = Color(0xFF7B61FF);
-  static const _blue = Color(0xFF3D8BFF);
-  static const _mint = Color(0xFF19D3A2);
-  static const _teal = Color(0xFF14B8C8);
+  /// Расширенное начертание для заголовков и крупных сумм.
+  static const wideFont = 'RobotoFlexWide';
 
-  static const _dark = AppPalette(
-    brandGradient: [_violet, _blue],
-    savingsGradient: [_mint, _teal],
-    background: Color(0xFF0A0D14),
-    card: Color(0xFF131826),
-    cardHigh: Color(0xFF1B2234),
-    border: Color(0x14FFFFFF),
-    muted: Color(0xFF8A93A8),
-    success: Color(0xFF2BD9A0),
-    warning: Color(0xFFFFB547),
-    danger: Color(0xFFFF5C7A),
+  static const _lightScheme = ColorScheme(
+    brightness: Brightness.light,
+    primary: Color(0xFF5B47D6),
+    onPrimary: Color(0xFFFFFFFF),
+    primaryContainer: Color(0xFFE5DEFF),
+    onPrimaryContainer: Color(0xFF1A0A6B),
+    secondary: Color(0xFF5D5C72),
+    onSecondary: Color(0xFFFFFFFF),
+    secondaryContainer: Color(0xFFE2E0F9),
+    onSecondaryContainer: Color(0xFF1A1A2C),
+    tertiary: Color(0xFF006A60),
+    onTertiary: Color(0xFFFFFFFF),
+    tertiaryContainer: Color(0xFFC8F0E8),
+    onTertiaryContainer: Color(0xFF00201C),
+    error: Color(0xFFBA1A1A),
+    onError: Color(0xFFFFFFFF),
+    errorContainer: Color(0xFFFFDAD6),
+    onErrorContainer: Color(0xFF410002),
+    surface: Color(0xFFFDF8FF),
+    onSurface: Color(0xFF1C1B20),
+    onSurfaceVariant: Color(0xFF48454E),
+    surfaceContainerLowest: Color(0xFFFFFFFF),
+    surfaceContainerLow: Color(0xFFF7F2FC),
+    surfaceContainer: Color(0xFFF3EDF7),
+    surfaceContainerHigh: Color(0xFFECE6F0),
+    surfaceContainerHighest: Color(0xFFE6E0EB),
+    outline: Color(0xFF79757F),
+    outlineVariant: Color(0xFFC9C4D0),
+    inverseSurface: Color(0xFF313036),
+    onInverseSurface: Color(0xFFF4EFF4),
+    inversePrimary: Color(0xFFC7BCFF),
+    shadow: Color(0xFF000000),
+    scrim: Color(0xFF000000),
+    surfaceTint: Color(0xFF5B47D6),
   );
 
-  static const _light = AppPalette(
-    brandGradient: [_violet, _blue],
-    savingsGradient: [Color(0xFF0FBF91), Color(0xFF0EA5B7)],
-    background: Color(0xFFF3F5FA),
-    card: Color(0xFFFFFFFF),
-    cardHigh: Color(0xFFF1F3F9),
-    border: Color(0x120B1020),
-    muted: Color(0xFF6B7389),
-    success: Color(0xFF0FA97F),
-    warning: Color(0xFFE59400),
-    danger: Color(0xFFE5385A),
+  static const _darkScheme = ColorScheme(
+    brightness: Brightness.dark,
+    primary: Color(0xFFC7BCFF),
+    onPrimary: Color(0xFF2B1A8F),
+    primaryContainer: Color(0xFF4331BE),
+    onPrimaryContainer: Color(0xFFE5DEFF),
+    secondary: Color(0xFFC6C4DD),
+    onSecondary: Color(0xFF2F2F42),
+    secondaryContainer: Color(0xFF45455A),
+    onSecondaryContainer: Color(0xFFE2E0F9),
+    tertiary: Color(0xFF82D5C8),
+    onTertiary: Color(0xFF003731),
+    tertiaryContainer: Color(0xFF005048),
+    onTertiaryContainer: Color(0xFF9EF2E4),
+    error: Color(0xFFFFB4AB),
+    onError: Color(0xFF690005),
+    errorContainer: Color(0xFF93000A),
+    onErrorContainer: Color(0xFFFFDAD6),
+    surface: Color(0xFF141218),
+    onSurface: Color(0xFFE6E0E9),
+    onSurfaceVariant: Color(0xFFCAC4D0),
+    surfaceContainerLowest: Color(0xFF0F0D13),
+    surfaceContainerLow: Color(0xFF1D1B20),
+    surfaceContainer: Color(0xFF211F26),
+    surfaceContainerHigh: Color(0xFF2B2930),
+    surfaceContainerHighest: Color(0xFF36343B),
+    outline: Color(0xFF938F99),
+    outlineVariant: Color(0xFF49454F),
+    inverseSurface: Color(0xFFE6E0E9),
+    onInverseSurface: Color(0xFF322F35),
+    inversePrimary: Color(0xFF5B47D6),
+    shadow: Color(0xFF000000),
+    scrim: Color(0xFF000000),
+    surfaceTint: Color(0xFFC7BCFF),
   );
 
-  static final ThemeData darkTheme = _build(Brightness.dark, _dark);
-  static final ThemeData lightTheme = _build(Brightness.light, _light);
-
-  static ThemeData _build(Brightness brightness, AppPalette p) {
-    final isDark = brightness == Brightness.dark;
-    final onSurface = isDark ? const Color(0xFFF2F4FA) : const Color(0xFF0E1324);
-
-    final scheme = ColorScheme.fromSeed(
-      seedColor: _violet,
-      brightness: brightness,
-    ).copyWith(
-      primary: isDark ? const Color(0xFF9B87FF) : _violet,
-      onPrimary: Colors.white,
-      secondary: _blue,
-      tertiary: p.success,
-      error: p.danger,
-      surface: p.background,
-      onSurface: onSurface,
-      onSurfaceVariant: p.muted,
-      surfaceContainerLowest: p.background,
-      surfaceContainerLow: p.card,
-      surfaceContainer: p.card,
-      surfaceContainerHigh: p.cardHigh,
-      surfaceContainerHighest: p.cardHigh,
-      outline: p.border,
-      outlineVariant: p.border,
+  static AppPalette _palette(ColorScheme s) {
+    final dark = s.brightness == Brightness.dark;
+    return AppPalette(
+      // Градиенты больше не используются: «фирменный» цвет — сплошной основной.
+      brandGradient: [s.primary, s.primary],
+      savingsGradient: [s.tertiary, s.tertiary],
+      background: s.surface,
+      card: s.surfaceContainer,
+      cardHigh: s.surfaceContainerHigh,
+      border: s.outlineVariant.withValues(alpha: dark ? 0.6 : 0.7),
+      muted: s.onSurfaceVariant,
+      success: dark ? const Color(0xFF6DDBA0) : const Color(0xFF006D3F),
+      warning: dark ? const Color(0xFFFFB870) : const Color(0xFF8A5100),
+      danger: s.error,
     );
+  }
 
-    final base = ThemeData(useMaterial3: true, brightness: brightness, colorScheme: scheme, fontFamily: 'Manrope');
-    final text = base.textTheme.apply(
-      fontFamily: 'Manrope',
-      bodyColor: onSurface,
-      displayColor: onSurface,
-    );
+  static final ThemeData darkTheme = _build(_darkScheme);
+  static final ThemeData lightTheme = _build(_lightScheme);
 
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+  static ThemeData _build(ColorScheme scheme) {
+    final p = _palette(scheme);
+    final onSurface = scheme.onSurface;
+
+    final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: 'RobotoFlex');
+    final text = base.textTheme.apply(fontFamily: 'RobotoFlex', bodyColor: onSurface, displayColor: onSurface);
+    TextStyle? wide(TextStyle? s, FontWeight w, {double spacing = 0}) =>
+        s?.copyWith(fontFamily: wideFont, fontWeight: w, letterSpacing: spacing);
+
+    const pill = StadiumBorder();
+    final rounded16 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
 
     return base.copyWith(
-      scaffoldBackgroundColor: p.background,
-      canvasColor: p.background,
+      scaffoldBackgroundColor: scheme.surface,
+      canvasColor: scheme.surface,
       extensions: [p],
       textTheme: text.copyWith(
-        displaySmall: text.displaySmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1),
-        headlineMedium: text.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
-        headlineSmall: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.5),
-        titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+        displayLarge: wide(text.displayLarge, FontWeight.w800, spacing: -1.5),
+        displayMedium: wide(text.displayMedium, FontWeight.w800, spacing: -1),
+        displaySmall: wide(text.displaySmall, FontWeight.w800, spacing: -1),
+        headlineLarge: wide(text.headlineLarge, FontWeight.w800, spacing: -0.5),
+        headlineMedium: wide(text.headlineMedium, FontWeight.w800, spacing: -0.5),
+        headlineSmall: wide(text.headlineSmall, FontWeight.w700, spacing: -0.3),
+        titleLarge: wide(text.titleLarge, FontWeight.w700),
         titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         titleSmall: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         labelLarge: text.labelLarge?.copyWith(fontWeight: FontWeight.w700),
         bodySmall: text.bodySmall?.copyWith(color: p.muted),
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: p.background,
+        backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: text.titleLarge?.copyWith(fontWeight: FontWeight.w800, fontSize: 24),
+        titleTextStyle: wide(text.headlineSmall, FontWeight.w800),
       ),
       cardTheme: CardThemeData(
-        color: p.card,
+        color: scheme.surfaceContainer,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radius),
-          side: BorderSide(color: p.border),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
       ),
       dividerTheme: DividerThemeData(color: p.border, thickness: 1, space: 1),
       dialogTheme: DialogThemeData(
-        backgroundColor: p.card,
+        backgroundColor: scheme.surfaceContainerHigh,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-        titleTextStyle: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+        titleTextStyle: wide(text.headlineSmall, FontWeight.w700),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: p.card,
+        backgroundColor: scheme.surfaceContainerLow,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
-        dragHandleColor: p.muted.withValues(alpha: 0.4),
+        dragHandleColor: scheme.onSurfaceVariant.withValues(alpha: 0.4),
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: isDark ? p.cardHigh : const Color(0xFF151A28),
-        contentTextStyle: text.bodyMedium?.copyWith(color: Colors.white),
-        shape: shape,
+        backgroundColor: scheme.inverseSurface,
+        contentTextStyle: text.bodyMedium?.copyWith(color: scheme.onInverseSurface),
+        actionTextColor: scheme.inversePrimary,
+        shape: rounded16,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(48, 52),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: shape,
+          shape: pill,
           textStyle: text.labelLarge?.copyWith(fontSize: 15),
         ),
       ),
@@ -225,17 +269,14 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 52),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: shape,
-          side: BorderSide(color: p.border, width: 1.5),
+          shape: pill,
+          side: BorderSide(color: scheme.outlineVariant, width: 1.5),
           foregroundColor: onSurface,
           textStyle: text.labelLarge?.copyWith(fontSize: 15),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          shape: shape,
-          textStyle: text.labelLarge,
-        ),
+        style: TextButton.styleFrom(shape: pill, textStyle: text.labelLarge),
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(foregroundColor: onSurface),
@@ -243,74 +284,63 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: p.cardHigh,
+        fillColor: scheme.surfaceContainerHighest,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         labelStyle: TextStyle(color: p.muted),
         hintStyle: TextStyle(color: p.muted.withValues(alpha: 0.7)),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: p.border),
-        ),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(color: scheme.primary, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: p.danger),
+          borderSide: BorderSide(color: scheme.error, width: 1.5),
         ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
-          backgroundColor: p.cardHigh,
-          selectedBackgroundColor: scheme.primary.withValues(alpha: isDark ? 0.25 : 0.14),
-          selectedForegroundColor: isDark ? Colors.white : _violet,
-          side: BorderSide(color: p.border),
-          shape: shape,
+          backgroundColor: scheme.surfaceContainerHigh,
+          selectedBackgroundColor: scheme.secondaryContainer,
+          selectedForegroundColor: scheme.onSecondaryContainer,
+          side: BorderSide.none,
+          shape: pill,
           textStyle: text.labelLarge,
         ),
       ),
       tabBarTheme: TabBarThemeData(
         dividerColor: Colors.transparent,
         indicatorSize: TabBarIndicatorSize.tab,
-        labelColor: Colors.white,
+        labelColor: scheme.onPrimary,
         unselectedLabelColor: p.muted,
         labelStyle: text.labelLarge,
         unselectedLabelStyle: text.labelLarge,
-        indicator: BoxDecoration(
-          gradient: LinearGradient(colors: p.brandGradient),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        splashBorderRadius: BorderRadius.circular(14),
+        indicator: ShapeDecoration(color: scheme.primary, shape: pill),
+        splashBorderRadius: BorderRadius.circular(24),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: p.cardHigh,
-        selectedColor: scheme.primary.withValues(alpha: isDark ? 0.3 : 0.16),
-        side: BorderSide(color: p.border),
+        backgroundColor: scheme.surfaceContainerHigh,
+        selectedColor: scheme.secondaryContainer,
+        side: BorderSide.none,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         labelStyle: text.labelLarge,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       ),
       listTileTheme: ListTileThemeData(
-        shape: shape,
+        shape: rounded16,
         iconColor: p.muted,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
-      datePickerTheme: DatePickerThemeData(
-        backgroundColor: p.card,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      ),
       popupMenuTheme: PopupMenuThemeData(
-        color: p.cardHigh,
+        color: scheme.surfaceContainer,
         surfaceTintColor: Colors.transparent,
-        shape: shape,
+        shape: rounded16,
       ),
       tooltipTheme: TooltipThemeData(
-        decoration: BoxDecoration(color: p.cardHigh, borderRadius: BorderRadius.circular(8)),
-        textStyle: text.bodySmall?.copyWith(color: onSurface),
+        decoration: BoxDecoration(color: scheme.inverseSurface, borderRadius: BorderRadius.circular(8)),
+        textStyle: text.bodySmall?.copyWith(color: scheme.onInverseSurface),
       ),
     );
   }

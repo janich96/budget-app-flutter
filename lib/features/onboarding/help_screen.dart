@@ -40,7 +40,7 @@ class HelpScreen extends StatelessWidget {
                   children: [
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: GradientButton(
+                      child: PrimaryButton(
                         label: l10n.startTutorial,
                         icon: Icons.school_rounded,
                         expand: false,

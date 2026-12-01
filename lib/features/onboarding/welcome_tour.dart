@@ -90,18 +90,11 @@ class _WelcomeTourState extends State<_WelcomeTour> {
                             Container(
                               width: 88,
                               height: 88,
-                              decoration: BoxDecoration(
-                                gradient: p.brand,
-                                borderRadius: BorderRadius.circular(28),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: p.brandGradient.first.withValues(alpha: 0.3),
-                                    blurRadius: 24,
-                                    offset: const Offset(0, 8),
-                                  ),
-                                ],
+                              decoration: ShapeDecoration(
+                                color: Theme.of(context).colorScheme.primary,
+                                shape: ScallopBorder.cookie,
                               ),
-                              child: Icon(page.icon, color: Colors.white, size: 44),
+                              child: Icon(page.icon, color: Theme.of(context).colorScheme.onPrimary, size: 44),
                             ),
                             const SizedBox(height: 28),
                             Text(page.title, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
@@ -137,7 +130,7 @@ class _WelcomeTourState extends State<_WelcomeTour> {
               ),
               const SizedBox(height: 20),
               if (isLast) ...[
-                GradientButton(
+                PrimaryButton(
                   label: l10n.startTutorial,
                   icon: Icons.school_rounded,
                   onPressed: () => Navigator.pop(context, WelcomeChoice.tutorial),
@@ -155,7 +148,7 @@ class _WelcomeTourState extends State<_WelcomeTour> {
                   children: [
                     if (_page > 0) TextButton(onPressed: () => _go(_page - 1), child: Text(l10n.back)),
                     const Spacer(),
-                    GradientButton(
+                    PrimaryButton(
                       label: l10n.next,
                       icon: Icons.arrow_forward_rounded,
                       expand: false,

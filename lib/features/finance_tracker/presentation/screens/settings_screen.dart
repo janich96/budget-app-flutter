@@ -296,11 +296,11 @@ class _AccountSection extends StatelessWidget {
           leading: Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(gradient: p.brand, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: theme.colorScheme.primary, shape: BoxShape.circle),
             alignment: Alignment.center,
             child: Text(
               name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-              style: theme.textTheme.titleMedium?.copyWith(color: Colors.white),
+              style: theme.textTheme.titleMedium?.copyWith(color: theme.colorScheme.onPrimary),
             ),
           ),
           title: Text(name, overflow: TextOverflow.ellipsis),

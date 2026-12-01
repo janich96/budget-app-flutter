@@ -222,7 +222,7 @@ class _HintCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 if (hint.nextLabel != null)
-                  GradientButton(label: hint.nextLabel!, expand: false, onPressed: controller.next),
+                  PrimaryButton(label: hint.nextLabel!, expand: false, onPressed: controller.next),
               ],
             ),
           ],

@@ -75,7 +75,7 @@ class _DatePickerDialogState extends State<_DatePickerDialog> {
       final selected = day == widget.initial;
       final isToday = day == today;
       final color = selected
-          ? Colors.white
+          ? theme.colorScheme.onPrimary
           : allowed
               ? theme.colorScheme.onSurface
               : p.muted.withValues(alpha: 0.45);
@@ -90,7 +90,7 @@ class _DatePickerDialogState extends State<_DatePickerDialog> {
               height: 40,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: selected ? p.brand : null,
+                color: selected ? theme.colorScheme.primary : null,
                 border: isToday && !selected ? Border.all(color: theme.colorScheme.primary, width: 1.5) : null,
               ),
               child: Center(
