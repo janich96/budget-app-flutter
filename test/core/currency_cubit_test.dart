@@ -29,9 +29,9 @@ void main() {
     prefs = await SharedPreferences.getInstance();
   });
 
-  test('defaults to ruble and persists the choice locally', () async {
+  test('defaults to US dollar and persists the choice locally', () async {
     final cubit = CurrencyCubit(prefs);
-    expect(cubit.state, AppCurrency.rub);
+    expect(cubit.state, AppCurrency.usd);
 
     await cubit.setCurrency(AppCurrency.eur);
     expect(CurrencyCubit(prefs).state, AppCurrency.eur);

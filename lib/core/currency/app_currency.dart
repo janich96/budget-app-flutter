@@ -2,8 +2,8 @@
 /// Положение символа зависит от валюты, а не от языка интерфейса.
 enum AppCurrency {
   // Самые популярные — в начале списка.
-  rub('RUB', '₽', 'Российский рубль', 'Russian ruble'),
   usd('USD', r'$', 'Доллар США', 'US dollar', prefix: true),
+  rub('RUB', '₽', 'Российский рубль', 'Russian ruble'),
   eur('EUR', '€', 'Евро', 'Euro'),
   gbp('GBP', '£', 'Фунт стерлингов', 'British pound', prefix: true),
   cny('CNY', '¥', 'Китайский юань', 'Chinese yuan', prefix: true),
@@ -67,10 +67,13 @@ enum AppCurrency {
 
   const AppCurrency(this.code, this.symbol, this.nameRu, this.nameEn, {this.prefix = false});
 
+  /// Валюта, пока пользователь не выбрал свою.
+  static const defaultCurrency = AppCurrency.usd;
+
   static AppCurrency fromCode(String? code) {
     return AppCurrency.values.firstWhere(
       (c) => c.code == code,
-      orElse: () => AppCurrency.rub,
+      orElse: () => defaultCurrency,
     );
   }
 }

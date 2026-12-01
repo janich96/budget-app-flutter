@@ -35,6 +35,6 @@ void main() {
     final codes = AppCurrency.values.map((c) => c.code).toList();
     expect(codes.toSet(), hasLength(codes.length));
     expect(AppCurrency.fromCode('GEL'), AppCurrency.gel);
-    expect(AppCurrency.fromCode('???'), AppCurrency.rub);
+    expect(AppCurrency.fromCode('???'), AppCurrency.usd);
   });
 }
