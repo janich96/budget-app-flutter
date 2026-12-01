@@ -27,8 +27,7 @@ mixin _$Limits {
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
   @pragma('vm:prefer-inline')
-  $LimitsCopyWith<Limits> get copyWith =>
-      _$LimitsCopyWithImpl<Limits>(this as Limits, _$identity);
+  $LimitsCopyWith<Limits> get copyWith => _$LimitsCopyWithImpl<Limits>(this as Limits, _$identity);
 
   /// Serializes this Limits to a JSON map.
   Map<String, dynamic> toJson();
@@ -41,33 +40,20 @@ mixin _$Limits {
             other is Limits &&
             (identical(other.homeAndEveryday, _this.homeAndEveryday) ||
                 other.homeAndEveryday == _this.homeAndEveryday) &&
-            (identical(other.personal, _this.personal) ||
-                other.personal == _this.personal) &&
-            (identical(other.social, _this.social) ||
-                other.social == _this.social) &&
-            (identical(other.bills, _this.bills) ||
-                other.bills == _this.bills) &&
-            (identical(other.youtube, _this.youtube) ||
-                other.youtube == _this.youtube) &&
-            (identical(other.longTerm, _this.longTerm) ||
-                other.longTerm == _this.longTerm) &&
-            (identical(other.safetyNet, _this.safetyNet) ||
-                other.safetyNet == _this.safetyNet));
+            (identical(other.personal, _this.personal) || other.personal == _this.personal) &&
+            (identical(other.social, _this.social) || other.social == _this.social) &&
+            (identical(other.bills, _this.bills) || other.bills == _this.bills) &&
+            (identical(other.youtube, _this.youtube) || other.youtube == _this.youtube) &&
+            (identical(other.longTerm, _this.longTerm) || other.longTerm == _this.longTerm) &&
+            (identical(other.safetyNet, _this.safetyNet) || other.safetyNet == _this.safetyNet));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode {
     final _this = this as Limits;
-    return Object.hash(
-        runtimeType,
-        _this.homeAndEveryday,
-        _this.personal,
-        _this.social,
-        _this.bills,
-        _this.youtube,
-        _this.longTerm,
-        _this.safetyNet);
+    return Object.hash(runtimeType, _this.homeAndEveryday, _this.personal, _this.social, _this.bills, _this.youtube,
+        _this.longTerm, _this.safetyNet);
   }
 
   @override
@@ -79,8 +65,7 @@ mixin _$Limits {
 
 /// @nodoc
 abstract mixin class $LimitsCopyWith<$Res> {
-  factory $LimitsCopyWith(Limits value, $Res Function(Limits) _then) =
-      _$LimitsCopyWithImpl;
+  factory $LimitsCopyWith(Limits value, $Res Function(Limits) _then) = _$LimitsCopyWithImpl;
   @useResult
   $Res call(
       {double homeAndEveryday,
@@ -238,16 +223,16 @@ extension LimitsPatterns on Limits {
 
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>(
-    TResult Function(double homeAndEveryday, double personal, double social,
-            double bills, double youtube, double longTerm, double safetyNet)?
+    TResult Function(double homeAndEveryday, double personal, double social, double bills, double youtube,
+            double longTerm, double safetyNet)?
         $default, {
     required TResult orElse(),
   }) {
     final _that = this;
     switch (_that) {
       case _Limits() when $default != null:
-        return $default(_that.homeAndEveryday, _that.personal, _that.social,
-            _that.bills, _that.youtube, _that.longTerm, _that.safetyNet);
+        return $default(_that.homeAndEveryday, _that.personal, _that.social, _that.bills, _that.youtube, _that.longTerm,
+            _that.safetyNet);
       case _:
         return orElse();
     }
@@ -268,15 +253,15 @@ extension LimitsPatterns on Limits {
 
   @optionalTypeArgs
   TResult when<TResult extends Object?>(
-    TResult Function(double homeAndEveryday, double personal, double social,
-            double bills, double youtube, double longTerm, double safetyNet)
+    TResult Function(double homeAndEveryday, double personal, double social, double bills, double youtube,
+            double longTerm, double safetyNet)
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _Limits():
-        return $default(_that.homeAndEveryday, _that.personal, _that.social,
-            _that.bills, _that.youtube, _that.longTerm, _that.safetyNet);
+        return $default(_that.homeAndEveryday, _that.personal, _that.social, _that.bills, _that.youtube, _that.longTerm,
+            _that.safetyNet);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -296,15 +281,15 @@ extension LimitsPatterns on Limits {
 
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>(
-    TResult? Function(double homeAndEveryday, double personal, double social,
-            double bills, double youtube, double longTerm, double safetyNet)?
+    TResult? Function(double homeAndEveryday, double personal, double social, double bills, double youtube,
+            double longTerm, double safetyNet)?
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _Limits() when $default != null:
-        return $default(_that.homeAndEveryday, _that.personal, _that.social,
-            _that.bills, _that.youtube, _that.longTerm, _that.safetyNet);
+        return $default(_that.homeAndEveryday, _that.personal, _that.social, _that.bills, _that.youtube, _that.longTerm,
+            _that.safetyNet);
       case _:
         return null;
     }
@@ -351,8 +336,7 @@ class _Limits implements Limits {
   @override
   @JsonKey(includeFromJson: false, includeToJson: false)
   @pragma('vm:prefer-inline')
-  _$LimitsCopyWith<_Limits> get copyWith =>
-      __$LimitsCopyWithImpl<_Limits>(this, _$identity);
+  _$LimitsCopyWith<_Limits> get copyWith => __$LimitsCopyWithImpl<_Limits>(this, _$identity);
 
   @override
   Map<String, dynamic> toJson() {
@@ -366,24 +350,19 @@ class _Limits implements Limits {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is _Limits &&
-            (identical(other.homeAndEveryday, homeAndEveryday) ||
-                other.homeAndEveryday == homeAndEveryday) &&
-            (identical(other.personal, personal) ||
-                other.personal == personal) &&
+            (identical(other.homeAndEveryday, homeAndEveryday) || other.homeAndEveryday == homeAndEveryday) &&
+            (identical(other.personal, personal) || other.personal == personal) &&
             (identical(other.social, social) || other.social == social) &&
             (identical(other.bills, bills) || other.bills == bills) &&
             (identical(other.youtube, youtube) || other.youtube == youtube) &&
-            (identical(other.longTerm, longTerm) ||
-                other.longTerm == longTerm) &&
-            (identical(other.safetyNet, safetyNet) ||
-                other.safetyNet == safetyNet));
+            (identical(other.longTerm, longTerm) || other.longTerm == longTerm) &&
+            (identical(other.safetyNet, safetyNet) || other.safetyNet == safetyNet));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode {
-    return Object.hash(runtimeType, homeAndEveryday, personal, social, bills,
-        youtube, longTerm, safetyNet);
+    return Object.hash(runtimeType, homeAndEveryday, personal, social, bills, youtube, longTerm, safetyNet);
   }
 
   @override
@@ -394,8 +373,7 @@ class _Limits implements Limits {
 
 /// @nodoc
 abstract mixin class _$LimitsCopyWith<$Res> implements $LimitsCopyWith<$Res> {
-  factory _$LimitsCopyWith(_Limits value, $Res Function(_Limits) _then) =
-      __$LimitsCopyWithImpl;
+  factory _$LimitsCopyWith(_Limits value, $Res Function(_Limits) _then) = __$LimitsCopyWithImpl;
   @override
   @useResult
   $Res call(

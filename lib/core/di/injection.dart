@@ -31,8 +31,7 @@ Future<void> configureDependencies() async {
   getIt.registerLazySingleton<SharedPreferences>(() => sharedPrefs);
 
   getIt.registerLazySingleton<FirebaseAuth>(() => FirebaseAuth.instance);
-  getIt.registerLazySingleton<FirebaseFirestore>(
-      () => FirebaseFirestore.instance);
+  getIt.registerLazySingleton<FirebaseFirestore>(() => FirebaseFirestore.instance);
 
   // 2. Theme Cubit
   getIt.registerFactory<ThemeCubit>(() => ThemeCubit(getIt<SharedPreferences>()));
@@ -57,8 +56,7 @@ Future<void> configureDependencies() async {
   getIt.registerLazySingleton<IFinanceRepository>(
     () => AuthAwareFinanceRepository(
       localRepo: LocalFinanceRepository(getIt<SharedPreferences>()),
-      firebaseRepo: FirebaseFinanceRepository(
-          getIt<FirebaseFirestore>(), getIt<FirebaseAuth>()),
+      firebaseRepo: FirebaseFinanceRepository(getIt<FirebaseFirestore>(), getIt<FirebaseAuth>()),
       auth: getIt<FirebaseAuth>(),
     ),
   );
@@ -90,41 +88,34 @@ class AuthAwareFinanceRepository implements IFinanceRepository {
   }
 
   @override
-  Future<Either<Failure, List<ExpenseCategory>>> getExpenseCategories() =>
-      _activeRepo.getExpenseCategories();
+  Future<Either<Failure, List<ExpenseCategory>>> getExpenseCategories() => _activeRepo.getExpenseCategories();
 
   @override
   Future<Either<Failure, Unit>> saveExpenseCategory(ExpenseCategory category) =>
       _activeRepo.saveExpenseCategory(category);
 
   @override
-  Future<Either<Failure, Unit>> deleteExpenseCategory(String id) =>
-      _activeRepo.deleteExpenseCategory(id);
+  Future<Either<Failure, Unit>> deleteExpenseCategory(String id) => _activeRepo.deleteExpenseCategory(id);
 
   @override
-  Future<Either<Failure, List<AccumulationCategory>>>
-      getAccumulationCategories() => _activeRepo.getAccumulationCategories();
+  Future<Either<Failure, List<AccumulationCategory>>> getAccumulationCategories() =>
+      _activeRepo.getAccumulationCategories();
 
   @override
-  Future<Either<Failure, Unit>> saveAccumulationCategory(
-          AccumulationCategory category) =>
+  Future<Either<Failure, Unit>> saveAccumulationCategory(AccumulationCategory category) =>
       _activeRepo.saveAccumulationCategory(category);
 
   @override
-  Future<Either<Failure, Unit>> deleteAccumulationCategory(String id) =>
-      _activeRepo.deleteAccumulationCategory(id);
+  Future<Either<Failure, Unit>> deleteAccumulationCategory(String id) => _activeRepo.deleteAccumulationCategory(id);
 
   @override
-  Future<Either<Failure, List<WeekEntry>>> getAllWeekEntries() =>
-      _activeRepo.getAllWeekEntries();
+  Future<Either<Failure, List<WeekEntry>>> getAllWeekEntries() => _activeRepo.getAllWeekEntries();
 
   @override
-  Future<Either<Failure, Unit>> addWeekEntry(WeekEntry entry) =>
-      _activeRepo.addWeekEntry(entry);
+  Future<Either<Failure, Unit>> addWeekEntry(WeekEntry entry) => _activeRepo.addWeekEntry(entry);
 
   @override
-  Future<Either<Failure, Unit>> deleteWeekEntry(String id) =>
-      _activeRepo.deleteWeekEntry(id);
+  Future<Either<Failure, Unit>> deleteWeekEntry(String id) => _activeRepo.deleteWeekEntry(id);
 
   @override
   Future<Either<Failure, List<AccumulationOperation>>> getAccumulationOperations() =>
@@ -135,16 +126,13 @@ class AuthAwareFinanceRepository implements IFinanceRepository {
       _activeRepo.addAccumulationOperation(operation);
 
   @override
-  Future<Either<Failure, Unit>> deleteAccumulationOperation(String id) =>
-      _activeRepo.deleteAccumulationOperation(id);
+  Future<Either<Failure, Unit>> deleteAccumulationOperation(String id) => _activeRepo.deleteAccumulationOperation(id);
 
   @override
-  Future<Either<Failure, Unit>> saveBudgetSettings(BudgetSettings settings) =>
-      _activeRepo.saveBudgetSettings(settings);
+  Future<Either<Failure, Unit>> saveBudgetSettings(BudgetSettings settings) => _activeRepo.saveBudgetSettings(settings);
 
   /// Хранилище выбирается в момент подписки, поэтому FinanceCubit
   /// переподписывается при каждом входе/выходе из аккаунта.
   @override
-  Stream<FinanceSnapshot> watchFinanceSnapshot() =>
-      _activeRepo.watchFinanceSnapshot();
+  Stream<FinanceSnapshot> watchFinanceSnapshot() => _activeRepo.watchFinanceSnapshot();
 }

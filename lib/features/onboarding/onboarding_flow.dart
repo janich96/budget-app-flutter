@@ -57,8 +57,7 @@ class _OnboardingGateState extends State<OnboardingGate> {
     if (store.get(scope, OnboardingStore.welcomeSeen)) return;
 
     final data = widget.data;
-    final isEmpty =
-        data.expenseCategories.isEmpty && data.accumulationCategories.isEmpty && data.weekEntries.isEmpty;
+    final isEmpty = data.expenseCategories.isEmpty && data.accumulationCategories.isEmpty && data.weekEntries.isEmpty;
     if (!isEmpty) {
       // Бюджет уже настроен (например, на другом устройстве) — тур не нужен.
       await store.set(scope, OnboardingStore.welcomeSeen, true);

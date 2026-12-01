@@ -17,8 +17,7 @@ abstract class AccumulationCategoryModel with _$AccumulationCategoryModel {
     int? colorValue,
   }) = _AccumulationCategoryModel;
 
-  factory AccumulationCategoryModel.fromJson(Map<String, dynamic> json) => 
-      _$AccumulationCategoryModelFromJson(json);
+  factory AccumulationCategoryModel.fromJson(Map<String, dynamic> json) => _$AccumulationCategoryModelFromJson(json);
 
   /// Конвертация Entity -> Model
   factory AccumulationCategoryModel.fromEntity(AccumulationCategory entity) {

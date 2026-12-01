@@ -17,8 +17,7 @@ T _$identity<T>(T value) => value;
 mixin _$FinanceState {
   @override
   bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType && other is FinanceState);
+    return identical(this, other) || (other.runtimeType == runtimeType && other is FinanceState);
   }
 
   @override
@@ -174,12 +173,8 @@ extension FinanceStatePatterns on FinanceState {
       case _Loading() when loading != null:
         return loading();
       case _Loaded() when loaded != null:
-        return loaded(
-            _that.expenseCategories,
-            _that.accumulationCategories,
-            _that.weekEntries,
-            _that.accumulationOperations,
-            _that.budgetSettings);
+        return loaded(_that.expenseCategories, _that.accumulationCategories, _that.weekEntries,
+            _that.accumulationOperations, _that.budgetSettings);
       case _Error() when error != null:
         return error(_that.message);
       case _:
@@ -220,12 +215,8 @@ extension FinanceStatePatterns on FinanceState {
       case _Loading():
         return loading();
       case _Loaded():
-        return loaded(
-            _that.expenseCategories,
-            _that.accumulationCategories,
-            _that.weekEntries,
-            _that.accumulationOperations,
-            _that.budgetSettings);
+        return loaded(_that.expenseCategories, _that.accumulationCategories, _that.weekEntries,
+            _that.accumulationOperations, _that.budgetSettings);
       case _Error():
         return error(_that.message);
       case _:
@@ -265,12 +256,8 @@ extension FinanceStatePatterns on FinanceState {
       case _Loading() when loading != null:
         return loading();
       case _Loaded() when loaded != null:
-        return loaded(
-            _that.expenseCategories,
-            _that.accumulationCategories,
-            _that.weekEntries,
-            _that.accumulationOperations,
-            _that.budgetSettings);
+        return loaded(_that.expenseCategories, _that.accumulationCategories, _that.weekEntries,
+            _that.accumulationOperations, _that.budgetSettings);
       case _Error() when error != null:
         return error(_that.message);
       case _:
@@ -286,8 +273,7 @@ class _Initial implements FinanceState {
 
   @override
   bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType && other is _Initial);
+    return identical(this, other) || (other.runtimeType == runtimeType && other is _Initial);
   }
 
   @override
@@ -306,8 +292,7 @@ class _Loading implements FinanceState {
 
   @override
   bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType && other is _Loading);
+    return identical(this, other) || (other.runtimeType == runtimeType && other is _Loading);
   }
 
   @override
@@ -335,16 +320,14 @@ class _Loaded implements FinanceState {
 
   final List<ExpenseCategory> _expenseCategories;
   List<ExpenseCategory> get expenseCategories {
-    if (_expenseCategories is EqualUnmodifiableListView)
-      return _expenseCategories;
+    if (_expenseCategories is EqualUnmodifiableListView) return _expenseCategories;
     // ignore: implicit_dynamic_type
     return EqualUnmodifiableListView(_expenseCategories);
   }
 
   final List<AccumulationCategory> _accumulationCategories;
   List<AccumulationCategory> get accumulationCategories {
-    if (_accumulationCategories is EqualUnmodifiableListView)
-      return _accumulationCategories;
+    if (_accumulationCategories is EqualUnmodifiableListView) return _accumulationCategories;
     // ignore: implicit_dynamic_type
     return EqualUnmodifiableListView(_accumulationCategories);
   }
@@ -359,8 +342,7 @@ class _Loaded implements FinanceState {
   final List<AccumulationOperation> _accumulationOperations;
   @JsonKey()
   List<AccumulationOperation> get accumulationOperations {
-    if (_accumulationOperations is EqualUnmodifiableListView)
-      return _accumulationOperations;
+    if (_accumulationOperations is EqualUnmodifiableListView) return _accumulationOperations;
     // ignore: implicit_dynamic_type
     return EqualUnmodifiableListView(_accumulationOperations);
   }
@@ -372,24 +354,18 @@ class _Loaded implements FinanceState {
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
   @pragma('vm:prefer-inline')
-  _$LoadedCopyWith<_Loaded> get copyWith =>
-      __$LoadedCopyWithImpl<_Loaded>(this, _$identity);
+  _$LoadedCopyWith<_Loaded> get copyWith => __$LoadedCopyWithImpl<_Loaded>(this, _$identity);
 
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is _Loaded &&
-            const DeepCollectionEquality()
-                .equals(other.expenseCategories, _expenseCategories) &&
-            const DeepCollectionEquality().equals(
-                other.accumulationCategories, _accumulationCategories) &&
-            const DeepCollectionEquality()
-                .equals(other.weekEntries, _weekEntries) &&
-            const DeepCollectionEquality().equals(
-                other.accumulationOperations, _accumulationOperations) &&
-            (identical(other.budgetSettings, budgetSettings) ||
-                other.budgetSettings == budgetSettings));
+            const DeepCollectionEquality().equals(other.expenseCategories, _expenseCategories) &&
+            const DeepCollectionEquality().equals(other.accumulationCategories, _accumulationCategories) &&
+            const DeepCollectionEquality().equals(other.weekEntries, _weekEntries) &&
+            const DeepCollectionEquality().equals(other.accumulationOperations, _accumulationOperations) &&
+            (identical(other.budgetSettings, budgetSettings) || other.budgetSettings == budgetSettings));
   }
 
   @override
@@ -410,10 +386,8 @@ class _Loaded implements FinanceState {
 }
 
 /// @nodoc
-abstract mixin class _$LoadedCopyWith<$Res>
-    implements $FinanceStateCopyWith<$Res> {
-  factory _$LoadedCopyWith(_Loaded value, $Res Function(_Loaded) _then) =
-      __$LoadedCopyWithImpl;
+abstract mixin class _$LoadedCopyWith<$Res> implements $FinanceStateCopyWith<$Res> {
+  factory _$LoadedCopyWith(_Loaded value, $Res Function(_Loaded) _then) = __$LoadedCopyWithImpl;
   @useResult
   $Res call(
       {List<ExpenseCategory> expenseCategories,
@@ -476,8 +450,7 @@ class _Error implements FinanceState {
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
   @pragma('vm:prefer-inline')
-  _$ErrorCopyWith<_Error> get copyWith =>
-      __$ErrorCopyWithImpl<_Error>(this, _$identity);
+  _$ErrorCopyWith<_Error> get copyWith => __$ErrorCopyWithImpl<_Error>(this, _$identity);
 
   @override
   bool operator ==(Object other) {
@@ -499,10 +472,8 @@ class _Error implements FinanceState {
 }
 
 /// @nodoc
-abstract mixin class _$ErrorCopyWith<$Res>
-    implements $FinanceStateCopyWith<$Res> {
-  factory _$ErrorCopyWith(_Error value, $Res Function(_Error) _then) =
-      __$ErrorCopyWithImpl;
+abstract mixin class _$ErrorCopyWith<$Res> implements $FinanceStateCopyWith<$Res> {
+  factory _$ErrorCopyWith(_Error value, $Res Function(_Error) _then) = __$ErrorCopyWithImpl;
   @useResult
   $Res call({String message});
 }

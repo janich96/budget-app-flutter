@@ -19,6 +19,7 @@ import '../../../onboarding/tutorial/tutorial_controller.dart';
 import '../widgets/budget_dialogs.dart';
 import '../widgets/finance_state_view.dart';
 import '../widgets/period_format.dart';
+import '../../../../core/presentation/widgets/app_dialog.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -331,10 +332,10 @@ void _showChoiceDialog<T>(
   required List<({T value, String label, String? trailing})> options,
   required void Function(T value) onSelected,
 }) {
-  showDialog<void>(
+  showAppDialog<void>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(title),
+    builder: (dialogContext) => AppDialog(
+      title: title,
       contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       content: SizedBox(
         width: 400,
@@ -364,7 +365,7 @@ void _showChoiceDialog<T>(
   );
 }
 
-/// Версия из сборки: «2.0.0 (12)», где 12 — номер сборки CI.
+/// Версия из сборки: «3.0.0 (12)», где 12 — номер сборки CI.
 class _AppVersion extends StatelessWidget {
   const _AppVersion();
 
@@ -384,7 +385,7 @@ class _AppVersion extends StatelessWidget {
 
 /// Выбор валюты с поиском по названию (на обоих языках), коду и символу.
 Future<AppCurrency?> _pickCurrency(BuildContext context, AppCurrency current) {
-  return showDialog<AppCurrency>(context: context, builder: (_) => _CurrencyDialog(current: current));
+  return showAppDialog<AppCurrency>(context: context, builder: (_) => _CurrencyDialog(current: current));
 }
 
 class _CurrencyDialog extends StatefulWidget {
@@ -413,8 +414,8 @@ class _CurrencyDialogState extends State<_CurrencyDialog> {
             c.symbol.toLowerCase() == q)
         .toList();
 
-    return AlertDialog(
-      title: Text(l10n.chooseCurrency),
+    return AppDialog(
+      title: l10n.chooseCurrency,
       contentPadding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
       content: SizedBox(
         width: 440,
@@ -455,7 +456,7 @@ class _CurrencyDialogState extends State<_CurrencyDialog> {
           ],
         ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel))],
+      actions: [DialogAction.cancel(l10n.cancel)],
     );
   }
 }

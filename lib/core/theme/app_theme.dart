@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBui
 import 'package:material_ui/material_ui.dart';
 
 import '../platform/platform_style.dart';
+import 'field_border.dart';
 
 /// Дополнительные цвета дизайна, которых нет в [ColorScheme].
 @immutable
@@ -203,6 +204,61 @@ class AppTheme {
     );
   }
 
+  /// Начертание с учётом шрифта. Roboto Flex рассчитан на очень жирные заголовки
+  /// Material 3 Expressive. В системных шрифтах такие начертания слишком тяжёлые:
+  /// у Apple крупные заголовки — Bold, в Fluent (Windows) почти всё — Semibold.
+  static FontWeight _weight(FontWeight w) {
+    if (!usesSystemFont) return w;
+    final windows = currentPlatformStyle == PlatformStyle.windows;
+    if (w.value >= 800) return windows ? FontWeight.w600 : FontWeight.w700;
+    if (w.value >= 700) return FontWeight.w600;
+    return w;
+  }
+
+  /// Поля ввода в стиле WinUI TextBox: светлая подложка, тонкий контур,
+  /// линия снизу становится цветом акцента при фокусе.
+  static InputDecorationTheme _fluentInputs(ColorScheme scheme, AppPalette p) {
+    final dark = scheme.brightness == Brightness.dark;
+    final stroke = BorderSide(color: scheme.onSurface.withValues(alpha: dark ? 0.09 : 0.07));
+    final line = scheme.onSurface.withValues(alpha: dark ? 0.55 : 0.45);
+    FieldBorder border(Color color, double width) =>
+        FieldBorder(stroke: stroke, borderSide: BorderSide(color: color, width: width));
+    return InputDecorationTheme(
+      filled: true,
+      fillColor: dark ? Colors.white.withValues(alpha: 0.06) : Colors.white.withValues(alpha: 0.75),
+      isDense: true,
+      contentPadding: AppMetrics.fieldPadding,
+      labelStyle: TextStyle(color: p.muted),
+      hintStyle: TextStyle(color: p.muted.withValues(alpha: 0.7)),
+      border: border(line, 1),
+      enabledBorder: border(line, 1),
+      focusedBorder: border(scheme.primary, 2),
+      errorBorder: border(scheme.error, 1),
+      focusedErrorBorder: border(scheme.error, 2),
+      disabledBorder: border(line.withValues(alpha: 0.2), 1),
+    );
+  }
+
+  /// Поля ввода Apple: заливка без рамки, подпись внутри поля, при фокусе —
+  /// цветной контур (как кольцо фокуса в macOS).
+  static InputDecorationTheme _appleInputs(ColorScheme scheme, AppPalette p) {
+    FieldBorder border([BorderSide stroke = BorderSide.none]) =>
+        FieldBorder(stroke: stroke, borderSide: BorderSide.none, radius: AppShapes.control);
+    return InputDecorationTheme(
+      filled: true,
+      fillColor: scheme.surfaceContainerHighest,
+      contentPadding: AppMetrics.fieldPadding,
+      labelStyle: TextStyle(color: p.muted),
+      hintStyle: TextStyle(color: p.muted.withValues(alpha: 0.7)),
+      border: border(),
+      enabledBorder: border(),
+      disabledBorder: border(),
+      focusedBorder: border(BorderSide(color: scheme.primary, width: 2)),
+      errorBorder: border(BorderSide(color: scheme.error, width: 1.5)),
+      focusedErrorBorder: border(BorderSide(color: scheme.error, width: 2)),
+    );
+  }
+
   static final ThemeData darkTheme = _build(_darkScheme);
   static final ThemeData lightTheme = _build(_lightScheme);
 
@@ -211,11 +267,17 @@ class AppTheme {
     final onSurface = scheme.onSurface;
 
     final style = currentPlatformStyle;
+    final material = style == PlatformStyle.material;
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: textFont,
       fontFamilyFallback: _fallback,
+      // Волна от нажатия — примета Android. У Apple и в WinUI нажатие лишь чуть
+      // меняет цвет элемента, поэтому там остаётся только ровная подсветка.
+      splashFactory: material ? null : NoSplash.splashFactory,
+      highlightColor: material ? null : onSurface.withValues(alpha: 0.08),
+      hoverColor: material ? null : onSurface.withValues(alpha: 0.04),
       // На iOS и macOS — привычные переходы со сдвигом и жестом «назад».
       pageTransitionsTheme: style == PlatformStyle.apple
           ? const PageTransitionsTheme(builders: {
@@ -228,11 +290,13 @@ class AppTheme {
     TextStyle? wide(TextStyle? s, FontWeight w, {double spacing = 0}) => s?.copyWith(
         fontFamily: wideFont,
         fontFamilyFallback: _fallback,
-        fontWeight: w,
+        fontWeight: _weight(w),
         // Системные шрифты Apple и Windows не расширенные — убираем сжатие трекинга.
         letterSpacing: usesSystemFont ? 0 : spacing);
 
     final pill = AppShapes.button;
+    final buttonSize = Size(48, AppMetrics.buttonHeight);
+    final buttonPadding = EdgeInsets.symmetric(horizontal: AppMetrics.buttonPadding, vertical: material ? 14 : 0);
     final rounded16 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppShapes.control));
 
     return base.copyWith(
@@ -247,9 +311,9 @@ class AppTheme {
         headlineMedium: wide(text.headlineMedium, FontWeight.w800, spacing: -0.5),
         headlineSmall: wide(text.headlineSmall, FontWeight.w700, spacing: -0.3),
         titleLarge: wide(text.titleLarge, FontWeight.w700),
-        titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-        titleSmall: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-        labelLarge: text.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+        titleMedium: text.titleMedium?.copyWith(fontWeight: _weight(FontWeight.w700)),
+        titleSmall: text.titleSmall?.copyWith(fontWeight: _weight(FontWeight.w700)),
+        labelLarge: text.labelLarge?.copyWith(fontWeight: _weight(FontWeight.w700)),
         bodySmall: text.bodySmall?.copyWith(color: p.muted),
       ),
       appBarTheme: AppBarTheme(
@@ -270,7 +334,7 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: scheme.surfaceContainerHigh,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(style == PlatformStyle.windows ? 8 : 28)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppShapes.dialog)),
         titleTextStyle: wide(text.headlineSmall, FontWeight.w700),
       ),
       bottomSheetTheme: BottomSheetThemeData(
@@ -289,52 +353,63 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(48, 52),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          minimumSize: buttonSize,
+          padding: buttonPadding,
           shape: pill,
-          textStyle: text.labelLarge?.copyWith(fontSize: 15),
+          textStyle: text.labelLarge?.copyWith(fontSize: AppMetrics.buttonFontSize),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(48, 52),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          minimumSize: buttonSize,
+          padding: buttonPadding,
           shape: pill,
-          side: BorderSide(color: scheme.outlineVariant, width: 1.5),
+          // В WinUI и AppKit обычная кнопка — светлая плашка с тонкой рамкой.
+          backgroundColor: material ? null : p.card,
+          side: BorderSide(color: scheme.outlineVariant, width: material ? 1.5 : 1),
           foregroundColor: onSurface,
-          textStyle: text.labelLarge?.copyWith(fontSize: 15),
+          textStyle: text.labelLarge?.copyWith(fontSize: AppMetrics.buttonFontSize),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(shape: pill, textStyle: text.labelLarge),
+        style: TextButton.styleFrom(
+          shape: pill,
+          textStyle: text.labelLarge,
+          minimumSize: material ? null : Size(48, AppMetrics.buttonHeight),
+          padding: material ? null : buttonPadding,
+        ),
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(foregroundColor: onSurface),
         variant: StyleVariant.material3Expressive,
       ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: scheme.surfaceContainerHighest,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        labelStyle: TextStyle(color: p.muted),
-        hintStyle: TextStyle(color: p.muted.withValues(alpha: 0.7)),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppShapes.control),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppShapes.control),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppShapes.control),
-          borderSide: BorderSide(color: scheme.primary, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppShapes.control),
-          borderSide: BorderSide(color: scheme.error, width: 1.5),
-        ),
-      ),
+      inputDecorationTheme: switch (style) {
+        PlatformStyle.windows => _fluentInputs(scheme, p),
+        PlatformStyle.apple => _appleInputs(scheme, p),
+        PlatformStyle.material => InputDecorationTheme(
+            filled: true,
+            fillColor: scheme.surfaceContainerHighest,
+            contentPadding: AppMetrics.fieldPadding,
+            labelStyle: TextStyle(color: p.muted),
+            hintStyle: TextStyle(color: p.muted.withValues(alpha: 0.7)),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppShapes.control),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppShapes.control),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppShapes.control),
+              borderSide: BorderSide(color: scheme.primary, width: 2),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppShapes.control),
+              borderSide: BorderSide(color: scheme.error, width: 1.5),
+            ),
+          ),
+      },
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: SegmentedButton.styleFrom(
           backgroundColor: scheme.surfaceContainerHigh,

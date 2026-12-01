@@ -10,6 +10,7 @@ abstract class ExpenseCategory with _$ExpenseCategory {
     required String id,
     required String name,
     @Default(0.0) double limit,
+
     /// ID категории накоплений, куда уходит остаток от лимита этой траты
     String? linkedAccumulationId,
     String? description,

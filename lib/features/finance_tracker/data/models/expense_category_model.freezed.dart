@@ -27,8 +27,7 @@ mixin _$ExpenseCategoryModel {
   @JsonKey(includeFromJson: false, includeToJson: false)
   @pragma('vm:prefer-inline')
   $ExpenseCategoryModelCopyWith<ExpenseCategoryModel> get copyWith =>
-      _$ExpenseCategoryModelCopyWithImpl<ExpenseCategoryModel>(
-          this as ExpenseCategoryModel, _$identity);
+      _$ExpenseCategoryModelCopyWithImpl<ExpenseCategoryModel>(this as ExpenseCategoryModel, _$identity);
 
   /// Serializes this ExpenseCategoryModel to a JSON map.
   Map<String, dynamic> toJson();
@@ -41,23 +40,19 @@ mixin _$ExpenseCategoryModel {
             other is ExpenseCategoryModel &&
             (identical(other.id, _this.id) || other.id == _this.id) &&
             (identical(other.name, _this.name) || other.name == _this.name) &&
-            (identical(other.limit, _this.limit) ||
-                other.limit == _this.limit) &&
-            (identical(
-                    other.linkedAccumulationId, _this.linkedAccumulationId) ||
+            (identical(other.limit, _this.limit) || other.limit == _this.limit) &&
+            (identical(other.linkedAccumulationId, _this.linkedAccumulationId) ||
                 other.linkedAccumulationId == _this.linkedAccumulationId) &&
-            (identical(other.description, _this.description) ||
-                other.description == _this.description) &&
-            (identical(other.colorValue, _this.colorValue) ||
-                other.colorValue == _this.colorValue));
+            (identical(other.description, _this.description) || other.description == _this.description) &&
+            (identical(other.colorValue, _this.colorValue) || other.colorValue == _this.colorValue));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode {
     final _this = this as ExpenseCategoryModel;
-    return Object.hash(runtimeType, _this.id, _this.name, _this.limit,
-        _this.linkedAccumulationId, _this.description, _this.colorValue);
+    return Object.hash(runtimeType, _this.id, _this.name, _this.limit, _this.linkedAccumulationId, _this.description,
+        _this.colorValue);
   }
 
   @override
@@ -69,22 +64,14 @@ mixin _$ExpenseCategoryModel {
 
 /// @nodoc
 abstract mixin class $ExpenseCategoryModelCopyWith<$Res> {
-  factory $ExpenseCategoryModelCopyWith(ExpenseCategoryModel value,
-          $Res Function(ExpenseCategoryModel) _then) =
+  factory $ExpenseCategoryModelCopyWith(ExpenseCategoryModel value, $Res Function(ExpenseCategoryModel) _then) =
       _$ExpenseCategoryModelCopyWithImpl;
   @useResult
-  $Res call(
-      {String id,
-      String name,
-      double limit,
-      String? linkedAccumulationId,
-      String? description,
-      int? colorValue});
+  $Res call({String id, String name, double limit, String? linkedAccumulationId, String? description, int? colorValue});
 }
 
 /// @nodoc
-class _$ExpenseCategoryModelCopyWithImpl<$Res>
-    implements $ExpenseCategoryModelCopyWith<$Res> {
+class _$ExpenseCategoryModelCopyWithImpl<$Res> implements $ExpenseCategoryModelCopyWith<$Res> {
   _$ExpenseCategoryModelCopyWithImpl(this._self, this._then);
 
   final ExpenseCategoryModel _self;
@@ -224,16 +211,16 @@ extension ExpenseCategoryModelPatterns on ExpenseCategoryModel {
 
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>(
-    TResult Function(String id, String name, double limit,
-            String? linkedAccumulationId, String? description, int? colorValue)?
+    TResult Function(
+            String id, String name, double limit, String? linkedAccumulationId, String? description, int? colorValue)?
         $default, {
     required TResult orElse(),
   }) {
     final _that = this;
     switch (_that) {
       case _ExpenseCategoryModel() when $default != null:
-        return $default(_that.id, _that.name, _that.limit,
-            _that.linkedAccumulationId, _that.description, _that.colorValue);
+        return $default(
+            _that.id, _that.name, _that.limit, _that.linkedAccumulationId, _that.description, _that.colorValue);
       case _:
         return orElse();
     }
@@ -254,15 +241,15 @@ extension ExpenseCategoryModelPatterns on ExpenseCategoryModel {
 
   @optionalTypeArgs
   TResult when<TResult extends Object?>(
-    TResult Function(String id, String name, double limit,
-            String? linkedAccumulationId, String? description, int? colorValue)
+    TResult Function(
+            String id, String name, double limit, String? linkedAccumulationId, String? description, int? colorValue)
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _ExpenseCategoryModel():
-        return $default(_that.id, _that.name, _that.limit,
-            _that.linkedAccumulationId, _that.description, _that.colorValue);
+        return $default(
+            _that.id, _that.name, _that.limit, _that.linkedAccumulationId, _that.description, _that.colorValue);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -282,15 +269,15 @@ extension ExpenseCategoryModelPatterns on ExpenseCategoryModel {
 
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>(
-    TResult? Function(String id, String name, double limit,
-            String? linkedAccumulationId, String? description, int? colorValue)?
+    TResult? Function(
+            String id, String name, double limit, String? linkedAccumulationId, String? description, int? colorValue)?
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _ExpenseCategoryModel() when $default != null:
-        return $default(_that.id, _that.name, _that.limit,
-            _that.linkedAccumulationId, _that.description, _that.colorValue);
+        return $default(
+            _that.id, _that.name, _that.limit, _that.linkedAccumulationId, _that.description, _that.colorValue);
       case _:
         return null;
     }
@@ -308,8 +295,7 @@ class _ExpenseCategoryModel extends ExpenseCategoryModel {
       this.description,
       this.colorValue})
       : super._();
-  factory _ExpenseCategoryModel.fromJson(Map<String, dynamic> json) =>
-      _$ExpenseCategoryModelFromJson(json);
+  factory _ExpenseCategoryModel.fromJson(Map<String, dynamic> json) => _$ExpenseCategoryModelFromJson(json);
 
   @override
   final String id;
@@ -331,8 +317,7 @@ class _ExpenseCategoryModel extends ExpenseCategoryModel {
   @JsonKey(includeFromJson: false, includeToJson: false)
   @pragma('vm:prefer-inline')
   _$ExpenseCategoryModelCopyWith<_ExpenseCategoryModel> get copyWith =>
-      __$ExpenseCategoryModelCopyWithImpl<_ExpenseCategoryModel>(
-          this, _$identity);
+      __$ExpenseCategoryModelCopyWithImpl<_ExpenseCategoryModel>(this, _$identity);
 
   @override
   Map<String, dynamic> toJson() {
@@ -351,17 +336,14 @@ class _ExpenseCategoryModel extends ExpenseCategoryModel {
             (identical(other.limit, limit) || other.limit == limit) &&
             (identical(other.linkedAccumulationId, linkedAccumulationId) ||
                 other.linkedAccumulationId == linkedAccumulationId) &&
-            (identical(other.description, description) ||
-                other.description == description) &&
-            (identical(other.colorValue, colorValue) ||
-                other.colorValue == colorValue));
+            (identical(other.description, description) || other.description == description) &&
+            (identical(other.colorValue, colorValue) || other.colorValue == colorValue));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode {
-    return Object.hash(runtimeType, id, name, limit, linkedAccumulationId,
-        description, colorValue);
+    return Object.hash(runtimeType, id, name, limit, linkedAccumulationId, description, colorValue);
   }
 
   @override
@@ -371,25 +353,16 @@ class _ExpenseCategoryModel extends ExpenseCategoryModel {
 }
 
 /// @nodoc
-abstract mixin class _$ExpenseCategoryModelCopyWith<$Res>
-    implements $ExpenseCategoryModelCopyWith<$Res> {
-  factory _$ExpenseCategoryModelCopyWith(_ExpenseCategoryModel value,
-          $Res Function(_ExpenseCategoryModel) _then) =
+abstract mixin class _$ExpenseCategoryModelCopyWith<$Res> implements $ExpenseCategoryModelCopyWith<$Res> {
+  factory _$ExpenseCategoryModelCopyWith(_ExpenseCategoryModel value, $Res Function(_ExpenseCategoryModel) _then) =
       __$ExpenseCategoryModelCopyWithImpl;
   @override
   @useResult
-  $Res call(
-      {String id,
-      String name,
-      double limit,
-      String? linkedAccumulationId,
-      String? description,
-      int? colorValue});
+  $Res call({String id, String name, double limit, String? linkedAccumulationId, String? description, int? colorValue});
 }
 
 /// @nodoc
-class __$ExpenseCategoryModelCopyWithImpl<$Res>
-    implements _$ExpenseCategoryModelCopyWith<$Res> {
+class __$ExpenseCategoryModelCopyWithImpl<$Res> implements _$ExpenseCategoryModelCopyWith<$Res> {
   __$ExpenseCategoryModelCopyWithImpl(this._self, this._then);
 
   final _ExpenseCategoryModel _self;

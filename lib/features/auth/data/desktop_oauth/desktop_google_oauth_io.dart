@@ -34,8 +34,7 @@ Future<DesktopGoogleTokens> signInWithGoogleInBrowser() async {
   try {
     final redirectUri = 'http://127.0.0.1:${server.port}';
     final verifier = _randomString(64);
-    final challenge = base64UrlEncode(sha256.convert(ascii.encode(verifier)).bytes)
-        .replaceAll('=', '');
+    final challenge = base64UrlEncode(sha256.convert(ascii.encode(verifier)).bytes).replaceAll('=', '');
     final state = _randomString(32);
 
     final authUri = Uri.https('accounts.google.com', '/o/oauth2/v2/auth', {
@@ -124,8 +123,7 @@ String _resultPage(bool success) {
 }
 
 String _randomString(int length) {
-  const chars =
-      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
   final random = Random.secure();
   return List.generate(length, (_) => chars[random.nextInt(chars.length)]).join();
 }

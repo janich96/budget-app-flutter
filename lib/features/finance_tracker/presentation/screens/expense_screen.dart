@@ -20,6 +20,7 @@ import '../cubit/finance_cubit.dart';
 import '../widgets/finance_state_view.dart';
 import '../widgets/period_format.dart';
 import '../../../onboarding/tutorial/tutorial_controller.dart';
+import '../../../../core/presentation/widgets/app_notice.dart';
 
 /// Запись трат по мере покупок: сумма, категория, дата и комментарий.
 /// Рядом — траты периода выбранной даты и остатки лимитов по категориям.
@@ -76,7 +77,6 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
     if (category == null) return;
 
     final cubit = context.read<FinanceCubit>();
-    final messenger = ScaffoldMessenger.of(context);
     final record = await cubit.addExpense(
       categoryId: category.id,
       amount: amount,
@@ -91,11 +91,13 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
       _comment.clear();
       _amountError = null;
     });
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(SnackBar(
-      content: Text('${l10n.expenseRecorded}: ${category.name}, ${context.money(amount, decimals: 2)}'),
-      action: SnackBarAction(label: l10n.undo, onPressed: () => cubit.deleteExpenseRecord(record.id)),
-    ));
+    showAppNotice(
+      context,
+      '${l10n.expenseRecorded}: ${category.name}, ${context.money(amount, decimals: 2)}',
+      kind: NoticeKind.success,
+      actionLabel: l10n.undo,
+      onAction: () => cubit.deleteExpenseRecord(record.id),
+    );
   }
 
   @override
@@ -514,13 +516,14 @@ class ExpenseRecordTile extends StatelessWidget {
   Future<void> _delete(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
     final cubit = context.read<FinanceCubit>();
-    final messenger = ScaffoldMessenger.of(context);
     await cubit.deleteExpenseRecord(record.id);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(SnackBar(
-      content: Text(l10n.expenseDeleted),
-      action: SnackBarAction(label: l10n.undo, onPressed: () => cubit.addExpenseRecord(record)),
-    ));
+    if (!context.mounted) return;
+    showAppNotice(
+      context,
+      l10n.expenseDeleted,
+      actionLabel: l10n.undo,
+      onAction: () => cubit.addExpenseRecord(record),
+    );
   }
 
   @override

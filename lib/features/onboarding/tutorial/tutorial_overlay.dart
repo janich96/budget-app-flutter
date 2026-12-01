@@ -188,7 +188,9 @@ class _HintCard extends StatelessWidget {
           color: p.card,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: p.brandGradient.first.withValues(alpha: 0.6), width: 1.5),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 8))],
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 8))
+          ],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

@@ -6,8 +6,7 @@ part of 'expense_category.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_ExpenseCategory _$ExpenseCategoryFromJson(Map<String, dynamic> json) =>
-    _ExpenseCategory(
+_ExpenseCategory _$ExpenseCategoryFromJson(Map<String, dynamic> json) => _ExpenseCategory(
       id: json['id'] as String,
       name: json['name'] as String,
       limit: (json['limit'] as num?)?.toDouble() ?? 0.0,
@@ -16,8 +15,7 @@ _ExpenseCategory _$ExpenseCategoryFromJson(Map<String, dynamic> json) =>
       colorValue: (json['colorValue'] as num?)?.toInt() ?? 0xFF2196F3,
     );
 
-Map<String, dynamic> _$ExpenseCategoryToJson(_ExpenseCategory instance) =>
-    <String, dynamic>{
+Map<String, dynamic> _$ExpenseCategoryToJson(_ExpenseCategory instance) => <String, dynamic>{
       'id': instance.id,
       'name': instance.name,
       'limit': instance.limit,

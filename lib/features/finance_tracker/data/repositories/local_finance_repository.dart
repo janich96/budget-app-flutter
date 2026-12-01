@@ -29,9 +29,7 @@ class LocalFinanceRepository implements IFinanceRepository {
   // --- Helpers to read/write raw JSON from SharedPreferences ---
   List<Map<String, dynamic>> _readList(String key) {
     final strList = prefs.getStringList(key) ?? [];
-    return strList
-        .map((str) => jsonDecode(str) as Map<String, dynamic>)
-        .toList();
+    return strList.map((str) => jsonDecode(str) as Map<String, dynamic>).toList();
   }
 
   Future<void> _writeList(String key, List<Map<String, dynamic>> items) async {
@@ -45,8 +43,7 @@ class LocalFinanceRepository implements IFinanceRepository {
   Future<Either<Failure, List<ExpenseCategory>>> getExpenseCategories() async {
     try {
       final jsonList = _readList(_expensesKey);
-      final models =
-          jsonList.map((json) => ExpenseCategoryModel.fromJson(json)).toList();
+      final models = jsonList.map((json) => ExpenseCategoryModel.fromJson(json)).toList();
       return right(models.map((m) => m.toEntity()).toList());
     } catch (e) {
       return left(LocalStorageFailure('Failed to load expense categories: $e'));
@@ -54,8 +51,7 @@ class LocalFinanceRepository implements IFinanceRepository {
   }
 
   @override
-  Future<Either<Failure, Unit>> saveExpenseCategory(
-      ExpenseCategory category) async {
+  Future<Either<Failure, Unit>> saveExpenseCategory(ExpenseCategory category) async {
     try {
       final jsonList = _readList(_expensesKey);
       final newModel = ExpenseCategoryModel.fromEntity(category);
@@ -84,23 +80,18 @@ class LocalFinanceRepository implements IFinanceRepository {
   // ================= ACCUMULATIONS =================
 
   @override
-  Future<Either<Failure, List<AccumulationCategory>>>
-      getAccumulationCategories() async {
+  Future<Either<Failure, List<AccumulationCategory>>> getAccumulationCategories() async {
     try {
       final jsonList = _readList(_accumulationsKey);
-      final models = jsonList
-          .map((json) => AccumulationCategoryModel.fromJson(json))
-          .toList();
+      final models = jsonList.map((json) => AccumulationCategoryModel.fromJson(json)).toList();
       return right(models.map((m) => m.toEntity()).toList());
     } catch (e) {
-      return left(
-          LocalStorageFailure('Failed to load accumulation categories: $e'));
+      return left(LocalStorageFailure('Failed to load accumulation categories: $e'));
     }
   }
 
   @override
-  Future<Either<Failure, Unit>> saveAccumulationCategory(
-      AccumulationCategory category) async {
+  Future<Either<Failure, Unit>> saveAccumulationCategory(AccumulationCategory category) async {
     try {
       final jsonList = _readList(_accumulationsKey);
       final newModel = AccumulationCategoryModel.fromEntity(category);
@@ -109,8 +100,7 @@ class LocalFinanceRepository implements IFinanceRepository {
       await _writeList(_accumulationsKey, jsonList);
       return right(unit);
     } catch (e) {
-      return left(
-          LocalStorageFailure('Failed to save accumulation category: $e'));
+      return left(LocalStorageFailure('Failed to save accumulation category: $e'));
     }
   }
 
@@ -126,8 +116,7 @@ class LocalFinanceRepository implements IFinanceRepository {
       await _writeList(_operationsKey, operations);
       return right(unit);
     } catch (e) {
-      return left(
-          LocalStorageFailure('Failed to delete accumulation category: $e'));
+      return left(LocalStorageFailure('Failed to delete accumulation category: $e'));
     }
   }
 
@@ -137,8 +126,7 @@ class LocalFinanceRepository implements IFinanceRepository {
   Future<Either<Failure, List<WeekEntry>>> getAllWeekEntries() async {
     try {
       final jsonList = _readList(_entriesKey);
-      final models =
-          jsonList.map((json) => WeekEntryModel.fromJson(json)).toList();
+      final models = jsonList.map((json) => WeekEntryModel.fromJson(json)).toList();
       return right(models.map((m) => m.toEntity()).toList());
     } catch (e) {
       return left(LocalStorageFailure('Failed to load week entries: $e'));
@@ -234,13 +222,10 @@ class LocalFinanceRepository implements IFinanceRepository {
   @override
   Stream<FinanceSnapshot> watchFinanceSnapshot() async* {
     yield FinanceSnapshot(
-      expenseCategories:
-          (await getExpenseCategories()).getOrElse((_) => const []),
-      accumulationCategories:
-          (await getAccumulationCategories()).getOrElse((_) => const []),
+      expenseCategories: (await getExpenseCategories()).getOrElse((_) => const []),
+      accumulationCategories: (await getAccumulationCategories()).getOrElse((_) => const []),
       weekEntries: (await getAllWeekEntries()).getOrElse((_) => const []),
-      accumulationOperations:
-          (await getAccumulationOperations()).getOrElse((_) => const []),
+      accumulationOperations: (await getAccumulationOperations()).getOrElse((_) => const []),
       budgetSettings: _readBudgetSettings(),
     );
   }

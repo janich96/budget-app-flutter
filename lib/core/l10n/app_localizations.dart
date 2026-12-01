@@ -1189,4 +1189,46 @@ class AppLocalizations {
         AppLanguage.ru => 'Спишется с',
         AppLanguage.en => 'Will be taken from',
       };
+
+  // Строка меню macOS.
+  String get menuFile => switch (language) {
+        AppLanguage.ru => 'Файл',
+        AppLanguage.en => 'File',
+      };
+  String get menuEdit => switch (language) {
+        AppLanguage.ru => 'Правка',
+        AppLanguage.en => 'Edit',
+      };
+  String get menuView => switch (language) {
+        AppLanguage.ru => 'Вид',
+        AppLanguage.en => 'View',
+      };
+  String get menuWindow => switch (language) {
+        AppLanguage.ru => 'Окно',
+        AppLanguage.en => 'Window',
+      };
+  String get menuUndo => switch (language) {
+        AppLanguage.ru => 'Отменить',
+        AppLanguage.en => 'Undo',
+      };
+  String get menuRedo => switch (language) {
+        AppLanguage.ru => 'Повторить',
+        AppLanguage.en => 'Redo',
+      };
+  String get menuCut => switch (language) {
+        AppLanguage.ru => 'Вырезать',
+        AppLanguage.en => 'Cut',
+      };
+  String get menuCopy => switch (language) {
+        AppLanguage.ru => 'Скопировать',
+        AppLanguage.en => 'Copy',
+      };
+  String get menuPaste => switch (language) {
+        AppLanguage.ru => 'Вставить',
+        AppLanguage.en => 'Paste',
+      };
+  String get menuSelectAll => switch (language) {
+        AppLanguage.ru => 'Выбрать все',
+        AppLanguage.en => 'Select All',
+      };
 }

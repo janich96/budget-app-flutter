@@ -6,6 +6,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import 'core/di/injection.dart';
 import 'core/platform/window_effects.dart';
+import 'core/presentation/widgets/app_notice.dart';
 import 'core/l10n/locale_cubit.dart';
 import 'core/currency/currency_cubit.dart';
 import 'core/router/app_router.dart';
@@ -89,7 +90,10 @@ class MyApp extends StatelessWidget {
                 darkTheme: AppTheme.darkTheme,
                 routerConfig: appRouter,
                 builder: (context, child) => WindowEffectsSync(
-                  child: FinanceErrorListener(child: TutorialHost(child: child!)),
+                  // Сообщения у Apple и в Windows — баннер сверху, над всеми экранами.
+                  child: AppNoticeHost(
+                    child: FinanceErrorListener(child: TutorialHost(child: child!)),
+                  ),
                 ),
                 // Material, Cupertino и базовые строки виджетов из material_ui.
                 localizationsDelegates: GlobalMaterialLocalizations.delegates,

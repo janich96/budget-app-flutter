@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/l10n/app_localizations.dart';
 import '../cubit/finance_cubit.dart';
+import '../../../../core/presentation/widgets/app_notice.dart';
 
 /// Показывает ошибки сохранения данных во всплывающем сообщении,
 /// не заменяя экран с уже загруженными данными.
@@ -28,12 +29,7 @@ class _FinanceErrorListenerState extends State<FinanceErrorListener> {
   void _showError(String message) {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(l10n.error(message)),
-        backgroundColor: Theme.of(context).colorScheme.error,
-      ));
+    showAppNotice(context, l10n.error(message), kind: NoticeKind.error);
   }
 
   @override

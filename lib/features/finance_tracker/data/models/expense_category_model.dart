@@ -17,8 +17,7 @@ abstract class ExpenseCategoryModel with _$ExpenseCategoryModel {
     int? colorValue,
   }) = _ExpenseCategoryModel;
 
-  factory ExpenseCategoryModel.fromJson(Map<String, dynamic> json) => 
-      _$ExpenseCategoryModelFromJson(json);
+  factory ExpenseCategoryModel.fromJson(Map<String, dynamic> json) => _$ExpenseCategoryModelFromJson(json);
 
   factory ExpenseCategoryModel.fromEntity(ExpenseCategory entity) {
     return ExpenseCategoryModel(

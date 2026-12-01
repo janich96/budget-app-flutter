@@ -16,6 +16,7 @@ import '../widgets/budget_dialogs.dart';
 import '../widgets/finance_state_view.dart';
 import '../widgets/period_format.dart';
 import '../../../onboarding/tutorial/tutorial_controller.dart';
+import '../../../../core/presentation/widgets/app_dialog.dart';
 
 class CategoriesScreen extends StatefulWidget {
   const CategoriesScreen({super.key});
@@ -218,7 +219,7 @@ class _SavingsTab extends StatelessWidget {
 
 void editExpenseCategory(BuildContext context, ExpenseCategory? existing, List<AccumulationCategory> accumulations) {
   final cubit = context.read<FinanceCubit>();
-  showDialog<void>(
+  showAppDialog<void>(
     context: context,
     builder: (_) => _EditExpenseCategoryDialog(
       existing: existing,
@@ -234,7 +235,7 @@ void editExpenseCategory(BuildContext context, ExpenseCategory? existing, List<A
 
 void editSavingsCategory(BuildContext context, AccumulationCategory? existing) {
   final cubit = context.read<FinanceCubit>();
-  showDialog<void>(
+  showAppDialog<void>(
     context: context,
     builder: (_) => _EditAccumulationCategoryDialog(
       existing: existing,
@@ -373,7 +374,7 @@ class _ColorPicker extends StatelessWidget {
   bool get _isCustom => !_colors.any((c) => c.toARGB32() == selectedColor);
 
   Future<void> _pickCustom(BuildContext context) async {
-    final color = await showDialog<Color>(
+    final color = await showAppDialog<Color>(
       context: context,
       builder: (_) => _CustomColorDialog(initial: Color(selectedColor)),
     );
@@ -469,8 +470,8 @@ class _CustomColorDialogState extends State<_CustomColorDialog> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
 
-    return AlertDialog(
-      title: Text(l10n.customColor),
+    return AppDialog(
+      title: l10n.customColor,
       content: SizedBox(
         width: 380,
         child: Column(
@@ -513,8 +514,8 @@ class _CustomColorDialogState extends State<_CustomColorDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-        FilledButton(onPressed: () => Navigator.pop(context, _color), child: Text(l10n.save)),
+        DialogAction.cancel(l10n.cancel),
+        DialogAction(l10n.save, primary: true, onPressed: () => Navigator.pop(context, _color)),
       ],
     );
   }
@@ -626,8 +627,8 @@ class _EditExpenseCategoryDialogState extends State<_EditExpenseCategoryDialog> 
     // Привязка к удалённой копилке не должна ломать выпадающий список.
     final linkExists = widget.accumulationCategories.any((a) => a.id == _selectedAccumulationId);
 
-    return AlertDialog(
-      title: Text(widget.existing == null ? l10n.addCategory : l10n.editCategory),
+    return AppDialog(
+      title: widget.existing == null ? l10n.addCategory : l10n.editCategory,
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(
@@ -683,16 +684,16 @@ class _EditExpenseCategoryDialogState extends State<_EditExpenseCategoryDialog> 
       ),
       actions: [
         if (widget.onDelete != null)
-          TextButton(
+          DialogAction(
+            l10n.delete,
+            destructive: true,
             onPressed: () {
               widget.onDelete!();
               Navigator.pop(context);
             },
-            style: TextButton.styleFrom(foregroundColor: p.danger),
-            child: Text(l10n.delete),
           ),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-        FilledButton(onPressed: _save, child: Text(l10n.save)),
+        DialogAction.cancel(l10n.cancel),
+        DialogAction(l10n.save, primary: true, onPressed: _save),
       ],
     );
   }
@@ -760,10 +761,9 @@ class _EditAccumulationCategoryDialogState extends State<_EditAccumulationCatego
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final p = AppPalette.of(context);
 
-    return AlertDialog(
-      title: Text(widget.existing == null ? l10n.addSavings : l10n.editSavingsCategory),
+    return AppDialog(
+      title: widget.existing == null ? l10n.addSavings : l10n.editSavingsCategory,
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(
@@ -812,16 +812,16 @@ class _EditAccumulationCategoryDialogState extends State<_EditAccumulationCatego
       ),
       actions: [
         if (widget.onDelete != null)
-          TextButton(
+          DialogAction(
+            l10n.delete,
+            destructive: true,
             onPressed: () {
               widget.onDelete!();
               Navigator.pop(context);
             },
-            style: TextButton.styleFrom(foregroundColor: p.danger),
-            child: Text(l10n.delete),
           ),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-        FilledButton(onPressed: _save, child: Text(l10n.save)),
+        DialogAction.cancel(l10n.cancel),
+        DialogAction(l10n.save, primary: true, onPressed: _save),
       ],
     );
   }

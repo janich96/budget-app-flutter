@@ -6,9 +6,7 @@ part of 'accumulation_category_model.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_AccumulationCategoryModel _$AccumulationCategoryModelFromJson(
-        Map<String, dynamic> json) =>
-    _AccumulationCategoryModel(
+_AccumulationCategoryModel _$AccumulationCategoryModelFromJson(Map<String, dynamic> json) => _AccumulationCategoryModel(
       id: json['id'] as String,
       name: json['name'] as String,
       currentBalance: (json['currentBalance'] as num?)?.toDouble() ?? 0.0,
@@ -17,9 +15,7 @@ _AccumulationCategoryModel _$AccumulationCategoryModelFromJson(
       colorValue: (json['colorValue'] as num?)?.toInt(),
     );
 
-Map<String, dynamic> _$AccumulationCategoryModelToJson(
-        _AccumulationCategoryModel instance) =>
-    <String, dynamic>{
+Map<String, dynamic> _$AccumulationCategoryModelToJson(_AccumulationCategoryModel instance) => <String, dynamic>{
       'id': instance.id,
       'name': instance.name,
       'currentBalance': instance.currentBalance,

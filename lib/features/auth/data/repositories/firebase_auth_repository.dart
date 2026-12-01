@@ -22,8 +22,7 @@ class FirebaseAuthRepository implements IAuthRepository {
   }
 
   @override
-  Stream<AppUser?> get authStateChanges =>
-      _firebaseAuth.authStateChanges().map(_mapFirebaseUser);
+  Stream<AppUser?> get authStateChanges => _firebaseAuth.authStateChanges().map(_mapFirebaseUser);
 
   @override
   AppUser? get currentUser => _mapFirebaseUser(_firebaseAuth.currentUser);

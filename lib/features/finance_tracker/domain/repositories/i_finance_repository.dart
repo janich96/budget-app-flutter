@@ -9,7 +9,6 @@ import '../entities/week_entry.dart';
 
 /// Интерфейс репозитория с динамическими категориями
 abstract interface class IFinanceRepository {
-  
   // -- Категории трат --
   Future<Either<Failure, List<ExpenseCategory>>> getExpenseCategories();
   Future<Either<Failure, Unit>> saveExpenseCategory(ExpenseCategory category);

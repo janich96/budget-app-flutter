@@ -8,6 +8,7 @@ import '../../../../core/presentation/screens/main_shell.dart' show AppLogo;
 import '../../../../core/theme/app_theme.dart';
 import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
+import '../../../../core/presentation/widgets/app_notice.dart';
 
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
@@ -24,7 +25,7 @@ class LoginScreen extends StatelessWidget {
           state.maybeWhen(
             authenticated: (_) => context.go('/dashboard'),
             demoMode: () => context.go('/dashboard'),
-            error: (m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m))),
+            error: (m) => showAppNotice(context, m, kind: NoticeKind.error),
             orElse: () {},
           );
         },
@@ -46,7 +47,9 @@ class LoginScreen extends StatelessWidget {
               SafeArea(
                 child: Stack(
                   children: [
-                    const Align(alignment: Alignment.topRight, child: Padding(padding: EdgeInsets.all(16), child: _LanguageSwitch())),
+                    const Align(
+                        alignment: Alignment.topRight,
+                        child: Padding(padding: EdgeInsets.all(16), child: _LanguageSwitch())),
                     Center(
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 72),
@@ -133,7 +136,8 @@ class _GoogleButton extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text('G', style: theme.textTheme.titleLarge?.copyWith(color: const Color(0xFF4285F4), fontWeight: FontWeight.w900)),
+          Text('G',
+              style: theme.textTheme.titleLarge?.copyWith(color: const Color(0xFF4285F4), fontWeight: FontWeight.w900)),
           const SizedBox(width: 12),
           Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
         ],

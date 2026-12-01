@@ -22,6 +22,7 @@ import '../../../onboarding/onboarding_flow.dart';
 import '../widgets/allocation_card.dart';
 import '../widgets/finance_state_view.dart';
 import '../widgets/period_format.dart';
+import '../../../../core/presentation/widgets/app_dialog.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -651,7 +652,7 @@ class _GroupButton extends StatelessWidget {
 
 Future<void> _showAmountDialog(BuildContext context, AccumulationCategory acc, {required bool isTopUp}) async {
   final cubit = context.read<FinanceCubit>();
-  final result = await showDialog<({double amount, String comment})>(
+  final result = await showAppDialog<({double amount, String comment})>(
     context: context,
     builder: (_) => _AmountDialog(acc: acc, isTopUp: isTopUp),
   );
@@ -660,11 +661,10 @@ Future<void> _showAmountDialog(BuildContext context, AccumulationCategory acc, {
 }
 
 void _showOperationsSheet(BuildContext context, AccumulationCategory acc) {
-  showModalBottomSheet<void>(
+  showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
-    constraints: const BoxConstraints(maxWidth: 640),
-    builder: (_) => _OperationsSheet(acc: acc),
+    maxWidth: 640,
+    builder: (_, __) => _OperationsSheet(acc: acc),
   );
 }
 
@@ -701,8 +701,8 @@ class _AmountDialogState extends State<_AmountDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text('${widget.isTopUp ? l10n.topUp : l10n.deductFrom} «${widget.acc.name}»'),
+    return AppDialog(
+      title: '${widget.isTopUp ? l10n.topUp : l10n.deductFrom} «${widget.acc.name}»',
       content: SizedBox(
         width: 380,
         child: Column(
@@ -726,8 +726,8 @@ class _AmountDialogState extends State<_AmountDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-        FilledButton(onPressed: _submit, child: Text(widget.isTopUp ? l10n.topUp : l10n.subtract)),
+        DialogAction.cancel(l10n.cancel),
+        DialogAction(widget.isTopUp ? l10n.topUp : l10n.subtract, primary: true, onPressed: _submit),
       ],
     );
   }

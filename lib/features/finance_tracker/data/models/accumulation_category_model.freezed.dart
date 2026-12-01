@@ -27,8 +27,7 @@ mixin _$AccumulationCategoryModel {
   @JsonKey(includeFromJson: false, includeToJson: false)
   @pragma('vm:prefer-inline')
   $AccumulationCategoryModelCopyWith<AccumulationCategoryModel> get copyWith =>
-      _$AccumulationCategoryModelCopyWithImpl<AccumulationCategoryModel>(
-          this as AccumulationCategoryModel, _$identity);
+      _$AccumulationCategoryModelCopyWithImpl<AccumulationCategoryModel>(this as AccumulationCategoryModel, _$identity);
 
   /// Serializes this AccumulationCategoryModel to a JSON map.
   Map<String, dynamic> toJson();
@@ -41,22 +40,18 @@ mixin _$AccumulationCategoryModel {
             other is AccumulationCategoryModel &&
             (identical(other.id, _this.id) || other.id == _this.id) &&
             (identical(other.name, _this.name) || other.name == _this.name) &&
-            (identical(other.currentBalance, _this.currentBalance) ||
-                other.currentBalance == _this.currentBalance) &&
-            (identical(other.targetAmount, _this.targetAmount) ||
-                other.targetAmount == _this.targetAmount) &&
-            (identical(other.description, _this.description) ||
-                other.description == _this.description) &&
-            (identical(other.colorValue, _this.colorValue) ||
-                other.colorValue == _this.colorValue));
+            (identical(other.currentBalance, _this.currentBalance) || other.currentBalance == _this.currentBalance) &&
+            (identical(other.targetAmount, _this.targetAmount) || other.targetAmount == _this.targetAmount) &&
+            (identical(other.description, _this.description) || other.description == _this.description) &&
+            (identical(other.colorValue, _this.colorValue) || other.colorValue == _this.colorValue));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode {
     final _this = this as AccumulationCategoryModel;
-    return Object.hash(runtimeType, _this.id, _this.name, _this.currentBalance,
-        _this.targetAmount, _this.description, _this.colorValue);
+    return Object.hash(runtimeType, _this.id, _this.name, _this.currentBalance, _this.targetAmount, _this.description,
+        _this.colorValue);
   }
 
   @override
@@ -68,22 +63,15 @@ mixin _$AccumulationCategoryModel {
 
 /// @nodoc
 abstract mixin class $AccumulationCategoryModelCopyWith<$Res> {
-  factory $AccumulationCategoryModelCopyWith(AccumulationCategoryModel value,
-          $Res Function(AccumulationCategoryModel) _then) =
+  factory $AccumulationCategoryModelCopyWith(
+          AccumulationCategoryModel value, $Res Function(AccumulationCategoryModel) _then) =
       _$AccumulationCategoryModelCopyWithImpl;
   @useResult
-  $Res call(
-      {String id,
-      String name,
-      double currentBalance,
-      double targetAmount,
-      String? description,
-      int? colorValue});
+  $Res call({String id, String name, double currentBalance, double targetAmount, String? description, int? colorValue});
 }
 
 /// @nodoc
-class _$AccumulationCategoryModelCopyWithImpl<$Res>
-    implements $AccumulationCategoryModelCopyWith<$Res> {
+class _$AccumulationCategoryModelCopyWithImpl<$Res> implements $AccumulationCategoryModelCopyWith<$Res> {
   _$AccumulationCategoryModelCopyWithImpl(this._self, this._then);
 
   final AccumulationCategoryModel _self;
@@ -223,16 +211,16 @@ extension AccumulationCategoryModelPatterns on AccumulationCategoryModel {
 
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>(
-    TResult Function(String id, String name, double currentBalance,
-            double targetAmount, String? description, int? colorValue)?
+    TResult Function(
+            String id, String name, double currentBalance, double targetAmount, String? description, int? colorValue)?
         $default, {
     required TResult orElse(),
   }) {
     final _that = this;
     switch (_that) {
       case _AccumulationCategoryModel() when $default != null:
-        return $default(_that.id, _that.name, _that.currentBalance,
-            _that.targetAmount, _that.description, _that.colorValue);
+        return $default(
+            _that.id, _that.name, _that.currentBalance, _that.targetAmount, _that.description, _that.colorValue);
       case _:
         return orElse();
     }
@@ -253,15 +241,15 @@ extension AccumulationCategoryModelPatterns on AccumulationCategoryModel {
 
   @optionalTypeArgs
   TResult when<TResult extends Object?>(
-    TResult Function(String id, String name, double currentBalance,
-            double targetAmount, String? description, int? colorValue)
+    TResult Function(
+            String id, String name, double currentBalance, double targetAmount, String? description, int? colorValue)
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _AccumulationCategoryModel():
-        return $default(_that.id, _that.name, _that.currentBalance,
-            _that.targetAmount, _that.description, _that.colorValue);
+        return $default(
+            _that.id, _that.name, _that.currentBalance, _that.targetAmount, _that.description, _that.colorValue);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -281,15 +269,15 @@ extension AccumulationCategoryModelPatterns on AccumulationCategoryModel {
 
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>(
-    TResult? Function(String id, String name, double currentBalance,
-            double targetAmount, String? description, int? colorValue)?
+    TResult? Function(
+            String id, String name, double currentBalance, double targetAmount, String? description, int? colorValue)?
         $default,
   ) {
     final _that = this;
     switch (_that) {
       case _AccumulationCategoryModel() when $default != null:
-        return $default(_that.id, _that.name, _that.currentBalance,
-            _that.targetAmount, _that.description, _that.colorValue);
+        return $default(
+            _that.id, _that.name, _that.currentBalance, _that.targetAmount, _that.description, _that.colorValue);
       case _:
         return null;
     }
@@ -307,8 +295,7 @@ class _AccumulationCategoryModel extends AccumulationCategoryModel {
       this.description,
       this.colorValue})
       : super._();
-  factory _AccumulationCategoryModel.fromJson(Map<String, dynamic> json) =>
-      _$AccumulationCategoryModelFromJson(json);
+  factory _AccumulationCategoryModel.fromJson(Map<String, dynamic> json) => _$AccumulationCategoryModelFromJson(json);
 
   @override
   final String id;
@@ -330,10 +317,8 @@ class _AccumulationCategoryModel extends AccumulationCategoryModel {
   @override
   @JsonKey(includeFromJson: false, includeToJson: false)
   @pragma('vm:prefer-inline')
-  _$AccumulationCategoryModelCopyWith<_AccumulationCategoryModel>
-      get copyWith =>
-          __$AccumulationCategoryModelCopyWithImpl<_AccumulationCategoryModel>(
-              this, _$identity);
+  _$AccumulationCategoryModelCopyWith<_AccumulationCategoryModel> get copyWith =>
+      __$AccumulationCategoryModelCopyWithImpl<_AccumulationCategoryModel>(this, _$identity);
 
   @override
   Map<String, dynamic> toJson() {
@@ -349,21 +334,16 @@ class _AccumulationCategoryModel extends AccumulationCategoryModel {
             other is _AccumulationCategoryModel &&
             (identical(other.id, id) || other.id == id) &&
             (identical(other.name, name) || other.name == name) &&
-            (identical(other.currentBalance, currentBalance) ||
-                other.currentBalance == currentBalance) &&
-            (identical(other.targetAmount, targetAmount) ||
-                other.targetAmount == targetAmount) &&
-            (identical(other.description, description) ||
-                other.description == description) &&
-            (identical(other.colorValue, colorValue) ||
-                other.colorValue == colorValue));
+            (identical(other.currentBalance, currentBalance) || other.currentBalance == currentBalance) &&
+            (identical(other.targetAmount, targetAmount) || other.targetAmount == targetAmount) &&
+            (identical(other.description, description) || other.description == description) &&
+            (identical(other.colorValue, colorValue) || other.colorValue == colorValue));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode {
-    return Object.hash(runtimeType, id, name, currentBalance, targetAmount,
-        description, colorValue);
+    return Object.hash(runtimeType, id, name, currentBalance, targetAmount, description, colorValue);
   }
 
   @override
@@ -373,25 +353,17 @@ class _AccumulationCategoryModel extends AccumulationCategoryModel {
 }
 
 /// @nodoc
-abstract mixin class _$AccumulationCategoryModelCopyWith<$Res>
-    implements $AccumulationCategoryModelCopyWith<$Res> {
-  factory _$AccumulationCategoryModelCopyWith(_AccumulationCategoryModel value,
-          $Res Function(_AccumulationCategoryModel) _then) =
+abstract mixin class _$AccumulationCategoryModelCopyWith<$Res> implements $AccumulationCategoryModelCopyWith<$Res> {
+  factory _$AccumulationCategoryModelCopyWith(
+          _AccumulationCategoryModel value, $Res Function(_AccumulationCategoryModel) _then) =
       __$AccumulationCategoryModelCopyWithImpl;
   @override
   @useResult
-  $Res call(
-      {String id,
-      String name,
-      double currentBalance,
-      double targetAmount,
-      String? description,
-      int? colorValue});
+  $Res call({String id, String name, double currentBalance, double targetAmount, String? description, int? colorValue});
 }
 
 /// @nodoc
-class __$AccumulationCategoryModelCopyWithImpl<$Res>
-    implements _$AccumulationCategoryModelCopyWith<$Res> {
+class __$AccumulationCategoryModelCopyWithImpl<$Res> implements _$AccumulationCategoryModelCopyWith<$Res> {
   __$AccumulationCategoryModelCopyWithImpl(this._self, this._then);
 
   final _AccumulationCategoryModel _self;

@@ -6,8 +6,7 @@ part of 'accumulation_operation_model.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_AccumulationOperationModel _$AccumulationOperationModelFromJson(
-        Map<String, dynamic> json) =>
+_AccumulationOperationModel _$AccumulationOperationModelFromJson(Map<String, dynamic> json) =>
     _AccumulationOperationModel(
       id: json['id'] as String,
       accumulationId: json['accumulationId'] as String,
@@ -16,9 +15,7 @@ _AccumulationOperationModel _$AccumulationOperationModelFromJson(
       comment: json['comment'] as String?,
     );
 
-Map<String, dynamic> _$AccumulationOperationModelToJson(
-        _AccumulationOperationModel instance) =>
-    <String, dynamic>{
+Map<String, dynamic> _$AccumulationOperationModelToJson(_AccumulationOperationModel instance) => <String, dynamic>{
       'id': instance.id,
       'accumulationId': instance.accumulationId,
       'amount': instance.amount,

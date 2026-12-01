@@ -9,6 +9,7 @@ import '../../platform/window_effects.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/motion.dart';
 import '../../../features/onboarding/tutorial/tutorial_controller.dart';
+import '../widgets/desktop_commands.dart';
 import '../widgets/ui.dart';
 
 /// Индексы веток роутера (см. app_router.dart).
@@ -47,6 +48,18 @@ class MainShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Строка меню на macOS и сочетания клавиш на компьютере.
+    return DesktopCommands(
+      onNewExpense: () => _go(_Tab.add),
+      onDashboard: () => _go(_Tab.dashboard),
+      onHistory: () => _go(_Tab.history),
+      onCategories: () => _go(_Tab.categories),
+      onSettings: () => _go(_Tab.settings),
+      child: _layout(context),
+    );
+  }
+
+  Widget _layout(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final destinations = [
       _Destination(_Tab.dashboard, Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, l10n.dashboard),

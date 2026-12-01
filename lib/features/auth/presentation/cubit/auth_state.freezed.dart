@@ -17,8 +17,7 @@ T _$identity<T>(T value) => value;
 mixin _$AuthState {
   @override
   bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType && other is AuthState);
+    return identical(this, other) || (other.runtimeType == runtimeType && other is AuthState);
   }
 
   @override
@@ -271,8 +270,7 @@ class _Initial implements AuthState {
 
   @override
   bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType && other is _Initial);
+    return identical(this, other) || (other.runtimeType == runtimeType && other is _Initial);
   }
 
   @override
@@ -291,8 +289,7 @@ class _Loading implements AuthState {
 
   @override
   bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType && other is _Loading);
+    return identical(this, other) || (other.runtimeType == runtimeType && other is _Loading);
   }
 
   @override
@@ -338,18 +335,15 @@ class _Authenticated implements AuthState {
 }
 
 /// @nodoc
-abstract mixin class _$AuthenticatedCopyWith<$Res>
-    implements $AuthStateCopyWith<$Res> {
-  factory _$AuthenticatedCopyWith(
-          _Authenticated value, $Res Function(_Authenticated) _then) =
+abstract mixin class _$AuthenticatedCopyWith<$Res> implements $AuthStateCopyWith<$Res> {
+  factory _$AuthenticatedCopyWith(_Authenticated value, $Res Function(_Authenticated) _then) =
       __$AuthenticatedCopyWithImpl;
   @useResult
   $Res call({AppUser user});
 }
 
 /// @nodoc
-class __$AuthenticatedCopyWithImpl<$Res>
-    implements _$AuthenticatedCopyWith<$Res> {
+class __$AuthenticatedCopyWithImpl<$Res> implements _$AuthenticatedCopyWith<$Res> {
   __$AuthenticatedCopyWithImpl(this._self, this._then);
 
   final _Authenticated _self;
@@ -377,8 +371,7 @@ class _DemoMode implements AuthState {
 
   @override
   bool operator ==(Object other) {
-    return identical(this, other) ||
-        (other.runtimeType == runtimeType && other is _DemoMode);
+    return identical(this, other) || (other.runtimeType == runtimeType && other is _DemoMode);
   }
 
   @override
@@ -401,8 +394,7 @@ class _Error implements AuthState {
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
   @pragma('vm:prefer-inline')
-  _$ErrorCopyWith<_Error> get copyWith =>
-      __$ErrorCopyWithImpl<_Error>(this, _$identity);
+  _$ErrorCopyWith<_Error> get copyWith => __$ErrorCopyWithImpl<_Error>(this, _$identity);
 
   @override
   bool operator ==(Object other) {
@@ -425,8 +417,7 @@ class _Error implements AuthState {
 
 /// @nodoc
 abstract mixin class _$ErrorCopyWith<$Res> implements $AuthStateCopyWith<$Res> {
-  factory _$ErrorCopyWith(_Error value, $Res Function(_Error) _then) =
-      __$ErrorCopyWithImpl;
+  factory _$ErrorCopyWith(_Error value, $Res Function(_Error) _then) = __$ErrorCopyWithImpl;
   @useResult
   $Res call({String message});
 }

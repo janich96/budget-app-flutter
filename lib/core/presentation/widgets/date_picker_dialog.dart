@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
+import 'app_dialog.dart';
 
 /// Выбор даты в фирменном стиле: градиент выбранного дня, рамка у сегодняшнего,
 /// недоступные дни приглушены.
@@ -12,7 +13,7 @@ Future<DateTime?> showAppDatePicker(
   DateTime? firstDate,
   DateTime? lastDate,
 }) {
-  return showDialog<DateTime>(
+  return showAppDialog<DateTime>(
     context: context,
     builder: (_) => _DatePickerDialog(
       initial: _day(initialDate),
@@ -116,7 +117,7 @@ class _DatePickerDialogState extends State<_DatePickerDialog> {
       cells.add(null);
     }
 
-    return AlertDialog(
+    return AppDialog(
       contentPadding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
       content: SizedBox(
         width: 340,
@@ -161,8 +162,8 @@ class _DatePickerDialogState extends State<_DatePickerDialog> {
         ),
       ),
       actions: [
-        if (_allowed(today)) TextButton(onPressed: () => Navigator.pop(context, today), child: Text(l10n.today)),
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
+        if (_allowed(today)) DialogAction(l10n.today, onPressed: () => Navigator.pop(context, today)),
+        DialogAction.cancel(l10n.cancel),
       ],
     );
   }

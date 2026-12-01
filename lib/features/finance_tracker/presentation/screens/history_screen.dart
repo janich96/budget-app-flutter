@@ -21,6 +21,8 @@ import '../cubit/finance_state_x.dart';
 import '../widgets/finance_state_view.dart';
 import 'expense_screen.dart';
 import '../widgets/period_format.dart';
+import '../../../../core/presentation/widgets/app_dialog.dart';
+import '../../../../core/presentation/widgets/app_notice.dart';
 
 class HistoryScreen extends StatelessWidget {
   const HistoryScreen({super.key});
@@ -167,56 +169,51 @@ class _HistoryTile extends StatelessWidget {
 }
 
 void _showDetails(BuildContext context, WeekEntry entry, FinanceSnapshot data) {
-  showModalBottomSheet<void>(
+  showAppSheet<void>(
     context: context,
-    isScrollControlled: true,
-    constraints: const BoxConstraints(maxWidth: 680),
-    builder: (_) => DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.7,
-      maxChildSize: 0.95,
-      // Подписка на данные: после удаления траты подробности сразу обновляются.
-      builder: (sheetContext, scrollController) => BlocBuilder<FinanceCubit, FinanceState>(
-        builder: (_, state) {
-          final live = state.data ?? data;
-          final current = live.weekEntries.where((e) => e.id == entry.id).firstOrNull ?? entry;
-          return _EntryDetails(
-            entry: current,
-            data: live,
-            scrollController: scrollController,
-            onEdit: () {
-              Navigator.pop(sheetContext);
-              context.push('/period', extra: current);
-            },
-            onDelete: () {
-              Navigator.pop(sheetContext);
-              _confirmDelete(context, current);
-            },
-          );
-        },
-      ),
+    maxWidth: 680,
+    draggable: true,
+    // Подписка на данные: после удаления траты подробности сразу обновляются.
+    builder: (sheetContext, scrollController) => BlocBuilder<FinanceCubit, FinanceState>(
+      builder: (_, state) {
+        final live = state.data ?? data;
+        final current = live.weekEntries.where((e) => e.id == entry.id).firstOrNull ?? entry;
+        return _EntryDetails(
+          entry: current,
+          data: live,
+          scrollController: scrollController,
+          onEdit: () {
+            Navigator.pop(sheetContext);
+            context.push('/period', extra: current);
+          },
+          onDelete: () {
+            Navigator.pop(sheetContext);
+            _confirmDelete(context, current);
+          },
+        );
+      },
     ),
   );
 }
 
 void _confirmDelete(BuildContext context, WeekEntry entry) {
   final l10n = AppLocalizations.of(context);
-  final p = AppPalette.of(context);
-  showDialog<void>(
+  showAppDialog<void>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(l10n.deleteRecord),
-      content: Text('${l10n.confirmDeleteRecord} ${formatPeriod(context, entry.startDate, entry.endDate)}?'),
+    builder: (dialogContext) => AppDialog.message(
+      title: l10n.deleteRecord,
+      message: '${l10n.confirmDeleteRecord} ${formatPeriod(context, entry.startDate, entry.endDate)}?',
       actions: [
-        TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(l10n.cancel)),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: p.danger),
+        DialogAction.cancel(l10n.cancel),
+        DialogAction(
+          l10n.delete,
+          primary: true,
+          destructive: true,
           onPressed: () {
             context.read<FinanceCubit>().deleteWeekEntry(entry.id);
             Navigator.pop(dialogContext);
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.recordDeleted)));
+            showAppNotice(context, l10n.recordDeleted);
           },
-          child: Text(l10n.delete),
         ),
       ],
     ),
@@ -226,7 +223,9 @@ void _confirmDelete(BuildContext context, WeekEntry entry) {
 class _EntryDetails extends StatelessWidget {
   final WeekEntry entry;
   final FinanceSnapshot data;
-  final ScrollController scrollController;
+
+  /// Прокрутка шторки на телефоне; в диалоге на компьютере — `null`.
+  final ScrollController? scrollController;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 

@@ -206,12 +206,14 @@ class PrimaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final enabled = onPressed != null;
+    // На компьютере с Apple или Windows кнопка плотная, как системная.
+    final dense = AppShapes.desktop && context.platformStyle != PlatformStyle.material;
     final button = FilledButton(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
-        minimumSize: const Size(64, 56),
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-        textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 16),
+        minimumSize: Size(64, AppMetrics.primaryButtonHeight),
+        padding: EdgeInsets.symmetric(horizontal: 24, vertical: dense ? 0 : 16),
+        textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: dense ? AppMetrics.buttonFontSize : 16),
         backgroundColor: scheme.primary,
         foregroundColor: scheme.onPrimary,
       ),
@@ -219,7 +221,7 @@ class PrimaryButton extends StatelessWidget {
         mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          if (icon != null) ...[Icon(icon, size: 22), const SizedBox(width: 10)],
+          if (icon != null) ...[Icon(icon, size: dense ? 18 : 22), SizedBox(width: dense ? 8 : 10)],
           Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
         ],
       ),

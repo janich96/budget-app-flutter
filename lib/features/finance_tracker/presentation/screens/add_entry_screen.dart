@@ -18,6 +18,7 @@ import '../widgets/budget_dialogs.dart';
 import '../widgets/finance_state_view.dart';
 import '../widgets/period_format.dart';
 import '../../../onboarding/tutorial/tutorial_controller.dart';
+import '../../../../core/presentation/widgets/app_notice.dart';
 
 /// Итоги трат за бюджетный период целиком — для тех, кто не записывает каждую трату.
 /// Без [initialEntry] открывается текущий период; если за выбранный период уже есть
@@ -118,9 +119,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
     tutorialController.emit(TutorialEvent.entrySaved);
 
     final l10n = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(editing != null ? l10n.entryUpdated : l10n.entryAdded)),
-    );
+    showAppNotice(context, editing != null ? l10n.entryUpdated : l10n.entryAdded, kind: NoticeKind.success);
 
     if (context.canPop()) {
       context.pop();
@@ -282,7 +281,8 @@ class _PeriodSwitcher extends StatelessWidget {
               children: [
                 Text(
                   isCurrent ? l10n.currentPeriod : l10n.periodExpenses,
-                  style: theme.textTheme.bodySmall?.copyWith(color: HeroCard.foreground(context).withValues(alpha: 0.8)),
+                  style:
+                      theme.textTheme.bodySmall?.copyWith(color: HeroCard.foreground(context).withValues(alpha: 0.8)),
                 ),
                 const SizedBox(height: 2),
                 Text(

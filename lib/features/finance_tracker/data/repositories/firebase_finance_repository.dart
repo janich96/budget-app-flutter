@@ -46,20 +46,16 @@ class FirebaseFinanceRepository implements IFinanceRepository {
       }
 
       final snapshot = await doc.collection('expense_categories').get();
-      final models = snapshot.docs
-          .map((d) => ExpenseCategoryModel.fromJson(d.data()))
-          .toList();
+      final models = snapshot.docs.map((d) => ExpenseCategoryModel.fromJson(d.data())).toList();
 
       return right(models.map((m) => m.toEntity()).toList());
     } catch (e) {
-      return left(
-          ServerFailure('Failed to load expense categories from Firebase: $e'));
+      return left(ServerFailure('Failed to load expense categories from Firebase: $e'));
     }
   }
 
   @override
-  Future<Either<Failure, Unit>> saveExpenseCategory(
-      ExpenseCategory category) async {
+  Future<Either<Failure, Unit>> saveExpenseCategory(ExpenseCategory category) async {
     try {
       final doc = _userDoc;
       if (doc == null) {
@@ -67,15 +63,11 @@ class FirebaseFinanceRepository implements IFinanceRepository {
       }
 
       final model = ExpenseCategoryModel.fromEntity(category);
-      await doc
-          .collection('expense_categories')
-          .doc(model.id)
-          .set(model.toJson());
+      await doc.collection('expense_categories').doc(model.id).set(model.toJson());
 
       return right(unit);
     } catch (e) {
-      return left(
-          ServerFailure('Failed to save expense category to Firebase: $e'));
+      return left(ServerFailure('Failed to save expense category to Firebase: $e'));
     }
   }
 
@@ -90,16 +82,14 @@ class FirebaseFinanceRepository implements IFinanceRepository {
       await doc.collection('expense_categories').doc(id).delete();
       return right(unit);
     } catch (e) {
-      return left(
-          ServerFailure('Failed to delete expense category from Firebase: $e'));
+      return left(ServerFailure('Failed to delete expense category from Firebase: $e'));
     }
   }
 
   // ================= ACCUMULATIONS =================
 
   @override
-  Future<Either<Failure, List<AccumulationCategory>>>
-      getAccumulationCategories() async {
+  Future<Either<Failure, List<AccumulationCategory>>> getAccumulationCategories() async {
     try {
       final doc = _userDoc;
       if (doc == null) {
@@ -107,9 +97,7 @@ class FirebaseFinanceRepository implements IFinanceRepository {
       }
 
       final snapshot = await doc.collection('accumulation_categories').get();
-      final models = snapshot.docs
-          .map((d) => AccumulationCategoryModel.fromJson(d.data()))
-          .toList();
+      final models = snapshot.docs.map((d) => AccumulationCategoryModel.fromJson(d.data())).toList();
 
       return right(models.map((m) => m.toEntity()).toList());
     } catch (e) {
@@ -118,8 +106,7 @@ class FirebaseFinanceRepository implements IFinanceRepository {
   }
 
   @override
-  Future<Either<Failure, Unit>> saveAccumulationCategory(
-      AccumulationCategory category) async {
+  Future<Either<Failure, Unit>> saveAccumulationCategory(AccumulationCategory category) async {
     try {
       final doc = _userDoc;
       if (doc == null) {
@@ -127,10 +114,7 @@ class FirebaseFinanceRepository implements IFinanceRepository {
       }
 
       final model = AccumulationCategoryModel.fromEntity(category);
-      await doc
-          .collection('accumulation_categories')
-          .doc(model.id)
-          .set(model.toJson());
+      await doc.collection('accumulation_categories').doc(model.id).set(model.toJson());
 
       return right(unit);
     } catch (e) {
@@ -146,10 +130,7 @@ class FirebaseFinanceRepository implements IFinanceRepository {
         return left(const ServerFailure('User not authenticated'));
       }
 
-      final operations = await doc
-          .collection(_operationsCollection)
-          .where('accumulationId', isEqualTo: id)
-          .get();
+      final operations = await doc.collection(_operationsCollection).where('accumulationId', isEqualTo: id).get();
       final batch = _firestore.batch();
       batch.delete(doc.collection('accumulation_categories').doc(id));
       for (final op in operations.docs) {
@@ -340,9 +321,11 @@ class FirebaseFinanceRepository implements IFinanceRepository {
 
     final subscriptions = [
       listen('expense_categories', (json) => ExpenseCategoryModel.fromJson(json).toEntity(), (v) => expenses = v),
-      listen('accumulation_categories', (json) => AccumulationCategoryModel.fromJson(json).toEntity(), (v) => accumulations = v),
+      listen('accumulation_categories', (json) => AccumulationCategoryModel.fromJson(json).toEntity(),
+          (v) => accumulations = v),
       listen('week_entries', (json) => WeekEntryModel.fromJson(json).toEntity(), (v) => entries = v),
-      listen(_operationsCollection, (json) => AccumulationOperationModel.fromJson(json).toEntity(), (v) => operations = v),
+      listen(
+          _operationsCollection, (json) => AccumulationOperationModel.fromJson(json).toEntity(), (v) => operations = v),
     ];
     final userDocSubscription = doc.snapshots().listen(
       (snapshot) {

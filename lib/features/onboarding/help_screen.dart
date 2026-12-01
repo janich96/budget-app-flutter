@@ -104,7 +104,8 @@ class _HelpCard extends StatelessWidget {
                             ),
                           ),
                           Expanded(
-                            child: Text(paragraph.substring(2), style: theme.textTheme.bodyMedium?.copyWith(height: 1.45)),
+                            child:
+                                Text(paragraph.substring(2), style: theme.textTheme.bodyMedium?.copyWith(height: 1.45)),
                           ),
                         ],
                       )

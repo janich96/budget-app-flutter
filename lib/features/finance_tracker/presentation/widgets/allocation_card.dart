@@ -43,9 +43,7 @@ class AllocationCard extends StatelessWidget {
     final allocated = BalanceCalculator.allocatedLimits(data.expenseCategories);
     final free = income - allocated;
     final scale = math.max(income, allocated);
-    final remainderAcc = data.accumulationCategories
-        .where((a) => a.id == settings.remainderAccumulationId)
-        .firstOrNull;
+    final remainderAcc = data.accumulationCategories.where((a) => a.id == settings.remainderAccumulationId).firstOrNull;
 
     final categories = data.expenseCategories.where((c) => c.limit > 0).toList()
       ..sort((a, b) => b.limit.compareTo(a.limit));
@@ -117,7 +115,8 @@ class AllocationCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(free < 0 ? Icons.warning_amber_rounded : Icons.info_outline_rounded, size: 18, color: messageColor),
+                Icon(free < 0 ? Icons.warning_amber_rounded : Icons.info_outline_rounded,
+                    size: 18, color: messageColor),
                 const SizedBox(width: 8),
                 Expanded(child: Text(message, style: theme.textTheme.bodySmall?.copyWith(color: messageColor))),
               ],

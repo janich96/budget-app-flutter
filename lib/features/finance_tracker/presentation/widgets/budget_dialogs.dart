@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/presentation/widgets/app_dialog.dart';
 import '../../../../core/presentation/widgets/date_picker_dialog.dart';
 import '../../../../core/presentation/widgets/ui.dart';
 
@@ -23,7 +24,7 @@ Future<void> editIncome(BuildContext context) async {
   final cubit = context.read<FinanceCubit>();
   final settings = data.budgetSettings;
 
-  final result = await showDialog<double>(
+  final result = await showAppDialog<double>(
     context: context,
     builder: (_) => _AmountInputDialog(
       initial: settings.income,
@@ -45,10 +46,10 @@ Future<void> editRemainderSavings(BuildContext context) async {
   final settings = data.budgetSettings;
 
   const none = '';
-  final selected = await showDialog<String>(
+  final selected = await showAppDialog<String>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(l10n.remainderSavings),
+    builder: (dialogContext) => AppDialog(
+      title: l10n.remainderSavings,
       contentPadding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
       content: SizedBox(
         width: 420,
@@ -98,7 +99,7 @@ Future<bool> _editBudgetPeriod(BuildContext context) async {
   final l10n = AppLocalizations.of(context);
   final old = data.budgetSettings;
 
-  final updated = await showDialog<BudgetSettings>(
+  final updated = await showAppDialog<BudgetSettings>(
     context: context,
     builder: (_) => _BudgetPeriodDialog(initial: old),
   );
@@ -113,15 +114,15 @@ Future<bool> _editBudgetPeriod(BuildContext context) async {
   }
 
   if (!context.mounted) return false;
-  final rescale = await showDialog<bool>(
+  final rescale = await showAppDialog<bool>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(l10n.rescaleTitle),
-      content: Text(l10n.rescaleBody(periodTypeLabel(l10n, old), periodTypeLabel(l10n, updated))),
+    builder: (dialogContext) => AppDialog.message(
+      title: l10n.rescaleTitle,
+      message: l10n.rescaleBody(periodTypeLabel(l10n, old), periodTypeLabel(l10n, updated)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(l10n.cancel)),
-        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(l10n.keepAmounts)),
-        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(l10n.rescale)),
+        DialogAction.cancel(l10n.cancel),
+        DialogAction(l10n.keepAmounts, onPressed: () => Navigator.pop(dialogContext, false)),
+        DialogAction(l10n.rescale, primary: true, onPressed: () => Navigator.pop(dialogContext, true)),
       ],
     ),
   );
@@ -166,8 +167,8 @@ class _AmountInputDialogState extends State<_AmountInputDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(widget.title),
+    return AppDialog(
+      title: widget.title,
       content: SizedBox(
         width: 380,
         child: TextField(
@@ -185,8 +186,8 @@ class _AmountInputDialogState extends State<_AmountInputDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-        FilledButton(onPressed: _submit, child: Text(l10n.save)),
+        DialogAction.cancel(l10n.cancel),
+        DialogAction(l10n.save, primary: true, onPressed: _submit),
       ],
     );
   }
@@ -310,8 +311,8 @@ class _BudgetPeriodDialogState extends State<_BudgetPeriodDialog> {
         ),
     };
 
-    return AlertDialog(
-      title: Text(l10n.budgetPeriod),
+    return AppDialog(
+      title: l10n.budgetPeriod,
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(
@@ -355,8 +356,8 @@ class _BudgetPeriodDialogState extends State<_BudgetPeriodDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-        FilledButton(onPressed: _submit, child: Text(l10n.save)),
+        DialogAction.cancel(l10n.cancel),
+        DialogAction(l10n.save, primary: true, onPressed: _submit),
       ],
     );
   }

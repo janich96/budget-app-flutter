@@ -16,8 +16,7 @@ abstract class AccumulationOperationModel with _$AccumulationOperationModel {
     String? comment,
   }) = _AccumulationOperationModel;
 
-  factory AccumulationOperationModel.fromJson(Map<String, dynamic> json) =>
-      _$AccumulationOperationModelFromJson(json);
+  factory AccumulationOperationModel.fromJson(Map<String, dynamic> json) => _$AccumulationOperationModelFromJson(json);
 
   factory AccumulationOperationModel.fromEntity(AccumulationOperation entity) {
     return AccumulationOperationModel(

@@ -25,10 +25,9 @@ mixin _$AccumulationOperationModel {
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
   @pragma('vm:prefer-inline')
-  $AccumulationOperationModelCopyWith<AccumulationOperationModel>
-      get copyWith =>
-          _$AccumulationOperationModelCopyWithImpl<AccumulationOperationModel>(
-              this as AccumulationOperationModel, _$identity);
+  $AccumulationOperationModelCopyWith<AccumulationOperationModel> get copyWith =>
+      _$AccumulationOperationModelCopyWithImpl<AccumulationOperationModel>(
+          this as AccumulationOperationModel, _$identity);
 
   /// Serializes this AccumulationOperationModel to a JSON map.
   Map<String, dynamic> toJson();
@@ -40,21 +39,17 @@ mixin _$AccumulationOperationModel {
         (other.runtimeType == runtimeType &&
             other is AccumulationOperationModel &&
             (identical(other.id, _this.id) || other.id == _this.id) &&
-            (identical(other.accumulationId, _this.accumulationId) ||
-                other.accumulationId == _this.accumulationId) &&
-            (identical(other.amount, _this.amount) ||
-                other.amount == _this.amount) &&
+            (identical(other.accumulationId, _this.accumulationId) || other.accumulationId == _this.accumulationId) &&
+            (identical(other.amount, _this.amount) || other.amount == _this.amount) &&
             (identical(other.date, _this.date) || other.date == _this.date) &&
-            (identical(other.comment, _this.comment) ||
-                other.comment == _this.comment));
+            (identical(other.comment, _this.comment) || other.comment == _this.comment));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode {
     final _this = this as AccumulationOperationModel;
-    return Object.hash(runtimeType, _this.id, _this.accumulationId,
-        _this.amount, _this.date, _this.comment);
+    return Object.hash(runtimeType, _this.id, _this.accumulationId, _this.amount, _this.date, _this.comment);
   }
 
   @override
@@ -66,21 +61,15 @@ mixin _$AccumulationOperationModel {
 
 /// @nodoc
 abstract mixin class $AccumulationOperationModelCopyWith<$Res> {
-  factory $AccumulationOperationModelCopyWith(AccumulationOperationModel value,
-          $Res Function(AccumulationOperationModel) _then) =
+  factory $AccumulationOperationModelCopyWith(
+          AccumulationOperationModel value, $Res Function(AccumulationOperationModel) _then) =
       _$AccumulationOperationModelCopyWithImpl;
   @useResult
-  $Res call(
-      {String id,
-      String accumulationId,
-      double amount,
-      DateTime date,
-      String? comment});
+  $Res call({String id, String accumulationId, double amount, DateTime date, String? comment});
 }
 
 /// @nodoc
-class _$AccumulationOperationModelCopyWithImpl<$Res>
-    implements $AccumulationOperationModelCopyWith<$Res> {
+class _$AccumulationOperationModelCopyWithImpl<$Res> implements $AccumulationOperationModelCopyWith<$Res> {
   _$AccumulationOperationModelCopyWithImpl(this._self, this._then);
 
   final AccumulationOperationModel _self;
@@ -215,16 +204,13 @@ extension AccumulationOperationModelPatterns on AccumulationOperationModel {
 
   @optionalTypeArgs
   TResult maybeWhen<TResult extends Object?>(
-    TResult Function(String id, String accumulationId, double amount,
-            DateTime date, String? comment)?
-        $default, {
+    TResult Function(String id, String accumulationId, double amount, DateTime date, String? comment)? $default, {
     required TResult orElse(),
   }) {
     final _that = this;
     switch (_that) {
       case _AccumulationOperationModel() when $default != null:
-        return $default(_that.id, _that.accumulationId, _that.amount,
-            _that.date, _that.comment);
+        return $default(_that.id, _that.accumulationId, _that.amount, _that.date, _that.comment);
       case _:
         return orElse();
     }
@@ -245,15 +231,12 @@ extension AccumulationOperationModelPatterns on AccumulationOperationModel {
 
   @optionalTypeArgs
   TResult when<TResult extends Object?>(
-    TResult Function(String id, String accumulationId, double amount,
-            DateTime date, String? comment)
-        $default,
+    TResult Function(String id, String accumulationId, double amount, DateTime date, String? comment) $default,
   ) {
     final _that = this;
     switch (_that) {
       case _AccumulationOperationModel():
-        return $default(_that.id, _that.accumulationId, _that.amount,
-            _that.date, _that.comment);
+        return $default(_that.id, _that.accumulationId, _that.amount, _that.date, _that.comment);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -273,15 +256,12 @@ extension AccumulationOperationModelPatterns on AccumulationOperationModel {
 
   @optionalTypeArgs
   TResult? whenOrNull<TResult extends Object?>(
-    TResult? Function(String id, String accumulationId, double amount,
-            DateTime date, String? comment)?
-        $default,
+    TResult? Function(String id, String accumulationId, double amount, DateTime date, String? comment)? $default,
   ) {
     final _that = this;
     switch (_that) {
       case _AccumulationOperationModel() when $default != null:
-        return $default(_that.id, _that.accumulationId, _that.amount,
-            _that.date, _that.comment);
+        return $default(_that.id, _that.accumulationId, _that.amount, _that.date, _that.comment);
       case _:
         return null;
     }
@@ -292,14 +272,9 @@ extension AccumulationOperationModelPatterns on AccumulationOperationModel {
 @JsonSerializable()
 class _AccumulationOperationModel extends AccumulationOperationModel {
   const _AccumulationOperationModel(
-      {required this.id,
-      required this.accumulationId,
-      required this.amount,
-      required this.date,
-      this.comment})
+      {required this.id, required this.accumulationId, required this.amount, required this.date, this.comment})
       : super._();
-  factory _AccumulationOperationModel.fromJson(Map<String, dynamic> json) =>
-      _$AccumulationOperationModelFromJson(json);
+  factory _AccumulationOperationModel.fromJson(Map<String, dynamic> json) => _$AccumulationOperationModelFromJson(json);
 
   @override
   final String id;
@@ -317,9 +292,8 @@ class _AccumulationOperationModel extends AccumulationOperationModel {
   @override
   @JsonKey(includeFromJson: false, includeToJson: false)
   @pragma('vm:prefer-inline')
-  _$AccumulationOperationModelCopyWith<_AccumulationOperationModel>
-      get copyWith => __$AccumulationOperationModelCopyWithImpl<
-          _AccumulationOperationModel>(this, _$identity);
+  _$AccumulationOperationModelCopyWith<_AccumulationOperationModel> get copyWith =>
+      __$AccumulationOperationModelCopyWithImpl<_AccumulationOperationModel>(this, _$identity);
 
   @override
   Map<String, dynamic> toJson() {
@@ -334,8 +308,7 @@ class _AccumulationOperationModel extends AccumulationOperationModel {
         (other.runtimeType == runtimeType &&
             other is _AccumulationOperationModel &&
             (identical(other.id, id) || other.id == id) &&
-            (identical(other.accumulationId, accumulationId) ||
-                other.accumulationId == accumulationId) &&
+            (identical(other.accumulationId, accumulationId) || other.accumulationId == accumulationId) &&
             (identical(other.amount, amount) || other.amount == amount) &&
             (identical(other.date, date) || other.date == date) &&
             (identical(other.comment, comment) || other.comment == comment));
@@ -354,25 +327,17 @@ class _AccumulationOperationModel extends AccumulationOperationModel {
 }
 
 /// @nodoc
-abstract mixin class _$AccumulationOperationModelCopyWith<$Res>
-    implements $AccumulationOperationModelCopyWith<$Res> {
+abstract mixin class _$AccumulationOperationModelCopyWith<$Res> implements $AccumulationOperationModelCopyWith<$Res> {
   factory _$AccumulationOperationModelCopyWith(
-          _AccumulationOperationModel value,
-          $Res Function(_AccumulationOperationModel) _then) =
+          _AccumulationOperationModel value, $Res Function(_AccumulationOperationModel) _then) =
       __$AccumulationOperationModelCopyWithImpl;
   @override
   @useResult
-  $Res call(
-      {String id,
-      String accumulationId,
-      double amount,
-      DateTime date,
-      String? comment});
+  $Res call({String id, String accumulationId, double amount, DateTime date, String? comment});
 }
 
 /// @nodoc
-class __$AccumulationOperationModelCopyWithImpl<$Res>
-    implements _$AccumulationOperationModelCopyWith<$Res> {
+class __$AccumulationOperationModelCopyWithImpl<$Res> implements _$AccumulationOperationModelCopyWith<$Res> {
   __$AccumulationOperationModelCopyWithImpl(this._self, this._then);
 
   final _AccumulationOperationModel _self;
