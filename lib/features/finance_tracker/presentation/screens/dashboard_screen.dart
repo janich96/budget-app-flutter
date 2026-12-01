@@ -43,7 +43,7 @@ class DashboardScreen extends StatelessWidget {
           return OnboardingGate(
             data: data,
             child: ListView(
-              padding: const EdgeInsets.only(bottom: 32),
+              padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom),
               children: [
                 PageHeader(
                   title: l10n.dashboard,

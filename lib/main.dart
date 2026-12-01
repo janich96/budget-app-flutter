@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'core/di/injection.dart';
+import 'core/platform/window_effects.dart';
 import 'core/l10n/locale_cubit.dart';
 import 'core/currency/currency_cubit.dart';
 import 'core/router/app_router.dart';
@@ -42,6 +43,9 @@ void main() async {
 
   // Setup Dependency Injection
   await configureDependencies();
+
+  // Материал окна: Mica на Windows 11, полупрозрачная боковая панель на macOS.
+  await WindowEffects.initialize();
 
   runApp(const MyApp());
 }
@@ -84,7 +88,9 @@ class MyApp extends StatelessWidget {
                 theme: AppTheme.lightTheme,
                 darkTheme: AppTheme.darkTheme,
                 routerConfig: appRouter,
-                builder: (context, child) => FinanceErrorListener(child: TutorialHost(child: child!)),
+                builder: (context, child) => WindowEffectsSync(
+                  child: FinanceErrorListener(child: TutorialHost(child: child!)),
+                ),
                 // Material, Cupertino и базовые строки виджетов из material_ui.
                 localizationsDelegates: GlobalMaterialLocalizations.delegates,
                 supportedLocales: const [

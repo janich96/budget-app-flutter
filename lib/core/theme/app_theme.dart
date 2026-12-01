@@ -1,4 +1,7 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageTransitionsBuilder;
 import 'package:material_ui/material_ui.dart';
+
+import '../platform/platform_style.dart';
 
 /// Дополнительные цвета дизайна, которых нет в [ColorScheme].
 @immutable
@@ -98,8 +101,18 @@ class AppTheme {
   /// Скругление карточек (M3: extra-large).
   static const double radius = 28;
 
-  /// Расширенное начертание для заголовков и крупных сумм.
-  static const wideFont = 'RobotoFlexWide';
+  /// Шрифт текста: системный в приложениях для Apple и Windows, Roboto Flex — на Android и в вебе.
+  static String get textFont => !usesSystemFont
+      ? 'RobotoFlex'
+      : (currentPlatformStyle == PlatformStyle.apple ? 'CupertinoSystemText' : 'Segoe UI Variable Text');
+
+  /// Начертание для заголовков и крупных сумм.
+  static String get wideFont => !usesSystemFont
+      ? 'RobotoFlexWide'
+      : (currentPlatformStyle == PlatformStyle.apple ? 'CupertinoSystemDisplay' : 'Segoe UI Variable Display');
+
+  /// Запасные шрифты, если системного нет (Windows 10 без Segoe UI Variable).
+  static const _fallback = ['Segoe UI', 'RobotoFlex'];
 
   static const _lightScheme = ColorScheme(
     brightness: Brightness.light,
@@ -197,13 +210,30 @@ class AppTheme {
     final p = _palette(scheme);
     final onSurface = scheme.onSurface;
 
-    final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: 'RobotoFlex');
-    final text = base.textTheme.apply(fontFamily: 'RobotoFlex', bodyColor: onSurface, displayColor: onSurface);
-    TextStyle? wide(TextStyle? s, FontWeight w, {double spacing = 0}) =>
-        s?.copyWith(fontFamily: wideFont, fontWeight: w, letterSpacing: spacing);
+    final style = currentPlatformStyle;
+    final base = ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+      fontFamily: textFont,
+      fontFamilyFallback: _fallback,
+      // На iOS и macOS — привычные переходы со сдвигом и жестом «назад».
+      pageTransitionsTheme: style == PlatformStyle.apple
+          ? const PageTransitionsTheme(builders: {
+              TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+              TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+            })
+          : null,
+    );
+    final text = base.textTheme.apply(fontFamily: textFont, bodyColor: onSurface, displayColor: onSurface);
+    TextStyle? wide(TextStyle? s, FontWeight w, {double spacing = 0}) => s?.copyWith(
+        fontFamily: wideFont,
+        fontFamilyFallback: _fallback,
+        fontWeight: w,
+        // Системные шрифты Apple и Windows не расширенные — убираем сжатие трекинга.
+        letterSpacing: usesSystemFont ? 0 : spacing);
 
-    const pill = StadiumBorder();
-    final rounded16 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+    final pill = AppShapes.button;
+    final rounded16 = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppShapes.control));
 
     return base.copyWith(
       scaffoldBackgroundColor: scheme.surface,
@@ -234,13 +264,13 @@ class AppTheme {
         color: scheme.surfaceContainer,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppShapes.card)),
       ),
       dividerTheme: DividerThemeData(color: p.border, thickness: 1, space: 1),
       dialogTheme: DialogThemeData(
         backgroundColor: scheme.surfaceContainerHigh,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(style == PlatformStyle.windows ? 8 : 28)),
         titleTextStyle: wide(text.headlineSmall, FontWeight.w700),
       ),
       bottomSheetTheme: BottomSheetThemeData(
@@ -288,14 +318,20 @@ class AppTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         labelStyle: TextStyle(color: p.muted),
         hintStyle: TextStyle(color: p.muted.withValues(alpha: 0.7)),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppShapes.control),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppShapes.control),
+          borderSide: BorderSide.none,
+        ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppShapes.control),
           borderSide: BorderSide(color: scheme.primary, width: 2),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppShapes.control),
           borderSide: BorderSide(color: scheme.error, width: 1.5),
         ),
       ),

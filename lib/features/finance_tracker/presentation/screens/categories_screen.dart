@@ -112,7 +112,7 @@ class _TabScroll extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.only(top: 12, bottom: 32),
+      padding: EdgeInsets.only(top: 12, bottom: 32 + MediaQuery.paddingOf(context).bottom),
       children: [
         PageBody(
           child: Padding(

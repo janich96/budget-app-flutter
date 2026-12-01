@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../platform/platform_style.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/motion.dart';
 
@@ -88,7 +89,7 @@ class AppCard extends StatelessWidget {
   final VoidCallback? onTap;
   final Color? color;
   final Gradient? gradient;
-  final double radius;
+  final double? radius;
 
   const AppCard({
     super.key,
@@ -97,13 +98,13 @@ class AppCard extends StatelessWidget {
     this.onTap,
     this.color,
     this.gradient,
-    this.radius = AppTheme.radius,
+    this.radius,
   });
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
-    final borderRadius = BorderRadius.circular(radius);
+    final borderRadius = BorderRadius.circular(radius ?? AppShapes.card);
     final card = Material(
       color: Colors.transparent,
       child: Ink(
@@ -155,7 +156,7 @@ class HeroCard extends StatelessWidget {
         : (ThemeData.estimateBrightnessForColor(color) == Brightness.dark ? Colors.white : Colors.black);
     final decor = Color.lerp(color, onColor, 0.12)!;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(32),
+      borderRadius: BorderRadius.circular(AppShapes.hero),
       child: ColoredBox(
         color: color,
         child: Stack(
@@ -373,8 +374,8 @@ class GroupedList extends StatelessWidget {
     this.color,
   });
 
-  static const outer = 24.0;
-  static const inner = 6.0;
+  static double get outer => AppShapes.groupOuter;
+  static double get inner => AppShapes.groupInner;
 
   static BorderRadius radiusFor(int index, int count) {
     final first = index == 0;

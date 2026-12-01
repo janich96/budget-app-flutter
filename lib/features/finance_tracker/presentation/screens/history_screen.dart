@@ -62,7 +62,7 @@ class HistoryScreen extends StatelessWidget {
         builder: (context, data) {
           final sorted = [...data.weekEntries]..sort((a, b) => b.startDate.compareTo(a.startDate));
           return ListView(
-            padding: const EdgeInsets.only(bottom: 32),
+            padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom),
             children: [
               PageHeader(
                 title: l10n.historyTitle,

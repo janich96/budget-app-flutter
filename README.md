@@ -32,6 +32,7 @@ Android, Windows and macOS builds are attached to every [GitHub Release](../../r
 - 50 currencies with search; 36 category colors plus any custom color
 - In-app Help section explaining the budget logic
 - Material 3 Expressive design: tonal colours, Roboto Flex, wavy progress indicators, expressive shapes and spring animations; light and dark themes
+- Adapts to each platform: Liquid Glass–style tab bar and iOS page transitions on iPhone, translucent sidebar on macOS, Mica window and WinUI-style navigation on Windows 11, system fonts in the desktop apps
 
 ## How It Works
 

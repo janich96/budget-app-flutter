@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../platform/platform_style.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/motion.dart';
 
@@ -160,6 +161,7 @@ class ProgressBar extends StatelessWidget {
             stroke: stroke,
             color: over ? p.danger : color,
             track: (over ? p.danger : color).withValues(alpha: 0.18),
+            wavy: AppShapes.wavyProgress,
           ),
         ),
       ),
@@ -172,13 +174,20 @@ class _WavyBarPainter extends CustomPainter {
   final double stroke;
   final Color color;
   final Color track;
+  final bool wavy;
 
-  _WavyBarPainter({required this.value, required this.stroke, required this.color, required this.track});
+  _WavyBarPainter({
+    required this.value,
+    required this.stroke,
+    required this.color,
+    required this.track,
+    this.wavy = true,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final y = size.height / 2;
-    final amplitude = (size.height - stroke) / 2;
+    final amplitude = wavy ? (size.height - stroke) / 2 : 0.0;
     final start = stroke / 2;
     final end = size.width - stroke / 2;
     final length = end - start;
@@ -253,6 +262,7 @@ class RingProgress extends StatelessWidget {
             stroke: stroke,
             colors: over ? [p.danger.withValues(alpha: 0.8), p.danger] : colors,
             track: trackColor ?? colors.last.withValues(alpha: 0.16),
+            wavy: AppShapes.wavyProgress,
           ),
           child: Center(child: child),
         ),
@@ -266,14 +276,21 @@ class _WavyRingPainter extends CustomPainter {
   final double stroke;
   final List<Color> colors;
   final Color track;
+  final bool wavy;
 
-  _WavyRingPainter({required this.value, required this.stroke, required this.colors, required this.track});
+  _WavyRingPainter({
+    required this.value,
+    required this.stroke,
+    required this.colors,
+    required this.track,
+    this.wavy = true,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final center = rect.center;
-    final amplitude = stroke * 0.2;
+    final amplitude = wavy ? stroke * 0.2 : 0.0;
     final radius = size.shortestSide / 2 - stroke / 2 - amplitude;
 
     canvas.drawCircle(

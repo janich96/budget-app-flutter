@@ -159,7 +159,7 @@ class _ExpenseScreenState extends State<ExpenseScreen> {
           final log = _PeriodLog(data: data, range: range, entry: entry);
 
           return ListView(
-            padding: const EdgeInsets.only(bottom: 32),
+            padding: EdgeInsets.only(bottom: 32 + MediaQuery.paddingOf(context).bottom),
             children: [
               header,
               PageBody(
