@@ -16,6 +16,7 @@ import '../cubit/finance_cubit.dart';
 import '../widgets/budget_dialogs.dart';
 import '../widgets/finance_state_view.dart';
 import '../widgets/period_format.dart';
+import '../../../onboarding/tutorial/tutorial_controller.dart';
 
 /// Ввод трат за бюджетный период. Без [initialEntry] открывается текущий период;
 /// если за выбранный период уже есть запись, она открывается для редактирования,
@@ -110,6 +111,7 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
       original: editing,
     );
     context.read<FinanceCubit>().addWeekEntry(entry);
+    tutorialController.emit(TutorialEvent.entrySaved);
 
     final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
@@ -186,13 +188,16 @@ class _AddEntryScreenState extends State<AddEntryScreen> {
               for (final (index, category) in data.expenseCategories.indexed)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: _CategoryInput(
-                    category: category,
-                    // Для существующей записи лимит берём из её снимка.
-                    limit: _editing?.limitsSnapshot[category.id] ?? category.limit,
-                    controller: _controllerFor(category.id),
-                    isLast: index == data.expenseCategories.length - 1,
-                    onSubmitLast: () => _submit(data),
+                  child: TutorialTarget(
+                    id: index == 0 ? TutorialTargets.entryFirstInput : 'entry.input.${category.id}',
+                    child: _CategoryInput(
+                      category: category,
+                      // Для существующей записи лимит берём из её снимка.
+                      limit: _editing?.limitsSnapshot[category.id] ?? category.limit,
+                      controller: _controllerFor(category.id),
+                      isLast: index == data.expenseCategories.length - 1,
+                      onSubmitLast: () => _submit(data),
+                    ),
                   ),
                 ),
             ],
@@ -453,9 +458,13 @@ class _SummaryCard extends StatelessWidget {
             color: left >= 0 ? p.success : p.danger,
             bold: true,
           ),
-          if (unallocated != 0) row(l10n.unallocated, context.money(unallocated), color: unallocated < 0 ? p.danger : p.success),
+          if (unallocated != 0)
+            row(l10n.unallocated, context.money(unallocated), color: unallocated < 0 ? p.danger : p.success),
           const SizedBox(height: 16),
-          GradientButton(label: l10n.save, icon: Icons.check_rounded, onPressed: onSave),
+          TutorialTarget(
+            id: TutorialTargets.entrySave,
+            child: GradientButton(label: l10n.save, icon: Icons.check_rounded, onPressed: onSave),
+          ),
         ],
       ),
     );

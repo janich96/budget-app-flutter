@@ -26,7 +26,9 @@ Android, Windows and macOS builds are attached to every [GitHub Release](../../r
 - Income per period: see how much is allocated to category limits; the unallocated part goes to a chosen savings
 - Track spending per period and financial history (CSV export)
 - Sync data across devices when signed in
-- Guided onboarding (intro tour + “Getting started” checklist) and an in-app Help section
+- Interactive tutorial: highlights the real buttons and walks the user through currency → period → income → savings → categories → first entry
+- 50 currencies with search; 36 category colors plus any custom color
+- In-app Help section explaining the budget logic
 
 ## How It Works
 
@@ -85,7 +87,7 @@ Changing the period length offers to rescale limits and income proportionally (e
 
 ### Demo mode vs. account
 
-- **Demo mode** keeps data on the device only (SharedPreferences). The intro tour offers to fill it with an example budget.
+- **Demo mode** keeps data on the device only (SharedPreferences).
 - **Google sign-in** stores data in Firestore under `users/{uid}` and syncs it across devices. Demo data is not moved to the account.
 
 The same explanation is available inside the app: *Settings → Help → How the app works*.

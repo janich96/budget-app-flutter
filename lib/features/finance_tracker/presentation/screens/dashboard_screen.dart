@@ -16,7 +16,6 @@ import '../../domain/entities/week_entry.dart';
 import '../../domain/services/balance_calculator.dart';
 import '../cubit/finance_cubit.dart';
 import '../cubit/finance_state_x.dart';
-import '../../../onboarding/getting_started_card.dart';
 import '../../../onboarding/onboarding_flow.dart';
 import '../widgets/allocation_card.dart';
 import '../widgets/finance_state_view.dart';
@@ -68,7 +67,6 @@ class DashboardScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        GettingStartedCard(data: data),
                         LayoutBuilder(
                           builder: (context, constraints) {
                             if (constraints.maxWidth >= 960) {

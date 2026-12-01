@@ -15,6 +15,7 @@ import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../auth/presentation/cubit/auth_state.dart';
 import '../../domain/entities/finance_snapshot.dart';
 import '../../../onboarding/onboarding_flow.dart';
+import '../../../onboarding/tutorial/tutorial_controller.dart';
 import '../widgets/budget_dialogs.dart';
 import '../widgets/finance_state_view.dart';
 import '../widgets/period_format.dart';
@@ -44,9 +45,9 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => context.push('/help'),
                 ),
                 _SettingTile(
-                  icon: Icons.play_circle_outline_rounded,
-                  title: l10n.showTourAgain,
-                  value: l10n.gettingStarted,
+                  icon: Icons.school_outlined,
+                  title: l10n.startTutorial,
+                  value: l10n.tutorialSubtitle,
                   onTap: () => runWelcomeTour(context),
                 ),
               ],
@@ -166,28 +167,52 @@ class _BudgetSection extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final settings = data.budgetSettings;
     final remainder = data.accumulationCategories.where((a) => a.id == settings.remainderAccumulationId).firstOrNull;
+    final currency = context.watch<CurrencyCubit>().state;
 
     return _Section(
       title: l10n.budget,
       icon: Icons.account_balance_wallet_outlined,
       children: [
-        _SettingTile(
-          icon: Icons.date_range_rounded,
-          title: l10n.budgetPeriod,
-          value: periodDescription(context, settings),
-          onTap: () => editBudgetPeriod(context),
+        TutorialTarget(
+          id: TutorialTargets.settingsCurrency,
+          child: _SettingTile(
+            icon: Icons.currency_exchange_rounded,
+            title: l10n.currency,
+            value: '${l10n.currencyName(currency)} (${currency.symbol})',
+            onTap: () async {
+              final chosen = await _pickCurrency(context, currency);
+              if (chosen == null || !context.mounted) return;
+              await context.read<CurrencyCubit>().setCurrency(chosen);
+              tutorialController.emit(TutorialEvent.currencyChosen);
+            },
+          ),
         ),
-        _SettingTile(
-          icon: Icons.payments_outlined,
-          title: l10n.incomePerPeriod,
-          value: settings.hasIncome ? context.money(settings.income) : l10n.incomeNotSet,
-          onTap: () => editIncome(context),
+        TutorialTarget(
+          id: TutorialTargets.settingsPeriod,
+          child: _SettingTile(
+            icon: Icons.date_range_rounded,
+            title: l10n.budgetPeriod,
+            value: periodDescription(context, settings),
+            onTap: () => editBudgetPeriod(context),
+          ),
         ),
-        _SettingTile(
-          icon: Icons.savings_outlined,
-          title: l10n.remainderSavings,
-          value: remainder?.name ?? l10n.notSelected,
-          onTap: () => editRemainderSavings(context),
+        TutorialTarget(
+          id: TutorialTargets.settingsIncome,
+          child: _SettingTile(
+            icon: Icons.payments_outlined,
+            title: l10n.incomePerPeriod,
+            value: settings.hasIncome ? context.money(settings.income) : l10n.incomeNotSet,
+            onTap: () => editIncome(context),
+          ),
+        ),
+        TutorialTarget(
+          id: TutorialTargets.settingsRemainder,
+          child: _SettingTile(
+            icon: Icons.savings_outlined,
+            title: l10n.remainderSavings,
+            value: remainder?.name ?? l10n.notSelected,
+            onTap: () => editRemainderSavings(context),
+          ),
         ),
       ],
     );
@@ -201,7 +226,6 @@ class _AppearanceSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final locale = context.watch<LocaleCubit>().state;
-    final currency = context.watch<CurrencyCubit>().state;
     final themeMode = context.watch<ThemeCubit>().state;
 
     return _Section(
@@ -237,20 +261,6 @@ class _AppearanceSection extends StatelessWidget {
               (value: 'en', label: l10n.english, trailing: null),
             ],
             onSelected: (code) => context.read<LocaleCubit>().setLocale(Locale(code)),
-          ),
-        ),
-        _SettingTile(
-          icon: Icons.currency_exchange_rounded,
-          title: l10n.currency,
-          value: '${l10n.currencyName(currency)} (${currency.symbol})',
-          onTap: () => _showChoiceDialog<AppCurrency>(
-            context,
-            title: l10n.chooseCurrency,
-            current: currency,
-            options: [
-              for (final c in AppCurrency.values) (value: c, label: l10n.currencyName(c), trailing: c.symbol),
-            ],
-            onSelected: (c) => context.read<CurrencyCubit>().setCurrency(c),
           ),
         ),
       ],
@@ -367,6 +377,82 @@ class _AppVersion extends StatelessWidget {
         final build = info.buildNumber.isEmpty ? '' : ' (${info.buildNumber})';
         return Text('${info.version}$build', style: Theme.of(context).textTheme.bodyMedium);
       },
+    );
+  }
+}
+
+/// Выбор валюты с поиском по названию (на обоих языках), коду и символу.
+Future<AppCurrency?> _pickCurrency(BuildContext context, AppCurrency current) {
+  return showDialog<AppCurrency>(context: context, builder: (_) => _CurrencyDialog(current: current));
+}
+
+class _CurrencyDialog extends StatefulWidget {
+  final AppCurrency current;
+  const _CurrencyDialog({required this.current});
+
+  @override
+  State<_CurrencyDialog> createState() => _CurrencyDialogState();
+}
+
+class _CurrencyDialogState extends State<_CurrencyDialog> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final p = AppPalette.of(context);
+    final q = _query.trim().toLowerCase();
+    final items = AppCurrency.values
+        .where((c) =>
+            q.isEmpty ||
+            c.code.toLowerCase().contains(q) ||
+            c.nameRu.toLowerCase().contains(q) ||
+            c.nameEn.toLowerCase().contains(q) ||
+            c.symbol.toLowerCase() == q)
+        .toList();
+
+    return AlertDialog(
+      title: Text(l10n.chooseCurrency),
+      contentPadding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
+      content: SizedBox(
+        width: 440,
+        height: 480,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: TextField(
+                decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: l10n.searchCurrency),
+                onChanged: (v) => setState(() => _query = v),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: ListView.builder(
+                itemCount: items.length,
+                itemBuilder: (context, i) {
+                  final c = items[i];
+                  final selected = c == widget.current;
+                  return ListTile(
+                    selected: selected,
+                    selectedTileColor: theme.colorScheme.primary.withValues(alpha: 0.12),
+                    leading: SizedBox(
+                      width: 44,
+                      child: Center(child: Text(c.symbol, style: theme.textTheme.titleMedium)),
+                    ),
+                    title: Text(l10n.currencyName(c)),
+                    subtitle: Text(c.code, style: theme.textTheme.bodySmall?.copyWith(color: p.muted)),
+                    trailing: selected ? Icon(Icons.check_rounded, color: theme.colorScheme.primary) : null,
+                    onTap: () => Navigator.pop(context, c),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel))],
     );
   }
 }

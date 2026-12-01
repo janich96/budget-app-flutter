@@ -5,7 +5,8 @@ library;
 
 int toCents(double value) => (value * 100).round();
 
-double fromCents(int cents) => cents / 100;
+/// На вебе целые — это числа JS, и «−0» там существует; приводим его к обычному нулю.
+double fromCents(int cents) => cents == 0 ? 0.0 : cents / 100;
 
 /// Округляет сумму до копеек.
 double roundMoney(double value) => fromCents(toCents(value));

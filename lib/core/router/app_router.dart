@@ -7,10 +7,13 @@ import '../../features/finance_tracker/presentation/screens/dashboard_screen.dar
 import '../../features/finance_tracker/presentation/screens/history_screen.dart';
 import '../../features/finance_tracker/presentation/screens/settings_screen.dart';
 import '../../features/onboarding/help_screen.dart';
+import '../../features/onboarding/tutorial/tutorial_controller.dart';
 import '../presentation/screens/main_shell.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/login',
+  // Обучение прячет подсказки, пока открыт диалог или меню.
+  observers: [tutorialController.navigatorObserver],
   routes: [
     GoRoute(
       path: '/login',

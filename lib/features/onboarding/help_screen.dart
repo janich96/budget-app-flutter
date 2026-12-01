@@ -1,14 +1,11 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/presentation/widgets/ui.dart';
 import '../../core/theme/app_theme.dart';
-import '../auth/presentation/cubit/auth_cubit.dart';
 import 'help_content.dart';
 import 'onboarding_flow.dart';
-import 'onboarding_store.dart';
 
 /// Справка: как устроен бюджет и как пользоваться приложением.
 class HelpScreen extends StatelessWidget {
@@ -41,28 +38,14 @@ class HelpScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.play_circle_outline_rounded),
-                          label: Text(l10n.showTourAgain),
-                          onPressed: () async {
-                            await runWelcomeTour(context);
-                            if (context.mounted) context.go('/dashboard');
-                          },
-                        ),
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.rocket_launch_outlined),
-                          label: Text(l10n.showChecklistAgain),
-                          onPressed: () async {
-                            final scope = onboardingScope(context.read<AuthCubit>().state);
-                            await OnboardingStore.instance().set(scope, OnboardingStore.checklistHidden, false);
-                            if (context.mounted) context.go('/dashboard');
-                          },
-                        ),
-                      ],
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: GradientButton(
+                        label: l10n.startTutorial,
+                        icon: Icons.school_rounded,
+                        expand: false,
+                        onPressed: () => runWelcomeTour(context),
+                      ),
                     ),
                     const SizedBox(height: 20),
                     for (final (index, section) in sections.indexed) ...[

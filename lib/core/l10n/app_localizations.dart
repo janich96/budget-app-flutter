@@ -229,18 +229,12 @@ class AppLocalizations {
         AppLanguage.en => 'Choose a currency',
       };
 
-  String currencyName(AppCurrency currency) => switch (currency) {
-        AppCurrency.rub => language == AppLanguage.ru ? 'Российский рубль' : 'Russian ruble',
-        AppCurrency.usd => language == AppLanguage.ru ? 'Доллар США' : 'US dollar',
-        AppCurrency.eur => language == AppLanguage.ru ? 'Евро' : 'Euro',
-        AppCurrency.gbp => language == AppLanguage.ru ? 'Фунт стерлингов' : 'British pound',
-        AppCurrency.cny => language == AppLanguage.ru ? 'Китайский юань' : 'Chinese yuan',
-        AppCurrency.kzt => language == AppLanguage.ru ? 'Казахстанский тенге' : 'Kazakhstani tenge',
-        AppCurrency.uah => language == AppLanguage.ru ? 'Украинская гривна' : 'Ukrainian hryvnia',
-        AppCurrency.byn => language == AppLanguage.ru ? 'Белорусский рубль' : 'Belarusian ruble',
-        AppCurrency.amd => language == AppLanguage.ru ? 'Армянский драм' : 'Armenian dram',
-        AppCurrency.gel => language == AppLanguage.ru ? 'Грузинский лари' : 'Georgian lari',
-        AppCurrency.try_ => language == AppLanguage.ru ? 'Турецкая лира' : 'Turkish lira',
+  String currencyName(AppCurrency currency) =>
+      language == AppLanguage.ru ? currency.nameRu : currency.nameEn;
+
+  String get searchCurrency => switch (language) {
+        AppLanguage.ru => 'Поиск: название или код',
+        AppLanguage.en => 'Search: name or code',
       };
 
   String get systemTheme => switch (language) {
@@ -833,16 +827,6 @@ class AppLocalizations {
         AppLanguage.en => 'Periods, limits, savings and how the balance is calculated',
       };
 
-  String get showTourAgain => switch (language) {
-        AppLanguage.ru => 'Показать вводный тур',
-        AppLanguage.en => 'Show the intro tour',
-      };
-
-  String get showChecklistAgain => switch (language) {
-        AppLanguage.ru => 'Вернуть «Первые шаги» на главный экран',
-        AppLanguage.en => 'Bring back “Getting started” on the dashboard',
-      };
-
   String get next => switch (language) {
         AppLanguage.ru => 'Далее',
         AppLanguage.en => 'Next',
@@ -918,9 +902,9 @@ class AppLocalizations {
 
   String get tourDemoBody => switch (language) {
         AppLanguage.ru =>
-          'Данные хранятся только на этом устройстве. Заполните приложение примером, чтобы посмотреть, как всё работает, — или начните с нуля. Чтобы данные были на всех устройствах, войдите через Google (данные демо-режима в аккаунт не переносятся).',
+          'Данные хранятся только на этом устройстве. Чтобы они были на всех устройствах, войдите через Google (данные демо-режима в аккаунт не переносятся). Дальше — короткое обучение: приложение проведёт вас по нужным экранам и поможет всё настроить.',
         AppLanguage.en =>
-          'Data is stored on this device only. Fill the app with an example to see how everything works — or start from scratch. To keep data on all your devices, sign in with Google (demo data is not moved to the account).',
+          'Data is stored on this device only. To keep it on all your devices, sign in with Google (demo data is not moved to the account). Next comes a short tutorial: the app walks you through the right screens and helps you set everything up.',
       };
 
   String get tourAccountTitle => switch (language) {
@@ -930,118 +914,173 @@ class AppLocalizations {
 
   String get tourAccountBody => switch (language) {
         AppLanguage.ru =>
-          'Данные синхронизируются между всеми устройствами, где вы вошли. Начните с готового шаблона категорий и копилок — их можно изменить в любой момент — или создайте всё сами.',
+          'Данные синхронизируются между всеми устройствами, где вы вошли. Дальше — короткое обучение: приложение проведёт вас по нужным экранам и поможет всё настроить.',
         AppLanguage.en =>
-          'Your data syncs across every device where you sign in. Start from a ready template of categories and savings — you can change them any time — or create everything yourself.',
+          'Your data syncs across every device where you sign in. Next comes a short tutorial: the app walks you through the right screens and helps you set everything up.',
       };
 
-  String get fillWithExample => switch (language) {
-        AppLanguage.ru => 'Заполнить примером',
-        AppLanguage.en => 'Fill with an example',
+  // ---------- Интерактивное обучение ----------
+
+  String get startTutorial => switch (language) {
+        AppLanguage.ru => 'Пройти обучение',
+        AppLanguage.en => 'Start the tutorial',
       };
 
-  String get startWithTemplate => switch (language) {
-        AppLanguage.ru => 'Начать с шаблона',
-        AppLanguage.en => 'Start from a template',
+  String get skipTutorial => switch (language) {
+        AppLanguage.ru => 'Пропустить обучение',
+        AppLanguage.en => 'Skip the tutorial',
       };
 
-  String get startFromScratch => switch (language) {
-        AppLanguage.ru => 'Начать с нуля',
-        AppLanguage.en => 'Start from scratch',
+  String get tutorialSubtitle => switch (language) {
+        AppLanguage.ru => 'Приложение проведёт по экранам и поможет всё настроить',
+        AppLanguage.en => 'The app walks you through its screens and helps you set up',
       };
 
-  String get exampleReady => switch (language) {
-        AppLanguage.ru => 'Готово! Посмотрите, как выглядит бюджет, и меняйте всё под себя.',
-        AppLanguage.en => 'Done! Look around and adjust everything to your needs.',
+  String get endTutorial => switch (language) {
+        AppLanguage.ru => 'Завершить обучение',
+        AppLanguage.en => 'End tutorial',
       };
 
-  String get gettingStarted => switch (language) {
-        AppLanguage.ru => 'Первые шаги',
-        AppLanguage.en => 'Getting started',
+  String get tutorialFinish => switch (language) {
+        AppLanguage.ru => 'Завершить',
+        AppLanguage.en => 'Finish',
       };
 
-  String stepsDone(int done, int total) => switch (language) {
-        AppLanguage.ru => 'Выполнено $done из $total',
-        AppLanguage.en => '$done of $total done',
+  String tutorialStepOf(int step, int total) => switch (language) {
+        AppLanguage.ru => 'Шаг $step из $total',
+        AppLanguage.en => 'Step $step of $total',
       };
 
-  String get optional => switch (language) {
-        AppLanguage.ru => 'необязательно',
-        AppLanguage.en => 'optional',
+  String tutorialGoTo(String section) => switch (language) {
+        AppLanguage.ru => 'Откройте раздел «$section» — нажмите на подсвеченную кнопку.',
+        AppLanguage.en => 'Open “$section” — tap the highlighted button.',
       };
 
-  String get stepPeriodTitle => switch (language) {
+  String tutorialOpenTab(String tab) => switch (language) {
+        AppLanguage.ru => 'Откройте вкладку «$tab» — нажмите на неё.',
+        AppLanguage.en => 'Open the “$tab” tab — tap it.',
+      };
+
+  String get tutorialCurrencyTitle => switch (language) {
+        AppLanguage.ru => 'Выберите валюту',
+        AppLanguage.en => 'Choose your currency',
+      };
+
+  String get tutorialCurrencyBody => switch (language) {
+        AppLanguage.ru =>
+          'Все суммы в приложении показываются в этой валюте. Нажмите «Валюта» и выберите её — список можно искать по названию или коду.',
+        AppLanguage.en =>
+          'All amounts are shown in this currency. Tap “Currency” and pick one — you can search the list by name or code.',
+      };
+
+  String get tutorialPeriodTitle => switch (language) {
         AppLanguage.ru => 'Выберите период бюджета',
-        AppLanguage.en => 'Choose your budget period',
+        AppLanguage.en => 'Choose the budget period',
       };
 
-  String get stepPeriodHint => switch (language) {
+  String get tutorialPeriodBody => switch (language) {
         AppLanguage.ru =>
-          'Как часто вы планируете траты: неделя, 2 недели, месяц (например, с дня зарплаты) или свой срок. Лимиты категорий задаются на этот период.',
+          'Как часто вы планируете траты: неделя, 2 недели, месяц (например, с дня зарплаты) или свой срок. Лимиты категорий задаются на этот период. Нажмите «Период бюджета», выберите и сохраните.',
         AppLanguage.en =>
-          'How often you plan spending: a week, 2 weeks, a month (e.g. from payday) or a custom length. Category limits are set per period.',
+          'How often you plan spending: a week, 2 weeks, a month (e.g. from payday) or a custom length. Category limits are set per period. Tap “Budget period”, choose and save.',
       };
 
-  String get stepIncomeTitle => switch (language) {
-        AppLanguage.ru => 'Укажите доход за период',
-        AppLanguage.en => 'Set your income per period',
+  String get tutorialIncomeTitle => switch (language) {
+        AppLanguage.ru => 'Укажите доход',
+        AppLanguage.en => 'Set your income',
       };
 
-  String get stepIncomeHint => switch (language) {
+  String get tutorialIncomeBody => switch (language) {
         AppLanguage.ru =>
-          'Тогда приложение покажет, сколько дохода ещё не распределено по лимитам, и отправит свободный остаток в копилку.',
+          'Сколько вы получаете за период. Тогда приложение покажет, сколько дохода ещё не распределено по лимитам. Нажмите «Доход за период» — или пропустите шаг.',
         AppLanguage.en =>
-          'Then the app shows how much income is not yet assigned to limits and sends the free part to savings.',
+          'How much you earn per period. The app will then show how much income is not yet assigned to limits. Tap “Income per period” — or skip this step.',
       };
 
-  String get stepSavingsTitle => switch (language) {
+  String get tutorialSavingsTitle => switch (language) {
         AppLanguage.ru => 'Создайте копилку',
         AppLanguage.en => 'Create savings',
       };
 
-  String get stepSavingsHint => switch (language) {
+  String get tutorialSavingsBody => switch (language) {
         AppLanguage.ru =>
-          'Копилка — это цель или резерв: «Подушка безопасности», «Отпуск». В неё будут уходить остатки от лимитов.',
+          'Копилка — цель или резерв: «Подушка безопасности», «Отпуск». В неё будут уходить остатки от лимитов. Нажмите «Добавить накопление», введите название и сохраните.',
         AppLanguage.en =>
-          'Savings are a goal or a reserve: “Emergency fund”, “Vacation”. Leftovers from limits go there.',
+          'Savings are a goal or a reserve: “Emergency fund”, “Vacation”. Leftovers from limits go there. Tap “Add savings”, enter a name and save.',
       };
 
-  String get stepCategoriesTitle => switch (language) {
-        AppLanguage.ru => 'Добавьте категории трат',
-        AppLanguage.en => 'Add spending categories',
+  String get tutorialRemainderTitle => switch (language) {
+        AppLanguage.ru => 'Куда девать свободный доход',
+        AppLanguage.en => 'Where unallocated income goes',
       };
 
-  String get stepCategoriesHint => switch (language) {
+  String get tutorialRemainderBody => switch (language) {
         AppLanguage.ru =>
-          'Например, «Продукты» или «Транспорт». Задайте лимит на период и привяжите копилку, куда пойдёт остаток.',
+          'Доход, не распределённый по лимитам, может автоматически пополнять копилку. Нажмите «Свободный остаток дохода» и выберите только что созданную копилку.',
         AppLanguage.en =>
-          'For example “Groceries” or “Transport”. Set a limit per period and link the savings that get the leftover.',
+          'Income not assigned to limits can top up savings automatically. Tap “Unallocated income” and pick the savings you just created.',
       };
 
-  String get stepEntryTitle => switch (language) {
-        AppLanguage.ru => 'Внесите траты',
-        AppLanguage.en => 'Record your spending',
+  String get tutorialCategoryTitle => switch (language) {
+        AppLanguage.ru => 'Добавьте категорию трат',
+        AppLanguage.en => 'Add a spending category',
       };
 
-  String get stepEntryHint => switch (language) {
+  String get tutorialCategoryBody => switch (language) {
         AppLanguage.ru =>
-          'По ходу периода или в его конце запишите, сколько потрачено по каждой категории. Остатки и перерасход сразу отразятся в копилках.',
+          'Например, «Продукты». Укажите лимит на период и привяжите копилку — туда уйдёт остаток, если потратите меньше. Нажмите «Добавить категорию». Остальные категории добавите так же.',
         AppLanguage.en =>
-          'During the period or at its end, enter how much you spent per category. Leftovers and overspending show up in savings right away.',
+          'For example “Groceries”. Set a limit per period and link savings — the leftover goes there if you spend less. Tap “Add category”. Add the others the same way later.',
       };
 
-  String get keepAsIs => switch (language) {
-        AppLanguage.ru => 'Оставить так',
-        AppLanguage.en => 'Keep it',
+  String get tutorialEntryTitle => switch (language) {
+        AppLanguage.ru => 'Внесение трат',
+        AppLanguage.en => 'Recording spending',
       };
 
-  String get configure => switch (language) {
-        AppLanguage.ru => 'Настроить',
-        AppLanguage.en => 'Set up',
+  String get tutorialEntryBody => switch (language) {
+        AppLanguage.ru =>
+          'Здесь вы записываете, сколько потратили за период; стрелки сверху переключают периоды. Введите сумму в поле категории — ниже сразу видно, сколько ещё можно потратить.',
+        AppLanguage.en =>
+          'Here you record what you spent in a period; the arrows at the top switch periods. Enter an amount for the category — you instantly see how much is left to spend.',
       };
 
-  String get create => switch (language) {
-        AppLanguage.ru => 'Создать',
-        AppLanguage.en => 'Create',
+  String get tutorialSaveTitle => switch (language) {
+        AppLanguage.ru => 'Сохраните траты',
+        AppLanguage.en => 'Save your spending',
+      };
+
+  String get tutorialSaveBody => switch (language) {
+        AppLanguage.ru =>
+          'Нажмите «Сохранить». Остаток или перерасход сразу отразится в привязанной копилке. Вносить и уточнять траты можно в течение всего периода.',
+        AppLanguage.en =>
+          'Tap “Save”. The leftover or overspending shows up in the linked savings right away. You can add and adjust spending throughout the period.',
+      };
+
+  String get tutorialDoneTitle => switch (language) {
+        AppLanguage.ru => 'Готово!',
+        AppLanguage.en => 'All set!',
+      };
+
+  String get tutorialDoneBody => switch (language) {
+        AppLanguage.ru =>
+          'Это сводка: общий баланс, траты текущего периода по категориям, распределение дохода и ваши копилки. Подробное описание логики — в «Настройки → Помощь», там же можно пройти обучение заново.',
+        AppLanguage.en =>
+          'This is the dashboard: total balance, spending of the current period by category, income allocation and your savings. The full explanation is in Settings → Help, where you can also replay the tutorial.',
+      };
+
+  String get customColor => switch (language) {
+        AppLanguage.ru => 'Свой цвет',
+        AppLanguage.en => 'Custom color',
+      };
+
+  String get hue => switch (language) {
+        AppLanguage.ru => 'Оттенок',
+        AppLanguage.en => 'Hue',
+      };
+
+  String get brightness => switch (language) {
+        AppLanguage.ru => 'Яркость',
+        AppLanguage.en => 'Lightness',
       };
 }

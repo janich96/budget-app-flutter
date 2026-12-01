@@ -1,36 +1,28 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/l10n/app_localizations.dart';
 import '../auth/presentation/cubit/auth_cubit.dart';
 import '../finance_tracker/domain/entities/finance_snapshot.dart';
-import '../finance_tracker/presentation/cubit/finance_cubit.dart';
-import '../finance_tracker/presentation/cubit/finance_state_x.dart';
-import 'example_data.dart';
 import 'onboarding_store.dart';
+import 'tutorial/tutorial_controller.dart';
 import 'welcome_tour.dart';
 
-/// Показывает тур и выполняет выбор пользователя (пример/шаблон или с нуля).
+/// Показывает вводный тур и, если пользователь согласился, запускает
+/// интерактивное обучение со сводки.
 Future<void> runWelcomeTour(BuildContext context) async {
-  final data = context.read<FinanceCubit>().state.data;
-  final offerExample = data == null ||
-      (data.expenseCategories.isEmpty && data.accumulationCategories.isEmpty && data.weekEntries.isEmpty);
-  final scope = onboardingScope(context.read<AuthCubit>().state);
-  final demo = isDemo(context.read<AuthCubit>().state);
-  final cubit = context.read<FinanceCubit>();
-  final language = AppLocalizations.of(context).language;
-  final messenger = ScaffoldMessenger.of(context);
-  final readyText = AppLocalizations.of(context).exampleReady;
+  final auth = context.read<AuthCubit>().state;
+  final scope = onboardingScope(auth);
   final store = OnboardingStore.instance();
+  final router = GoRouter.of(context);
 
-  final choice = await showWelcomeTour(context, demo: demo, offerExample: offerExample);
+  final choice = await showWelcomeTour(context, demo: isDemo(auth));
   await store.set(scope, OnboardingStore.welcomeSeen, true);
 
-  if (choice == WelcomeChoice.example) {
-    await fillExampleBudget(cubit, language, withHistory: demo);
-    // В примере период уже выбран, а доход указан — отмечаем эти шаги.
-    if (demo) await store.set(scope, OnboardingStore.periodConfirmed, true);
-    messenger.showSnackBar(SnackBar(content: Text(readyText)));
+  if (choice == WelcomeChoice.tutorial) {
+    router.go('/dashboard');
+    tutorialController.onFinished = () => store.set(scope, OnboardingStore.tutorialDone, true);
+    tutorialController.start();
   }
 }
 
@@ -60,7 +52,7 @@ class _OnboardingGateState extends State<OnboardingGate> {
   }
 
   Future<void> _maybeShowTour(String scope) async {
-    if (!mounted) return;
+    if (!mounted || tutorialController.active) return;
     final store = OnboardingStore.instance();
     if (store.get(scope, OnboardingStore.welcomeSeen)) return;
 
@@ -70,7 +62,6 @@ class _OnboardingGateState extends State<OnboardingGate> {
     if (!isEmpty) {
       // Бюджет уже настроен (например, на другом устройстве) — тур не нужен.
       await store.set(scope, OnboardingStore.welcomeSeen, true);
-      await store.set(scope, OnboardingStore.checklistHidden, true);
       return;
     }
     await runWelcomeTour(context);

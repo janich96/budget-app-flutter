@@ -14,6 +14,7 @@ import 'features/auth/presentation/cubit/auth_cubit.dart';
 import 'features/finance_tracker/domain/repositories/i_finance_repository.dart';
 import 'features/finance_tracker/presentation/cubit/finance_cubit.dart';
 import 'features/finance_tracker/presentation/widgets/finance_error_listener.dart';
+import 'features/onboarding/tutorial/tutorial_overlay.dart';
 import 'core/theme/theme_cubit.dart';
 import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
@@ -83,7 +84,7 @@ class MyApp extends StatelessWidget {
                 theme: AppTheme.lightTheme,
                 darkTheme: AppTheme.darkTheme,
                 routerConfig: appRouter,
-                builder: (context, child) => FinanceErrorListener(child: child!),
+                builder: (context, child) => FinanceErrorListener(child: TutorialHost(child: child!)),
                 // Material, Cupertino и базовые строки виджетов из material_ui.
                 localizationsDelegates: GlobalMaterialLocalizations.delegates,
                 supportedLocales: const [

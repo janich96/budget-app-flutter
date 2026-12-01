@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/app_theme.dart';
+import '../../../features/onboarding/tutorial/tutorial_controller.dart';
 import '../widgets/ui.dart';
 
 /// Индексы веток роутера (см. app_router.dart).
@@ -12,6 +13,11 @@ abstract final class _Tab {
   static const categories = 2;
   static const history = 3;
   static const settings = 4;
+
+  static const _routes = ['/dashboard', '/add_entry', '/categories', '/history', '/settings'];
+
+  /// Цель подсветки обучения для кнопки навигации.
+  static String target(int index) => TutorialController.navTargetId(_routes[index]);
 }
 
 class _Destination {
@@ -96,7 +102,10 @@ class _BottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);
     Widget item(_Destination d) => Expanded(
-          child: _NavItem(destination: d, selected: currentIndex == d.index, onTap: () => onSelect(d.index)),
+          child: TutorialTarget(
+            id: _Tab.target(d.index),
+            child: _NavItem(destination: d, selected: currentIndex == d.index, onTap: () => onSelect(d.index)),
+          ),
         );
 
     return Container(
@@ -114,10 +123,13 @@ class _BottomBar extends StatelessWidget {
               item(destinations[1]),
               Expanded(
                 child: Center(
-                  child: _AddButton(
-                    selected: currentIndex == _Tab.add,
-                    tooltip: addLabel,
-                    onTap: () => onSelect(_Tab.add),
+                  child: TutorialTarget(
+                    id: _Tab.target(_Tab.add),
+                    child: _AddButton(
+                      selected: currentIndex == _Tab.add,
+                      tooltip: addLabel,
+                      onTap: () => onSelect(_Tab.add),
+                    ),
                   ),
                 ),
               ),
@@ -254,12 +266,26 @@ class _SideBar extends StatelessWidget {
           ),
           const SizedBox(height: 28),
           if (extended)
-            GradientButton(label: addLabel, icon: Icons.add_rounded, onPressed: () => onSelect(_Tab.add))
+            TutorialTarget(
+              id: _Tab.target(_Tab.add),
+              child: GradientButton(label: addLabel, icon: Icons.add_rounded, onPressed: () => onSelect(_Tab.add)),
+            )
           else
-            _AddButton(selected: currentIndex == _Tab.add, tooltip: addLabel, onTap: () => onSelect(_Tab.add)),
+            TutorialTarget(
+              id: _Tab.target(_Tab.add),
+              child: _AddButton(selected: currentIndex == _Tab.add, tooltip: addLabel, onTap: () => onSelect(_Tab.add)),
+            ),
           const SizedBox(height: 24),
           for (final d in destinations) ...[
-            _SideItem(destination: d, selected: currentIndex == d.index, extended: extended, onTap: () => onSelect(d.index)),
+            TutorialTarget(
+              id: _Tab.target(d.index),
+              child: _SideItem(
+                destination: d,
+                selected: currentIndex == d.index,
+                extended: extended,
+                onTap: () => onSelect(d.index),
+              ),
+            ),
             const SizedBox(height: 6),
           ],
         ],

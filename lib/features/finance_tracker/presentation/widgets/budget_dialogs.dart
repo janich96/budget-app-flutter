@@ -8,6 +8,7 @@ import '../../domain/entities/budget_settings.dart';
 import '../../domain/entities/finance_snapshot.dart';
 import '../cubit/finance_cubit.dart';
 import '../cubit/finance_state_x.dart';
+import '../../../onboarding/tutorial/tutorial_controller.dart';
 import 'period_format.dart';
 
 FinanceSnapshot? _data(BuildContext context) => context.read<FinanceCubit>().state.data;
@@ -29,6 +30,7 @@ Future<void> editIncome(BuildContext context) async {
   );
   if (result == null) return;
   await cubit.saveBudgetSettings(settings.copyWith(income: result));
+  tutorialController.emit(TutorialEvent.incomeSet);
 }
 
 /// Выбор копилки, куда уходит нераспределённый доход.
@@ -74,11 +76,18 @@ Future<void> editRemainderSavings(BuildContext context) async {
   await cubit.saveBudgetSettings(selected == none
       ? settings.copyWith(clearRemainderAccumulation: true)
       : settings.copyWith(remainderAccumulationId: selected));
+  tutorialController.emit(TutorialEvent.remainderChosen);
 }
 
 /// Настройка периода бюджета. Если длина периода меняется, предлагает
 /// пересчитать лимиты и доход под новый период.
 Future<bool> editBudgetPeriod(BuildContext context) async {
+  final confirmed = await _editBudgetPeriod(context);
+  if (confirmed) tutorialController.emit(TutorialEvent.periodChosen);
+  return confirmed;
+}
+
+Future<bool> _editBudgetPeriod(BuildContext context) async {
   final data = _data(context);
   if (data == null) return false;
   final cubit = context.read<FinanceCubit>();

@@ -4,17 +4,15 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/presentation/widgets/ui.dart';
 import '../../core/theme/app_theme.dart';
 
-enum WelcomeChoice { example, scratch }
+enum WelcomeChoice { tutorial, skip }
 
-/// Вводный тур: несколько экранов о том, как устроен бюджет.
-/// Последний экран зависит от режима: в демо предлагает заполнить пример,
-/// в аккаунте — начать с шаблона. Возвращает выбор пользователя
-/// (null — тур закрыт без выбора).
-Future<WelcomeChoice?> showWelcomeTour(BuildContext context, {required bool demo, bool offerExample = true}) {
+/// Вводный тур: несколько экранов о том, как устроен бюджет. Последний экран
+/// зависит от режима (демо или аккаунт) и предлагает пройти интерактивное обучение.
+Future<WelcomeChoice?> showWelcomeTour(BuildContext context, {required bool demo}) {
   return showDialog<WelcomeChoice>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => _WelcomeTour(demo: demo, offerExample: offerExample),
+    builder: (_) => _WelcomeTour(demo: demo),
   );
 }
 
@@ -27,8 +25,7 @@ class _TourPage {
 
 class _WelcomeTour extends StatefulWidget {
   final bool demo;
-  final bool offerExample;
-  const _WelcomeTour({required this.demo, required this.offerExample});
+  const _WelcomeTour({required this.demo});
 
   @override
   State<_WelcomeTour> createState() => _WelcomeTourState();
@@ -139,24 +136,18 @@ class _WelcomeTourState extends State<_WelcomeTour> {
                 ],
               ),
               const SizedBox(height: 20),
-              if (isLast && !widget.offerExample)
+              if (isLast) ...[
                 GradientButton(
-                  label: l10n.gotIt,
-                  icon: Icons.check_rounded,
-                  onPressed: () => Navigator.pop(context, WelcomeChoice.scratch),
-                )
-              else if (isLast) ...[
-                GradientButton(
-                  label: widget.demo ? l10n.fillWithExample : l10n.startWithTemplate,
-                  icon: Icons.auto_awesome_rounded,
-                  onPressed: () => Navigator.pop(context, WelcomeChoice.example),
+                  label: l10n.startTutorial,
+                  icon: Icons.school_rounded,
+                  onPressed: () => Navigator.pop(context, WelcomeChoice.tutorial),
                 ),
                 const SizedBox(height: 10),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton(
-                    onPressed: () => Navigator.pop(context, WelcomeChoice.scratch),
-                    child: Text(l10n.startFromScratch),
+                    onPressed: () => Navigator.pop(context, WelcomeChoice.skip),
+                    child: Text(l10n.skipTutorial),
                   ),
                 ),
               ] else
