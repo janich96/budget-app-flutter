@@ -6,14 +6,21 @@ Budget App is a personal finance tracker built with Flutter and Firebase. It hel
 
 Web version: https://budget-app-flutter-1678f.web.app
 
-Android, Windows and macOS builds are attached to every [GitHub Release](../../releases/latest):
+Builds for every platform are attached to every [GitHub Release](../../releases/latest):
 
 - **Android** — `budget-app-android.apk`
+- **Wear OS** — `budget-app-wear-os.apk`: a companion for the watch, see [Watch apps](#watch-apps).
+- **iPhone + Apple Watch** — `budget-app-ios-unsigned.ipa`. The build is not signed (no paid Apple Developer
+  account): sign and install it with [AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io)
+  using your Apple ID. With a free Apple ID the app has to be re-signed every 7 days.
 - **Windows** — `budget-app-windows-setup.exe` (installs for the current user, no admin rights needed).
   The installer is not code-signed, so SmartScreen may warn: *More info → Run anyway*.
 - **macOS** — `budget-app-macos.dmg`: drag *Budget Tracker* to *Applications*.
   The app is not notarized: on first launch right-click it → *Open*, or allow it in
   *System Settings → Privacy & Security*.
+- **Linux** — `budget-app-linux-x64.tar.gz`: unpack and run `./install.sh` (installs for the current user
+  into `~/.local`, adds the app to the applications menu; `./install.sh --uninstall` removes it),
+  or start `./budget_app` right from the folder. Needs GTK 3 (preinstalled on Ubuntu, Fedora, Mint and most desktops).
 
 ## What It Does
 
@@ -32,6 +39,8 @@ Android, Windows and macOS builds are attached to every [GitHub Release](../../r
 - 50 currencies with search; 36 category colors plus any custom color
 - In-app Help section explaining the budget logic
 - Material 3 Expressive design: tonal colours, Roboto Flex, wavy progress indicators, expressive shapes and spring animations; light and dark themes
+- Watch companions for Wear OS and Apple Watch: what is left of the period and of every category, savings,
+  and quick expense entry from the wrist
 - Adapts to each platform: Liquid Glass–style tab bar and iOS page transitions on iPhone, translucent sidebar on macOS, Mica window and WinUI-style navigation on Windows 11, system fonts in the desktop apps
 
 ## How It Works
@@ -103,6 +112,43 @@ Changing the period length offers to rescale limits and income proportionally (e
 
 The same explanation is available inside the app: *Settings → Help → How the app works*.
 
+## Watch apps
+
+The watch apps are companions of the phone app: they show the current period and let you record an expense
+in two taps, while categories, limits, settings and history stay on the phone.
+
+- **Home screen**: what is left to spend in the period (with a progress ring on round Wear OS screens),
+  every category with its remaining limit, savings balances and what they will receive at the period end.
+- **Recording an expense**: *Expense* → amount → category, or tap a category → amount. The amount is counted
+  right away; the watch shows how many expenses are still waiting for the phone.
+- **Language and currency** follow the phone app.
+
+The watch has no sign-in of its own: the phone sends it a ready-made summary and records the expenses
+it receives, in the account or in demo mode — whichever is open on the phone.
+
+| | Wear OS | Apple Watch |
+| --- | --- | --- |
+| Code | Flutter: `lib/main_wear.dart`, `lib/wear/` | SwiftUI: `ios/BudgetWatch` |
+| Phone ↔ watch | Wearable Data Layer (`android/app/src/{phone,wear}`) | WatchConnectivity (`ios/Runner/WatchBridge.swift`) |
+| Requirements | Wear OS 3+, paired with an Android phone | watchOS 10+, paired with an iPhone |
+
+Expenses recorded on the watch are queued by the system and delivered even if the phone is away for a while.
+The phone saves them as soon as the app is opened (immediately if it is already open); until then they show as
+*waiting for phone*. Both sides use the same JSON format (`lib/features/watch/watch_snapshot.dart`).
+
+**Installing on Wear OS.** The watch APK must be signed with the same key as the phone APK (the release builds are).
+Enable *Developer options → ADB debugging* and *Debug over Wi-Fi* on the watch, then:
+
+```bash
+adb connect <watch-ip>:5555
+adb install budget-app-wear-os.apk
+```
+
+**Installing on Apple Watch.** The watch app is embedded in the iPhone app (`Runner.app/Watch`) and is installed
+from the *Watch* app on the iPhone (*Available apps*). Sideloading tools do not always carry the embedded watch app over;
+the reliable way is to build from Xcode on a Mac: open `ios/Runner.xcworkspace`, choose your team for the *Runner*
+and *BudgetWatch* targets, and run *Runner* on the iPhone.
+
 ## Tech Stack
 
 - Flutter
@@ -116,8 +162,12 @@ The same explanation is available inside the app: *Settings → Help → How the
 ## Project Structure
 
 - `lib/` - application code
-- `android/` - Android configuration
-- `ios/` - iOS configuration
+- `lib/main_wear.dart`, `lib/wear/` - Wear OS app
+- `lib/features/watch/` - data exchange between the phone and the watch
+- `lib/core/cloud/` - Firestore REST client (Linux)
+- `android/` - Android configuration; `app/src/phone` and `app/src/wear` are the two flavors
+- `ios/` - iOS configuration; `BudgetWatch/` is the Apple Watch app
+- `linux/` - Linux runner; `packaging/` holds the menu entry and the install script
 - `web/` - web entry point and assets
 - `.github/workflows/` - GitHub Actions deployment workflow
 
@@ -126,7 +176,8 @@ The same explanation is available inside the app: *Settings → Help → How the
 GitHub Actions on every push to `master`:
 
 - `firebase-hosting.yml` deploys the web version and `firestore.rules` to Firebase
-- `build-apps.yml` builds Android (APK), Windows and macOS and publishes them as a GitHub Release
+- `build-apps.yml` builds Android and Wear OS (APK), iOS with the Apple Watch app (unsigned IPA), Windows, macOS
+  and Linux and publishes them as a GitHub Release
 
 Repository secrets used by the builds:
 
@@ -134,7 +185,8 @@ Repository secrets used by the builds:
 |---|---|
 | `FIREBASE_TOKEN` | Firebase Hosting / rules deploy |
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` | Release signing key for the APK (its SHA-1 must be added in Firebase) |
-| `DESKTOP_GOOGLE_CLIENT_ID`, `DESKTOP_GOOGLE_CLIENT_SECRET` | OAuth client of type "Desktop app" for Google sign-in on Windows/macOS |
+| `DESKTOP_GOOGLE_CLIENT_ID`, `DESKTOP_GOOGLE_CLIENT_SECRET` | OAuth client of type "Desktop app" for Google sign-in on Windows/macOS/Linux |
+| `IOS_GOOGLE_CLIENT_ID` | OAuth client of type "iOS" (bundle ID `com.antigravity.budget.budgetApp`) for Google sign-in on iPhone. Optional: without it the iPhone app works in demo mode only |
 
 ## Local Setup
 
@@ -143,8 +195,13 @@ Repository secrets used by the builds:
 
 ```bash
 flutter pub get
-flutter run
+flutter run                     # desktop, web, iOS
+flutter run --flavor phone      # Android phone
+flutter run --flavor wear -t lib/main_wear.dart   # Wear OS watch or emulator
 ```
+
+Android has two flavors (`phone` and `wear`), so Android builds need `--flavor`:
+`flutter build apk --flavor phone`, `flutter build apk --flavor wear -t lib/main_wear.dart`.
 
 3. For web:
 
@@ -152,7 +209,7 @@ flutter run
 flutter run -d chrome
 ```
 
-4. For Windows/macOS with Google sign-in, pass the desktop OAuth client:
+4. For Windows/macOS/Linux with Google sign-in, pass the desktop OAuth client:
 
 ```bash
 flutter run -d windows --dart-define=DESKTOP_GOOGLE_CLIENT_ID=... --dart-define=DESKTOP_GOOGLE_CLIENT_SECRET=...
@@ -171,6 +228,9 @@ This app uses Firebase for authentication and cloud storage. Make sure your Fire
 
 - Web sign-in uses a Firebase popup flow.
 - Android sign-in uses Google Sign-In with Firebase Auth.
-- Windows and macOS sign in through the system browser (OAuth loopback flow with PKCE).
+- Windows, macOS and Linux sign in through the system browser (OAuth loopback flow with PKCE).
+- FlutterFire has no Linux support, so on Linux the app talks to Firebase through its REST APIs
+  (Identity Toolkit for sign-in, Firestore REST for data, `lib/core/cloud`). Data and security rules are the same;
+  changes made on other devices appear within 30 seconds instead of instantly.
 - The Roboto Flex font is bundled under the SIL Open Font License (`assets/fonts/RobotoFlex-OFL.txt`).
 - Demo mode stores data locally instead of syncing to Firestore.

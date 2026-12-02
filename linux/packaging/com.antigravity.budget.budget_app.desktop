@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Budget Tracker
+Name[ru]=Budget Tracker
+Comment=Personal budget: limits, expenses and savings
+Comment[ru]=Личный бюджет: лимиты, расходы и копилки
+Exec=@EXEC@
+Icon=com.antigravity.budget.budget_app
+Terminal=false
+Categories=Office;Finance;
+StartupWMClass=com.antigravity.budget.budget_app

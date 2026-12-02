@@ -39,6 +39,27 @@ android {
         versionName = flutter.versionName
     }
 
+    // Две сборки из одного кода:
+    // * phone — приложение для телефона (lib/main.dart);
+    // * wear  — компаньон для часов Wear OS (lib/main_wear.dart): остаток по категориям
+    //   и быстрая запись трат, данные — через телефон (Wearable Data Layer).
+    // У обеих один applicationId и одна подпись — иначе Data Layer не свяжет их между собой.
+    //   flutter build apk --flavor phone
+    //   flutter build apk --flavor wear -t lib/main_wear.dart
+    flavorDimensions += "device"
+    productFlavors {
+        create("phone") {
+            dimension = "device"
+        }
+        create("wear") {
+            dimension = "device"
+            // Wear OS 3 и новее.
+            minSdk = 30
+            // У APK часов и телефона в одной карточке Google Play должны быть разные versionCode.
+            versionCode = 1_000_000_000 + flutter.versionCode
+        }
+    }
+
     signingConfigs {
         if (hasReleaseKeystore) {
             create("release") {
@@ -65,4 +86,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Wearable Data Layer: обмен данными между телефоном и часами.
+    implementation("com.google.android.gms:play-services-wearable:19.0.0")
 }

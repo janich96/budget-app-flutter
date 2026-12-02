@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Сборка только для часов: Google Play не предложит её телефонам. -->
+    <uses-feature android:name="android.hardware.type.watch" />
+
+    <application
+        android:label="Budget"
+        tools:replace="android:label">
+        <!-- Компаньон: данные приходят с телефона, отдельно от него приложение не работает. -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="false" />
+    </application>
+</manifest>

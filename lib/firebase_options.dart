@@ -28,10 +28,7 @@ class DefaultFirebaseOptions {
       case TargetPlatform.windows:
         return windows;
       case TargetPlatform.linux:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for linux - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return linux;
       default:
         throw UnsupportedError(
           'DefaultFirebaseOptions are not supported for this platform.',
@@ -75,6 +72,17 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
+    apiKey: 'AIzaSyDmfaLPIkq9pPt86Dr20UevG6Hff9nBClE',
+    appId: '1:1022510105024:web:13f0c03d7118ae3f45c825',
+    messagingSenderId: '1022510105024',
+    projectId: 'budget-app-flutter-1678f',
+    authDomain: 'budget-app-flutter-1678f.firebaseapp.com',
+    storageBucket: 'budget-app-flutter-1678f.firebasestorage.app',
+  );
+
+  /// FlutterFire не поддерживает Linux: там приложение обращается к Firebase
+  /// через REST API (см. lib/core/cloud), с теми же ключами, что и веб-версия.
+  static const FirebaseOptions linux = FirebaseOptions(
     apiKey: 'AIzaSyDmfaLPIkq9pPt86Dr20UevG6Hff9nBClE',
     appId: '1:1022510105024:web:13f0c03d7118ae3f45c825',
     messagingSenderId: '1022510105024',

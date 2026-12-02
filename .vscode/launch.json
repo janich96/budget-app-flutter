@@ -5,6 +5,26 @@
     "version": "0.2.0",
     "configurations": [
         {
+            "name": "Budget (Android phone)",
+            "type": "dart",
+            "request": "launch",
+            "program": "lib/main.dart",
+            "args": ["--flavor", "phone"]
+        },
+        {
+            "name": "Budget (Wear OS)",
+            "type": "dart",
+            "request": "launch",
+            "program": "lib/main_wear.dart",
+            "args": ["--flavor", "wear"]
+        },
+        {
+            "name": "Budget (desktop, web, iOS)",
+            "type": "dart",
+            "request": "launch",
+            "program": "lib/main.dart"
+        },
+        {
             "type": "chrome",
             "request": "launch",
             "name": "Launch Chrome against localhost",

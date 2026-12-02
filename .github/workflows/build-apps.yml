@@ -1,4 +1,4 @@
-name: Build apps (Android, Windows, macOS)
+name: Build apps (Android, Wear OS, iOS + watchOS, Windows, macOS, Linux)
 
 on:
   push:
@@ -44,14 +44,24 @@ jobs:
           printf 'storeFile=upload-keystore.p12\nstorePassword=%s\nkeyPassword=%s\nkeyAlias=upload\n' \
             "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > android/key.properties
 
-      - run: flutter build apk --release --build-number=${{ github.run_number }}
+      # Телефон и часы — два flavor одного проекта (android/app/build.gradle.kts):
+      # один applicationId и одна подпись, иначе Wearable Data Layer их не свяжет.
+      - name: Build phone APK
+        run: flutter build apk --release --flavor phone --build-number=${{ github.run_number }}
 
-      - run: mv build/app/outputs/flutter-apk/app-release.apk budget-app-android.apk
+      - name: Build Wear OS APK
+        run: flutter build apk --release --flavor wear -t lib/main_wear.dart --build-number=${{ github.run_number }}
+
+      - run: |
+          mv build/app/outputs/flutter-apk/app-phone-release.apk budget-app-android.apk
+          mv build/app/outputs/flutter-apk/app-wear-release.apk budget-app-wear-os.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: android
-          path: budget-app-android.apk
+          path: |
+            budget-app-android.apk
+            budget-app-wear-os.apk
 
   windows:
     runs-on: windows-latest
@@ -141,9 +151,104 @@ jobs:
           name: macos
           path: budget-app-macos.dmg
 
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Build Linux app
+        env:
+          DESKTOP_GOOGLE_CLIENT_ID: ${{ secrets.DESKTOP_GOOGLE_CLIENT_ID }}
+          DESKTOP_GOOGLE_CLIENT_SECRET: ${{ secrets.DESKTOP_GOOGLE_CLIENT_SECRET }}
+        run: |
+          if [ -z "$DESKTOP_GOOGLE_CLIENT_ID" ]; then
+            echo "::warning::DESKTOP_GOOGLE_* secrets are not set: Google sign-in will be unavailable."
+          fi
+          flutter build linux --release --build-number=${{ github.run_number }} \
+            "--dart-define=DESKTOP_GOOGLE_CLIENT_ID=$DESKTOP_GOOGLE_CLIENT_ID" \
+            "--dart-define=DESKTOP_GOOGLE_CLIENT_SECRET=$DESKTOP_GOOGLE_CLIENT_SECRET"
+
+      # Архив: приложение, ярлык для меню и install.sh (установка в ~/.local без root).
+      - name: Package
+        run: |
+          mkdir budget-tracker
+          cp -R build/linux/x64/release/bundle/. budget-tracker/
+          cp linux/packaging/com.antigravity.budget.budget_app.desktop linux/packaging/install.sh budget-tracker/
+          chmod +x budget-tracker/install.sh budget-tracker/budget_app
+          tar -czf budget-app-linux-x64.tar.gz budget-tracker
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: budget-app-linux-x64.tar.gz
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # Приложение для Apple Watch (ios/BudgetWatch) собирается вместе с приложением для iPhone.
+      - name: Ensure watchOS SDK
+        run: |
+          xcodebuild -showsdks | grep -q watchos || xcodebuild -downloadPlatform watchOS
+
+      # Вход через Google на iPhone: OAuth-клиент типа iOS из Google Cloud Console
+      # (тот же проект, что Firebase). Без секрета приложение работает, но вход через Google недоступен.
+      - name: Configure Google sign-in
+        env:
+          IOS_GOOGLE_CLIENT_ID: ${{ secrets.IOS_GOOGLE_CLIENT_ID }}
+        run: |
+          if [ -z "$IOS_GOOGLE_CLIENT_ID" ]; then
+            echo "::warning::IOS_GOOGLE_CLIENT_ID secret is not set: Google sign-in on iPhone will be unavailable."
+            exit 0
+          fi
+          REVERSED=$(echo "$IOS_GOOGLE_CLIENT_ID" | awk -F. '{for (i = NF; i > 0; i--) printf "%s%s", $i, (i > 1 ? "." : "")}')
+          PLIST=ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :GIDClientID string $IOS_GOOGLE_CLIENT_ID" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string $REVERSED" "$PLIST"
+
+      # Без платного Apple Developer Program подписать сборку для раздачи нельзя:
+      # собираем без подписи, а подписывает пользователь при установке (AltStore, Sideloadly, Xcode).
+      - name: Build iOS app (unsigned)
+        run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
+
+      - name: Package unsigned IPA
+        run: |
+          test -d build/ios/iphoneos/Runner.app/Watch/BudgetWatch.app || { echo "::error::Apple Watch app is missing from Runner.app"; exit 1; }
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry budget-app-ios-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: budget-app-ios-unsigned.ipa
+
   release:
     if: github.ref == 'refs/heads/master'
-    needs: [android, windows, macos]
+    needs: [android, windows, macos, linux, ios]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -167,5 +272,8 @@ jobs:
           make_latest: true
           files: |
             budget-app-android.apk
+            budget-app-wear-os.apk
+            budget-app-ios-unsigned.ipa
             budget-app-windows-setup.exe
             budget-app-macos.dmg
+            budget-app-linux-x64.tar.gz

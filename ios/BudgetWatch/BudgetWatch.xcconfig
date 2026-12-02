@@ -1,0 +1,3 @@
+// Номер версии и сборки — те же, что у приложения на iPhone (FLUTTER_BUILD_NAME / FLUTTER_BUILD_NUMBER).
+// Generated.xcconfig создаёт flutter (pub get / build ios).
+#include? "../Flutter/Generated.xcconfig"

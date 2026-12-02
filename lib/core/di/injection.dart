@@ -18,6 +18,12 @@ import '../../features/finance_tracker/domain/entities/week_entry.dart';
 import '../../features/finance_tracker/domain/repositories/i_finance_repository.dart';
 import '../../features/finance_tracker/data/repositories/firebase_finance_repository.dart';
 import '../../features/finance_tracker/data/repositories/local_finance_repository.dart';
+import '../../features/auth/data/repositories/rest_auth_repository.dart';
+import '../../features/auth/data/rest/firebase_rest_auth.dart';
+import '../../features/finance_tracker/data/repositories/rest_finance_repository.dart';
+import '../../firebase_options.dart';
+import '../cloud/firestore_rest_client.dart';
+import '../platform/firebase_support.dart';
 import '../theme/theme_cubit.dart';
 import '../l10n/locale_cubit.dart';
 import '../currency/currency_cubit.dart';
@@ -30,62 +36,68 @@ Future<void> configureDependencies() async {
   final sharedPrefs = await SharedPreferences.getInstance();
   getIt.registerLazySingleton<SharedPreferences>(() => sharedPrefs);
 
-  getIt.registerLazySingleton<FirebaseAuth>(() => FirebaseAuth.instance);
-  getIt.registerLazySingleton<FirebaseFirestore>(() => FirebaseFirestore.instance);
-
   // 2. Theme Cubit
   getIt.registerFactory<ThemeCubit>(() => ThemeCubit(getIt<SharedPreferences>()));
 
   // 2b. Locale Cubit
   getIt.registerFactory<LocaleCubit>(() => LocaleCubit(getIt<SharedPreferences>()));
 
-  // 3. Auth Repository
-  getIt.registerLazySingleton<IAuthRepository>(
-    // Убран второй аргумент getIt<GoogleSignIn>(), так как репозиторий его больше не принимает
-    () => FirebaseAuthRepository(getIt<FirebaseAuth>()),
-  );
+  // 3. Облако: плагины FlutterFire или, на Linux, Firebase REST API.
+  final CurrencySettingsStore currencyStore;
+  final IFinanceRepository cloudRepo;
+  if (usesFirebaseRest) {
+    final options = DefaultFirebaseOptions.currentPlatform;
+    final auth = FirebaseRestAuth(sharedPrefs, apiKey: options.apiKey);
+    final firestore = FirestoreRestClient(projectId: options.projectId, idToken: auth.idToken);
+    String? uid() => auth.currentUser?.uid;
+
+    getIt.registerLazySingleton<IAuthRepository>(() => RestAuthRepository(auth));
+    currencyStore = RestCurrencySettingsStore(firestore, uid: uid);
+    cloudRepo = RestFinanceRepository(firestore, uid: uid);
+  } else {
+    getIt.registerLazySingleton<FirebaseAuth>(() => FirebaseAuth.instance);
+    getIt.registerLazySingleton<FirebaseFirestore>(() => FirebaseFirestore.instance);
+
+    getIt.registerLazySingleton<IAuthRepository>(() => FirebaseAuthRepository(getIt<FirebaseAuth>()));
+    currencyStore = FirestoreCurrencySettingsStore(getIt<FirebaseFirestore>(), getIt<FirebaseAuth>());
+    cloudRepo = FirebaseFinanceRepository(getIt<FirebaseFirestore>(), getIt<FirebaseAuth>());
+  }
 
   // 2c. Currency Cubit (синхронизируется с аккаунтом при входе)
   getIt.registerFactory<CurrencyCubit>(() => CurrencyCubit(
         getIt<SharedPreferences>(),
-        remote: FirestoreCurrencySettingsStore(getIt<FirebaseFirestore>(), getIt<FirebaseAuth>()),
+        remote: currencyStore,
         sessionChanges: getIt<IAuthRepository>().authStateChanges.map((user) => user?.id),
       ));
 
-  // 3. Finance Repository (Auth-Aware Proxy)
+  // 4. Finance Repository (Auth-Aware Proxy)
   getIt.registerLazySingleton<IFinanceRepository>(
     () => AuthAwareFinanceRepository(
       localRepo: LocalFinanceRepository(getIt<SharedPreferences>()),
-      firebaseRepo: FirebaseFinanceRepository(getIt<FirebaseFirestore>(), getIt<FirebaseAuth>()),
-      auth: getIt<FirebaseAuth>(),
+      cloudRepo: cloudRepo,
+      isSignedIn: () => getIt<IAuthRepository>().currentUser != null,
     ),
   );
 }
 
 /// Прокси-класс (паттерн Proxy), реализующий внедрение зависимостей на лету.
 /// Он реализует IFinanceRepository и проксирует вызовы либо к LocalFinanceRepository,
-/// либо к FirebaseFinanceRepository в зависимости от состояния авторизации.
+/// либо к облачному репозиторию (Firebase) в зависимости от состояния авторизации.
 /// Благодаря этому Cubit работает только с одним объектом IFinanceRepository
 /// и не знает, что под капотом хранилище меняется на лету.
 class AuthAwareFinanceRepository implements IFinanceRepository {
   final LocalFinanceRepository localRepo;
-  final FirebaseFinanceRepository firebaseRepo;
-  final FirebaseAuth auth;
+  final IFinanceRepository cloudRepo;
+  final bool Function() isSignedIn;
 
   AuthAwareFinanceRepository({
     required this.localRepo,
-    required this.firebaseRepo,
-    required this.auth,
+    required this.cloudRepo,
+    required this.isSignedIn,
   });
 
-  IFinanceRepository get _activeRepo {
-    // Если пользователь авторизован, записываем всё в Firebase
-    // Иначе (demo-режим), всё пишется локально
-    if (auth.currentUser != null) {
-      return firebaseRepo;
-    }
-    return localRepo;
-  }
+  /// Если пользователь авторизован, всё пишется в Firebase, иначе (демо-режим) — локально.
+  IFinanceRepository get _activeRepo => isSignedIn() ? cloudRepo : localRepo;
 
   @override
   Future<Either<Failure, List<ExpenseCategory>>> getExpenseCategories() => _activeRepo.getExpenseCategories();

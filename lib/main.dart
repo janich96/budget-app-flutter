@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'core/di/injection.dart';
+import 'core/platform/firebase_support.dart';
 import 'core/platform/window_effects.dart';
 import 'core/presentation/widgets/app_notice.dart';
 import 'core/l10n/locale_cubit.dart';
@@ -17,6 +18,7 @@ import 'features/finance_tracker/domain/repositories/i_finance_repository.dart';
 import 'features/finance_tracker/presentation/cubit/finance_cubit.dart';
 import 'features/finance_tracker/presentation/widgets/finance_error_listener.dart';
 import 'features/onboarding/tutorial/tutorial_overlay.dart';
+import 'features/watch/phone_watch_sync.dart';
 import 'core/theme/theme_cubit.dart';
 import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
@@ -26,10 +28,12 @@ const _webClientId = '1022510105024-rt9sogsrgso2ribikdglfavtas0oglcf.apps.google
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize Firebase.
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  // Initialize Firebase. На Linux плагинов FlutterFire нет — там Firebase REST API.
+  if (!usesFirebaseRest) {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  }
 
   // Initialize Google Sign-In.
   // Web uses clientId, Android requires serverClientId.
@@ -92,7 +96,10 @@ class MyApp extends StatelessWidget {
                 builder: (context, child) => WindowEffectsSync(
                   // Сообщения у Apple и в Windows — баннер сверху, над всеми экранами.
                   child: AppNoticeHost(
-                    child: FinanceErrorListener(child: TutorialHost(child: child!)),
+                    // Часы (Wear OS, Apple Watch) получают данные с телефона и шлют ему траты.
+                    child: PhoneWatchSync(
+                      child: FinanceErrorListener(child: TutorialHost(child: child!)),
+                    ),
                   ),
                 ),
                 // Material, Cupertino и базовые строки виджетов из material_ui.

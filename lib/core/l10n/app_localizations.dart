@@ -1231,4 +1231,10 @@ class AppLocalizations {
         AppLanguage.ru => 'Выбрать все',
         AppLanguage.en => 'Select All',
       };
+
+  /// Трата, записанная на часах и сохранённая телефоном.
+  String expenseFromWatch(String amount, String category) => switch (language) {
+        AppLanguage.ru => 'С часов: $amount · $category',
+        AppLanguage.en => 'From watch: $amount · $category',
+      };
 }
