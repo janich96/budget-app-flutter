@@ -159,7 +159,8 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev \
+            flatpak flatpak-builder
 
       - uses: subosito/flutter-action@v2
         with:
@@ -180,19 +181,28 @@ jobs:
             "--dart-define=DESKTOP_GOOGLE_CLIENT_ID=$DESKTOP_GOOGLE_CLIENT_ID" \
             "--dart-define=DESKTOP_GOOGLE_CLIENT_SECRET=$DESKTOP_GOOGLE_CLIENT_SECRET"
 
-      # Архив: приложение, ярлык для меню и install.sh (установка в ~/.local без root).
-      - name: Package
+      # Среда GNOME (runtime и SDK) весит около гигабайта — храним её между сборками.
+      - name: Cache Flatpak runtime
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/flatpak
+          key: flatpak-${{ runner.os }}-${{ hashFiles('linux/packaging/com.antigravity.budget.budget_app.yml') }}
+          restore-keys: flatpak-${{ runner.os }}-
+
+      # Flatpak-пакет из готовой сборки (linux/packaging/com.antigravity.budget.budget_app.yml).
+      # --runtime-repo: при установке пакета flatpak сам предложит скачать среду GNOME с Flathub.
+      - name: Build Flatpak
         run: |
-          mkdir budget-tracker
-          cp -R build/linux/x64/release/bundle/. budget-tracker/
-          cp linux/packaging/com.antigravity.budget.budget_app.desktop linux/packaging/install.sh budget-tracker/
-          chmod +x budget-tracker/install.sh budget-tracker/budget_app
-          tar -czf budget-app-linux-x64.tar.gz budget-tracker
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak-builder --user --install-deps-from=flathub --disable-rofiles-fuse --force-clean \
+            --repo=build/flatpak-repo build/flatpak linux/packaging/com.antigravity.budget.budget_app.yml
+          flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+            build/flatpak-repo budget-app-linux-x64.flatpak com.antigravity.budget.budget_app
 
       - uses: actions/upload-artifact@v4
         with:
           name: linux
-          path: budget-app-linux-x64.tar.gz
+          path: budget-app-linux-x64.flatpak
 
   ios:
     runs-on: macos-latest
@@ -276,4 +286,4 @@ jobs:
             budget-app-ios-unsigned.ipa
             budget-app-windows-setup.exe
             budget-app-macos.dmg
-            budget-app-linux-x64.tar.gz
+            budget-app-linux-x64.flatpak

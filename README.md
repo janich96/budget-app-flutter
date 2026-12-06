@@ -18,9 +18,9 @@ Builds for every platform are attached to every [GitHub Release](../../releases/
 - **macOS** — `budget-app-macos.dmg`: drag *Budget Tracker* to *Applications*.
   The app is not notarized: on first launch right-click it → *Open*, or allow it in
   *System Settings → Privacy & Security*.
-- **Linux** — `budget-app-linux-x64.tar.gz`: unpack and run `./install.sh` (installs for the current user
-  into `~/.local`, adds the app to the applications menu; `./install.sh --uninstall` removes it),
-  or start `./budget_app` right from the folder. Needs GTK 3 (preinstalled on Ubuntu, Fedora, Mint and most desktops).
+- **Linux** — `budget-app-linux-x64.flatpak`: open it in GNOME Software / KDE Discover, or run
+  `flatpak install --user budget-app-linux-x64.flatpak`. Flatpak downloads the GNOME runtime from
+  [Flathub](https://flathub.org/setup) on first install. Remove with `flatpak uninstall com.antigravity.budget.budget_app`.
 
 ## What It Does
 
@@ -167,7 +167,7 @@ and *BudgetWatch* targets, and run *Runner* on the iPhone.
 - `lib/core/cloud/` - Firestore REST client (Linux)
 - `android/` - Android configuration; `app/src/phone` and `app/src/wear` are the two flavors
 - `ios/` - iOS configuration; `BudgetWatch/` is the Apple Watch app
-- `linux/` - Linux runner; `packaging/` holds the menu entry and the install script
+- `linux/` - Linux runner; `packaging/` holds the Flatpak manifest, the menu entry and the AppStream metadata
 - `web/` - web entry point and assets
 - `.github/workflows/` - GitHub Actions deployment workflow
 
@@ -177,7 +177,7 @@ GitHub Actions on every push to `master`:
 
 - `firebase-hosting.yml` deploys the web version and `firestore.rules` to Firebase
 - `build-apps.yml` builds Android and Wear OS (APK), iOS with the Apple Watch app (unsigned IPA), Windows, macOS
-  and Linux and publishes them as a GitHub Release
+  and Linux (Flatpak) and publishes them as a GitHub Release
 
 Repository secrets used by the builds:
 
@@ -213,6 +213,16 @@ flutter run -d chrome
 
 ```bash
 flutter run -d windows --dart-define=DESKTOP_GOOGLE_CLIENT_ID=... --dart-define=DESKTOP_GOOGLE_CLIENT_SECRET=...
+```
+
+5. To build the Linux Flatpak locally (needs `flatpak` and `flatpak-builder`):
+
+```bash
+flutter build linux --release
+flatpak-builder --user --install-deps-from=flathub --force-clean \
+  --repo=build/flatpak-repo build/flatpak linux/packaging/com.antigravity.budget.budget_app.yml
+flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+  build/flatpak-repo budget-app-linux-x64.flatpak com.antigravity.budget.budget_app
 ```
 
 ## Firebase

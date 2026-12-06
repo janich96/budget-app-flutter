@@ -1,0 +1,53 @@
+# Flatpak-пакет Budget Tracker.
+#
+# Упаковывает готовую сборку `flutter build linux --release` (build/linux/x64/release/bundle),
+# поэтому сначала соберите её, затем из корня репозитория:
+#
+#   flatpak-builder --user --install-deps-from=flathub --force-clean \
+#     --repo=build/flatpak-repo build/flatpak linux/packaging/com.antigravity.budget.budget_app.yml
+#   flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+#     build/flatpak-repo budget-app-linux-x64.flatpak com.antigravity.budget.budget_app
+#
+# То же делает CI (.github/workflows/build-apps.yml, задача linux).
+id: com.antigravity.budget.budget_app
+# Приложению Flutter для Linux нужен GTK 3 — он есть в среде GNOME.
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: budget_app
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Firebase, а также вход через Google: браузер возвращает код на 127.0.0.1,
+  # поэтому приложению нужна общая с системой сеть, а не изолированная.
+  - --share=network
+modules:
+  - name: budget-tracker
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib/budget-tracker /app/bin
+      - cp -R bundle/. /app/lib/budget-tracker/
+      # Ресурсы Flutter ищет рядом с исполняемым файлом (по /proc/self/exe), поэтому ссылка, а не копия.
+      - ln -s /app/lib/budget-tracker/budget_app /app/bin/budget_app
+      - install -Dm644 app_icon.png /app/share/icons/hicolor/512x512/apps/${FLATPAK_ID}.png
+      - install -Dm644 ${FLATPAK_ID}.desktop /app/share/applications/${FLATPAK_ID}.desktop
+      # Версия в карточке приложения (GNOME Software, KDE Discover) — из pubspec.yaml.
+      - >-
+        sed -e "s/@VERSION@/$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)/"
+        -e "s/@DATE@/$(date -u +%F)/"
+        ${FLATPAK_ID}.metainfo.xml > metainfo.xml
+      - install -Dm644 metainfo.xml /app/share/metainfo/${FLATPAK_ID}.metainfo.xml
+    sources:
+      - type: dir
+        path: ../../build/linux/x64/release/bundle
+        dest: bundle
+      - type: file
+        path: app_icon.png
+      - type: file
+        path: com.antigravity.budget.budget_app.desktop
+      - type: file
+        path: com.antigravity.budget.budget_app.metainfo.xml
+      - type: file
+        path: ../../pubspec.yaml

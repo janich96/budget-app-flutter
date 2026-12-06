@@ -97,7 +97,7 @@ install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   COMPONENT Runtime)
 
-# Значок приложения: окно на X11 и установка в меню (linux/packaging/install.sh).
+# Значок окна на X11 (на Wayland значок берётся из flatpak-пакета, linux/packaging).
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/app_icon.png"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" COMPONENT Runtime)
 

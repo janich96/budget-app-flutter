@@ -2,10 +2,12 @@
 Type=Application
 Name=Budget Tracker
 Name[ru]=Budget Tracker
-Comment=Personal budget: limits, expenses and savings
-Comment[ru]=Личный бюджет: лимиты, расходы и копилки
-Exec=@EXEC@
+Comment=Plan limits, record expenses and save the rest
+Comment[ru]=Лимиты, расходы и копилки
+Exec=budget_app
 Icon=com.antigravity.budget.budget_app
 Terminal=false
 Categories=Office;Finance;
+Keywords=budget;money;expenses;savings;finance;
+Keywords[ru]=бюджет;деньги;расходы;траты;копилка;финансы;
 StartupWMClass=com.antigravity.budget.budget_app

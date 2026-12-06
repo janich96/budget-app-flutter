@@ -56,7 +56,7 @@ static void my_application_activate(GApplication* application) {
   gtk_window_set_icon_name(window, APPLICATION_ID);
 
   // Значок окна на X11 — из бандла (data/app_icon.png рядом с исполняемым файлом).
-  // На Wayland значок берётся из установленного .desktop-файла (см. linux/packaging).
+  // На Wayland значок берётся из flatpak-пакета (см. linux/packaging).
   g_autofree gchar* exe_path = g_file_read_link("/proc/self/exe", nullptr);
   if (exe_path != nullptr) {
     g_autofree gchar* exe_dir = g_path_get_dirname(exe_path);

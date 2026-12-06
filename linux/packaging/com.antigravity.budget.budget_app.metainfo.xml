@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Карточка приложения для GNOME Software, KDE Discover и Flathub.
+     @VERSION@ и @DATE@ подставляет сборка flatpak (com.antigravity.budget.budget_app.yml). -->
+<component type="desktop-application">
+  <id>com.antigravity.budget.budget_app</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <name>Budget Tracker</name>
+  <summary>Plan limits, record expenses and save the rest</summary>
+  <summary xml:lang="ru">Лимиты, расходы и копилки</summary>
+  <description>
+    <p>
+      Plan a limit for every spending category, record purchases as they happen,
+      and when the budget period ends every leftover moves to your savings automatically.
+    </p>
+    <p xml:lang="ru">
+      Задайте лимит для каждой категории расходов, записывайте покупки по ходу дела,
+      а когда период закончится, все остатки сами перейдут в копилки.
+    </p>
+    <ul>
+      <li>Budget periods: a week, two weeks, a month from any day (e.g. payday) or any number of days</li>
+      <li xml:lang="ru">Периоды: неделя, две недели, месяц с любого дня (например, с зарплаты) или любое число дней</li>
+      <li>Savings with goals that receive leftovers and unallocated income</li>
+      <li xml:lang="ru">Копилки с целями, куда уходят остатки и нераспределённый доход</li>
+      <li>History of every period with CSV export</li>
+      <li xml:lang="ru">История всех периодов с выгрузкой в CSV</li>
+      <li>Sign in with Google or email to sync between your devices, or try the demo mode without an account</li>
+      <li xml:lang="ru">Вход через Google или по почте для синхронизации между устройствами — или демо-режим без аккаунта</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">com.antigravity.budget.budget_app.desktop</launchable>
+  <url type="homepage">https://budget-app-flutter-1678f.web.app</url>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

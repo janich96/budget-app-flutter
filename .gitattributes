@@ -1,0 +1,3 @@
+# Файлы упаковки для Linux читают Linux-инструменты (desktop-file-validate, appstream): только LF.
+linux/packaging/** text eol=lf
+linux/packaging/*.png binary
