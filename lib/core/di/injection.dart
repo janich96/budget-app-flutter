@@ -23,6 +23,7 @@ import '../../features/auth/data/rest/firebase_rest_auth.dart';
 import '../../features/finance_tracker/data/repositories/rest_finance_repository.dart';
 import '../../firebase_options.dart';
 import '../cloud/firestore_rest_client.dart';
+import '../platform/app_activity.dart';
 import '../platform/firebase_support.dart';
 import '../theme/theme_cubit.dart';
 import '../l10n/locale_cubit.dart';
@@ -53,7 +54,14 @@ Future<void> configureDependencies() async {
 
     getIt.registerLazySingleton<IAuthRepository>(() => RestAuthRepository(auth));
     currencyStore = RestCurrencySettingsStore(firestore, uid: uid);
-    cloudRepo = RestFinanceRepository(firestore, uid: uid);
+    // Опрос базы раз в минуту, только пока окно в фокусе (экономия квоты чтений Firestore).
+    final activity = AppActivity();
+    cloudRepo = RestFinanceRepository(
+      firestore,
+      uid: uid,
+      isActive: () => activity.isActive,
+      activityChanges: activity.changes,
+    );
   } else {
     getIt.registerLazySingleton<FirebaseAuth>(() => FirebaseAuth.instance);
     getIt.registerLazySingleton<FirebaseFirestore>(() => FirebaseFirestore.instance);

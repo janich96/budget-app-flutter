@@ -246,6 +246,9 @@ This app uses Firebase for authentication and cloud storage. Make sure your Fire
 - Email sign-in uses Firebase Authentication everywhere (the Identity Toolkit REST API on Linux).
 - FlutterFire has no Linux support, so on Linux the app talks to Firebase through its REST APIs
   (Identity Toolkit for sign-in, Firestore REST for data, `lib/core/cloud`). Data and security rules are the same;
-  changes made on other devices appear within 30 seconds instead of instantly.
+  changes made on other devices appear within a minute instead of instantly. The app polls Firestore once a minute
+  while its window is focused, right away when the window gets focus again and after its own changes; while the
+  window is minimized or unfocused it does not poll at all. Each poll reads all of the user's documents, and the free
+  Spark plan allows 50,000 reads a day for the whole project.
 - The Roboto Flex font is bundled under the SIL Open Font License (`assets/fonts/RobotoFlex-OFL.txt`).
 - Demo mode stores data locally instead of syncing to Firestore.

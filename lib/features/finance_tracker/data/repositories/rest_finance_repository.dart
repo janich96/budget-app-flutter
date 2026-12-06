@@ -23,17 +23,32 @@ import '../models/week_entry_model.dart';
 /// Структура та же, что у [FirebaseFinanceRepository]: `users/{uid}` и его подколлекции,
 /// поэтому данные общие со всеми остальными версиями приложения.
 /// REST API не умеет присылать изменения, поэтому [watchFinanceSnapshot] опрашивает
-/// базу раз в [pollInterval] и сразу после каждой записи.
+/// базу раз в [pollInterval], пока окно в фокусе, сразу после каждой записи и сразу
+/// при возвращении в окно. Пока окно свёрнуто или без фокуса, база не опрашивается.
+///
+/// Каждый опрос читает все документы пользователя, а на бесплатном тарифе Firebase
+/// (Spark) — 50 000 чтений в сутки на весь проект.
 class RestFinanceRepository implements IFinanceRepository {
   final FirestoreRestClient _client;
   final String? Function() _uid;
   final Duration pollInterval;
 
+  /// Активно ли окно сейчас и когда это меняется (см. AppActivity).
+  final bool Function() _isActive;
+  final Stream<bool> _activityChanges;
+
   /// Сигнал «данные изменились» — после записи перечитываем базу, не дожидаясь опроса.
   final _changes = StreamController<void>.broadcast();
 
-  RestFinanceRepository(this._client, {required String? Function() uid, this.pollInterval = const Duration(seconds: 30)})
-      : _uid = uid;
+  RestFinanceRepository(
+    this._client, {
+    required String? Function() uid,
+    this.pollInterval = const Duration(minutes: 1),
+    bool Function()? isActive,
+    Stream<bool>? activityChanges,
+  })  : _uid = uid,
+        _isActive = isActive ?? (() => true),
+        _activityChanges = activityChanges ?? const Stream.empty();
 
   static const _expenses = 'expense_categories';
   static const _accumulations = 'accumulation_categories';
@@ -66,11 +81,12 @@ class RestFinanceRepository implements IFinanceRepository {
   // ================= EXPENSES =================
 
   @override
-  Future<Either<Failure, List<ExpenseCategory>>> getExpenseCategories() => _run('load expense categories',
-      (u) => _list(u, _expenses, (json) => ExpenseCategoryModel.fromJson(json).toEntity()));
+  Future<Either<Failure, List<ExpenseCategory>>> getExpenseCategories() => _run(
+      'load expense categories', (u) => _list(u, _expenses, (json) => ExpenseCategoryModel.fromJson(json).toEntity()));
 
   @override
-  Future<Either<Failure, Unit>> saveExpenseCategory(ExpenseCategory category) => _run('save expense category', (u) async {
+  Future<Either<Failure, Unit>> saveExpenseCategory(ExpenseCategory category) =>
+      _run('save expense category', (u) async {
         final model = ExpenseCategoryModel.fromEntity(category);
         await _client.set('$u/$_expenses/${model.id}', model.toJson());
         return unit;
@@ -167,6 +183,7 @@ class RestFinanceRepository implements IFinanceRepository {
     late final StreamController<FinanceSnapshot> controller;
     Timer? timer;
     StreamSubscription<void>? changes;
+    StreamSubscription<bool>? activity;
     String? lastFingerprint;
     var loading = false;
     var reloadRequested = false;
@@ -191,7 +208,7 @@ class RestFinanceRepository implements IFinanceRepository {
           if (controller.isClosed) return;
           failing = false;
 
-          // Без изменений не перестраиваем экраны каждые 30 секунд.
+          // Без изменений не перестраиваем экраны при каждом опросе.
           final fingerprint = jsonEncode([
             for (final docs in results) [for (final d in docs) d.data],
             userDoc?[_budgetField],
@@ -212,7 +229,7 @@ class RestFinanceRepository implements IFinanceRepository {
           ));
         } while (reloadRequested && !controller.isClosed);
       } catch (e, st) {
-        // Без сети опрос падает каждые 30 секунд — сообщаем один раз, пока связь не вернётся.
+        // Без сети падает каждый опрос — сообщаем один раз, пока связь не вернётся.
         if (!failing && !controller.isClosed) controller.addError(e, st);
         failing = true;
         debugPrint('Firestore REST poll failed: $e');
@@ -223,13 +240,25 @@ class RestFinanceRepository implements IFinanceRepository {
 
     controller = StreamController<FinanceSnapshot>(
       onListen: () {
+        // Опрос идёт, только пока окно в фокусе.
+        void schedule() {
+          timer?.cancel();
+          timer = _isActive() ? Timer.periodic(pollInterval, (_) => load()) : null;
+        }
+
         load();
-        timer = Timer.periodic(pollInterval, (_) => load());
+        schedule();
         changes = _changes.stream.listen((_) => load());
+        activity = _activityChanges.listen((active) {
+          // Вернулись в окно — сразу показываем свежие данные (их могли поменять на телефоне).
+          if (active) load();
+          schedule();
+        });
       },
       onCancel: () async {
         timer?.cancel();
         await changes?.cancel();
+        await activity?.cancel();
         await controller.close();
       },
     );

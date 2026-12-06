@@ -122,7 +122,9 @@ void main() {
     });
 
     test('budget settings merge into the user document without erasing the currency', () async {
-      server.docs['users/u1'] = {'currency': {'stringValue': 'RUB'}};
+      server.docs['users/u1'] = {
+        'currency': {'stringValue': 'RUB'}
+      };
       await repo.saveBudgetSettings(const BudgetSettings(income: 1000));
       expect(server.docs['users/u1']!.keys, containsAll(['currency', 'budget']));
     });
@@ -151,9 +153,15 @@ void main() {
     });
 
     test('deleting savings also deletes its operations in one commit', () async {
-      server.docs['users/u1/accumulation_categories/a1'] = {'id': {'stringValue': 'a1'}};
-      server.docs['users/u1/accumulation_operations/o1'] = {'accumulationId': {'stringValue': 'a1'}};
-      server.docs['users/u1/accumulation_operations/o2'] = {'accumulationId': {'stringValue': 'other'}};
+      server.docs['users/u1/accumulation_categories/a1'] = {
+        'id': {'stringValue': 'a1'}
+      };
+      server.docs['users/u1/accumulation_operations/o1'] = {
+        'accumulationId': {'stringValue': 'a1'}
+      };
+      server.docs['users/u1/accumulation_operations/o2'] = {
+        'accumulationId': {'stringValue': 'other'}
+      };
 
       await repo.deleteAccumulationCategory('a1');
 
@@ -167,9 +175,66 @@ void main() {
       expect(refreshes, 1);
     });
 
+    group('polling', () {
+      /// Каждый опрос заканчивается чтением документа пользователя.
+      int polls() => server.requests.where((r) => r == 'GET /v1/$_db/users/u1').length;
+
+      RestFinanceRepository pollingRepo({required bool Function() isActive, Stream<bool>? activityChanges}) =>
+          RestFinanceRepository(
+            FirestoreRestClient(
+                projectId: 'demo', client: server.client, idToken: ({bool forceRefresh = false}) async => token),
+            uid: () => 'u1',
+            pollInterval: const Duration(milliseconds: 40),
+            isActive: isActive,
+            activityChanges: activityChanges,
+          );
+
+      test('polls often while the window is active', () async {
+        final sub = pollingRepo(isActive: () => true).watchFinanceSnapshot().listen((_) {});
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await sub.cancel();
+        expect(polls(), greaterThanOrEqualTo(4));
+      });
+
+      test('unfocused or minimized: only the first load, no polling', () async {
+        final sub = pollingRepo(isActive: () => false).watchFinanceSnapshot().listen((_) {});
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await sub.cancel();
+        expect(polls(), 1);
+      });
+
+      test('focusing the window reloads at once and starts polling; leaving it stops polling', () async {
+        var active = false;
+        final activity = StreamController<bool>.broadcast();
+        final sub =
+            pollingRepo(isActive: () => active, activityChanges: activity.stream).watchFinanceSnapshot().listen((_) {});
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        expect(polls(), 1);
+
+        active = true;
+        activity.add(true);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(polls(), 2, reason: 'reload right away, not after the interval');
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        final whileActive = polls();
+        expect(whileActive, greaterThanOrEqualTo(5));
+
+        active = false;
+        activity.add(false);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        final afterLeaving = polls();
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        expect(polls(), afterLeaving, reason: 'no polling in the background');
+
+        await sub.cancel();
+        await activity.close();
+      });
+    });
+
     test('signed out: no requests, empty snapshot', () async {
       final signedOut = RestFinanceRepository(
-        FirestoreRestClient(projectId: 'demo', client: server.client, idToken: ({bool forceRefresh = false}) async => 't'),
+        FirestoreRestClient(
+            projectId: 'demo', client: server.client, idToken: ({bool forceRefresh = false}) async => 't'),
         uid: () => null,
       );
       expect((await signedOut.getExpenseCategories()).isLeft(), isTrue);
