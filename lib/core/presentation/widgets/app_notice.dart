@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../platform/platform_style.dart';
@@ -10,7 +11,8 @@ import '../../theme/motion.dart';
 /// Смысл сообщения: от него зависят значок и цвет.
 enum NoticeKind { info, success, error }
 
-/// Короткое сообщение о результате действия, по правилам платформы:
+/// Короткое сообщение о результате действия, по правилам платформы
+/// (успех и ошибка ещё и с вибрацией):
 ///
 /// * Material — SnackBar внизу экрана;
 /// * Apple — баннер сверху (на iPhone — стеклянная капсула), как системные
@@ -23,6 +25,16 @@ void showAppNotice(
   String? actionLabel,
   VoidCallback? onAction,
 }) {
+  // Итог действия ощущается рукой, как в системных приложениях: на iPhone —
+  // UINotificationFeedbackGenerator, на Android — CONFIRM и REJECT. На компьютерах ничего.
+  switch (kind) {
+    case NoticeKind.success:
+      HapticFeedback.successNotification();
+    case NoticeKind.error:
+      HapticFeedback.errorNotification();
+    case NoticeKind.info:
+      break;
+  }
   if (context.platformStyle == PlatformStyle.material) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;

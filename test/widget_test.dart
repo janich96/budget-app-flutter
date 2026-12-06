@@ -5,11 +5,15 @@ import 'package:budget_app/core/l10n/locale_cubit.dart';
 import 'package:budget_app/core/router/app_router.dart';
 import 'package:budget_app/core/theme/theme_cubit.dart';
 import 'package:budget_app/features/auth/domain/repositories/i_auth_repository.dart';
+import 'package:budget_app/features/finance_tracker/domain/entities/expense_category.dart';
+import 'package:budget_app/features/finance_tracker/domain/entities/finance_snapshot.dart';
+import 'package:budget_app/features/finance_tracker/domain/entities/week_entry.dart';
 import 'package:budget_app/features/finance_tracker/domain/repositories/i_finance_repository.dart';
 import 'package:budget_app/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
-import 'package:material_ui/material_ui.dart' show TextField;
+import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
+import 'package:material_ui/material_ui.dart' show MenuAnchor, MenuItemButton, TextField;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/fake_finance_repository.dart';
@@ -147,6 +151,55 @@ void main() {
 
     expect(auth.signUps, ['new@example.com']);
     expect(find.text('Сводка'), findsAtLeastNWidgets(1));
+  });
+
+  testWidgets('Android back from a tab returns to the dashboard before leaving the app', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await _tapText(tester, 'Попробовать демо-режим');
+
+    appRouter.go('/history');
+    await tester.pumpAndSettle();
+    expect(appRouter.routerDelegate.currentConfiguration.uri.path, '/history');
+
+    // В пустом демо-бюджете открыт вводный тур — «назад» сначала закрывает его.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(appRouter.routerDelegate.currentConfiguration.uri.path, '/history');
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(appRouter.routerDelegate.currentConfiguration.uri.path, '/dashboard');
+  });
+
+  testWidgets('Right-click on a history entry opens its context menu', (tester) async {
+    await getIt.unregister<IFinanceRepository>();
+    getIt.registerLazySingleton<IFinanceRepository>(() => FakeFinanceRepository(FinanceSnapshot(
+          expenseCategories: const [ExpenseCategory(id: 'food', name: 'Еда', limit: 5000)],
+          accumulationCategories: const [],
+          weekEntries: [
+            WeekEntry(
+              id: 'w1',
+              startDate: DateTime(2026, 11, 23),
+              endDate: DateTime(2026, 11, 29),
+              expenses: const {'food': 1200},
+              limitsSnapshot: const {'food': 5000},
+            ),
+          ],
+        )));
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Войти через Google'));
+    await tester.pumpAndSettle();
+
+    appRouter.go('/history');
+    await tester.pumpAndSettle();
+    expect(find.byType(MenuItemButton), findsNothing);
+
+    await tester.tap(find.byType(MenuAnchor).first, buttons: kSecondaryMouseButton);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(MenuItemButton, 'Редактировать'), findsOneWidget);
+    expect(find.widgetWithText(MenuItemButton, 'Удалить'), findsOneWidget);
   });
 
 }

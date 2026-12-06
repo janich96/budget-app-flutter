@@ -48,6 +48,18 @@ class MainShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // «Назад» на Android с любой вкладки сначала возвращает на главную, как принято
+    // в Android; выход из приложения — только с неё (тогда виден предпросмотр рабочего стола).
+    return PopScope(
+      canPop: navigationShell.currentIndex == _Tab.dashboard,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _go(_Tab.dashboard);
+      },
+      child: _commands(context),
+    );
+  }
+
+  Widget _commands(BuildContext context) {
     // Строка меню на macOS и сочетания клавиш на компьютере.
     return DesktopCommands(
       onNewExpense: () => _go(_Tab.add),

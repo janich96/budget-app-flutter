@@ -12,6 +12,7 @@ import 'core/presentation/widgets/app_notice.dart';
 import 'core/l10n/locale_cubit.dart';
 import 'core/currency/currency_cubit.dart';
 import 'core/router/app_router.dart';
+import 'core/platform/keyboard_dismiss.dart';
 import 'features/auth/data/desktop_oauth/desktop_google_oauth.dart';
 import 'features/auth/domain/repositories/i_auth_repository.dart';
 import 'features/auth/presentation/cubit/auth_cubit.dart';
@@ -106,7 +107,9 @@ class MyApp extends StatelessWidget {
                     // Часы (Wear OS, Apple Watch) получают данные с телефона и шлют ему траты.
                     child: PhoneWatchSync(
                       child: UpdatePrompt(
-                        child: FinanceErrorListener(child: TutorialHost(child: child!)),
+                        child: FinanceErrorListener(
+                          child: TutorialHost(child: DismissKeyboardOnTapOutside(child: child!)),
+                        ),
                       ),
                     ),
                   ),

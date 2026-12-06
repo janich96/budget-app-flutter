@@ -124,7 +124,7 @@ class _HistoryTile extends StatelessWidget {
     final positive = remainder >= 0;
     final open = !isPeriodClosed(entry, DateTime.now());
 
-    return AppCard(
+    final card = AppCard(
       padding: const EdgeInsets.all(18),
       onTap: () => _showDetails(context, entry, data),
       child: Column(
@@ -164,6 +164,28 @@ class _HistoryTile extends StatelessWidget {
           ),
         ],
       ),
+    );
+
+    // Правый клик (мышь на компьютере и iPad) — контекстное меню записи, как в настольных
+    // приложениях: те же действия, что в подробностях, без лишнего шага.
+    return MenuAnchor(
+      menuChildren: [
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.edit_rounded),
+          onPressed: () => context.push('/period', extra: entry),
+          child: Text(l10n.edit),
+        ),
+        MenuItemButton(
+          leadingIcon: Icon(Icons.delete_outline_rounded, color: p.danger),
+          onPressed: () => _confirmDelete(context, entry),
+          child: Text(l10n.delete, style: TextStyle(color: p.danger)),
+        ),
+      ],
+      builder: (context, menu, child) => GestureDetector(
+        onSecondaryTapUp: (details) => menu.open(position: details.localPosition),
+        child: child,
+      ),
+      child: card,
     );
   }
 }
