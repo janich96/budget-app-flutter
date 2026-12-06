@@ -51,6 +51,7 @@ dependencies:
   cupertino_ui: ^1.1.7
   package_info_plus: ^10.2.2
   flutter_acrylic: 1.1.4
+  quick_actions: ^1.1.1
 
 dev_dependencies:
   flutter_test:

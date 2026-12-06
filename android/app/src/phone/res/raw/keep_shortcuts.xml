@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Значки быстрых действий плагин quick_actions ищет по имени (lib/core/platform/app_shortcuts.dart):
+     без этого release-сборка вырезала бы их как неиспользуемые. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_shortcut_*" />

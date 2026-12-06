@@ -13,6 +13,7 @@ import 'package:budget_app/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:flutter/gestures.dart' show kSecondaryMouseButton;
+import 'package:flutter/services.dart' show JSONMethodCodec, MethodCall, MethodChannel;
 import 'package:material_ui/material_ui.dart' show MenuAnchor, MenuItemButton, TextField;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -63,6 +64,18 @@ Future<void> _fillEmailForm(WidgetTester tester, {required String email, require
   await tester.enterText(find.byType(TextField).at(0), email);
   await tester.enterText(find.byType(TextField).at(1), password);
 }
+
+/// Ссылку от виджета или ярлыка Flutter получает так же, как от системы: целиком, со схемой.
+Future<void> _openLink(WidgetTester tester, String link) async {
+  await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+    'flutter/navigation',
+    const JSONMethodCodec().encodeMethodCall(MethodCall('pushRouteInformation', {'location': link, 'state': null})),
+    (_) {},
+  );
+  await tester.pumpAndSettle();
+}
+
+String _location() => appRouter.routerDelegate.currentConfiguration.uri.path;
 
 void main() {
   // Очищаем GetIt перед каждым тестом, чтобы избежать ошибок "Already registered"
@@ -200,6 +213,50 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.widgetWithText(MenuItemButton, 'Редактировать'), findsOneWidget);
     expect(find.widgetWithText(MenuItemButton, 'Удалить'), findsOneWidget);
+  });
+
+  testWidgets('The widget button opens its screen right after sign-in', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    await _openLink(tester, 'budgettracker://app/add_entry');
+    expect(_location(), '/login');
+
+    await tester.tap(find.text('Войти через Google'));
+    await tester.pumpAndSettle();
+    expect(_location(), '/add_entry');
+  });
+
+  testWidgets('When signed in, a link opens its screen at once', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Войти через Google'));
+    await tester.pumpAndSettle();
+    expect(_location(), '/dashboard');
+
+    await _openLink(tester, 'budgettracker://app/history');
+    expect(_location(), '/history');
+  });
+
+  testWidgets('Quick actions on the app icon: localized, and the one used to launch opens after sign-in',
+      (tester) async {
+    const channel = MethodChannel('plugins.flutter.io/quick_actions');
+    List<Object?>? items;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'setShortcutItems') items = call.arguments as List<Object?>;
+      // Приложение запущено долгим нажатием на значок → «История».
+      return call.method == 'getLaunchAction' ? 'history' : null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    expect([for (final item in items!) (item! as Map)['localizedTitle']], ['Новая трата', 'История']);
+    expect(_location(), '/login');
+
+    await tester.tap(find.text('Войти через Google'));
+    await tester.pumpAndSettle();
+    expect(_location(), '/history');
   });
 
 }

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/l10n/locale_cubit.dart';
 import '../../../../core/presentation/screens/main_shell.dart' show AppLogo;
+import '../../../../core/router/app_router.dart' show takePendingLocation;
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/auth_failure.dart';
 import '../cubit/auth_cubit.dart';
@@ -109,9 +110,9 @@ class _LoginScreenState extends State<LoginScreen> {
             authenticated: (_) {
               // Предложить сохранить почту и пароль в менеджере паролей.
               if (_action == _Action.email) TextInput.finishAutofillContext();
-              context.go('/dashboard');
+              context.go(takePendingLocation());
             },
-            demoMode: () => context.go('/dashboard'),
+            demoMode: () => context.go(takePendingLocation()),
             error: _onError,
             orElse: () {},
           );

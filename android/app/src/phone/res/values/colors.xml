@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Значки быстрых действий: primaryContainer и onPrimaryContainer. -->
+    <color name="shortcut_background">#E5DEFF</color>
+    <color name="shortcut_foreground">#1A0A6B</color>
+</resources>

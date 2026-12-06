@@ -12,6 +12,7 @@ import 'core/presentation/widgets/app_notice.dart';
 import 'core/l10n/locale_cubit.dart';
 import 'core/currency/currency_cubit.dart';
 import 'core/router/app_router.dart';
+import 'core/platform/app_shortcuts.dart';
 import 'core/platform/keyboard_dismiss.dart';
 import 'features/auth/data/desktop_oauth/desktop_google_oauth.dart';
 import 'features/auth/domain/repositories/i_auth_repository.dart';
@@ -106,9 +107,12 @@ class MyApp extends StatelessWidget {
                   child: AppNoticeHost(
                     // Часы (Wear OS, Apple Watch) получают данные с телефона и шлют ему траты.
                     child: PhoneWatchSync(
-                      child: UpdatePrompt(
-                        child: FinanceErrorListener(
-                          child: TutorialHost(child: DismissKeyboardOnTapOutside(child: child!)),
+                      // Быстрые действия на значке приложения: новая трата и история.
+                      child: AppShortcuts(
+                        child: UpdatePrompt(
+                          child: FinanceErrorListener(
+                            child: TutorialHost(child: DismissKeyboardOnTapOutside(child: child!)),
+                          ),
                         ),
                       ),
                     ),
