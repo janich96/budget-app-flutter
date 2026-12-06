@@ -40,7 +40,8 @@ class WearApp extends StatelessWidget {
             ),
             supportedLocales: const [Locale('ru'), Locale('en')],
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
-            home: const HomeScreen(),
+            // Главный экран — тоже WearRoute: смахивание с него закрывает приложение.
+            onGenerateRoute: (settings) => WearRoute((_) => const HomeScreen(), settings: settings),
           ),
         ),
       ),

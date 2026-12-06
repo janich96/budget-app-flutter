@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,28 +22,26 @@ class WearShape extends InheritedWidget {
   bool updateShouldNotify(WearShape oldWidget) => oldWidget.isRound != isRound;
 }
 
-/// Прокрутка списков коронкой и безелем: MainActivity (wear) передаёт их вращение по каналу
-/// `budget/rotary`, а прокручивается самый верхний из открытых списков.
+/// Прокрутка списков коронкой и безелем. Flutter не получает вращение коронки
+/// (SOURCE_ROTARY_ENCODER), поэтому MainActivity (wear) передаёт его по каналу `budget/rotary`.
+/// Дальше всё во Flutter: прокручивается список открытого сейчас экрана — плавно и со щелчками
+/// вибрации, а на краю списка — с упором, как в нативных списках Wear OS.
 abstract final class RotaryInput {
   static const _channel = MethodChannel('budget/rotary');
-  static final _controllers = <ScrollController>[];
+  static final _lists = <_WearListState>[];
 
   static void initialize() {
     _channel.setMethodCallHandler((call) async {
       if (call.method != 'scroll') return;
       final delta = (call.arguments as num?)?.toDouble() ?? 0;
-      for (final controller in _controllers.reversed) {
-        if (!controller.hasClients) continue;
-        final position = controller.position;
-        controller.jumpTo((position.pixels + delta).clamp(position.minScrollExtent, position.maxScrollExtent));
-        return;
+      for (final list in _lists.reversed) {
+        if (list._receivesRotary) {
+          list._rotate(delta);
+          return;
+        }
       }
     });
   }
-
-  static void _register(ScrollController controller) => _controllers.add(controller);
-
-  static void _unregister(ScrollController controller) => _controllers.remove(controller);
 }
 
 /// Прокручиваемый список экрана часов: отступы под форму экрана и прокрутка коронкой.
@@ -59,19 +55,77 @@ class WearList extends StatefulWidget {
 }
 
 class _WearListState extends State<WearList> {
+  /// Расстояние прокрутки между щелчками вибрации. Шаг безеля Galaxy Watch больше —
+  /// там щёлкает каждый шаг; коронка Pixel Watch шлёт мелкие сдвиги и щёлкает реже.
+  static const _tickDistance = 24.0;
+  static const _rotaryDuration = Duration(milliseconds: 120);
+
   final _controller = ScrollController();
+  ModalRoute<Object?>? _route;
+
+  /// Куда едет список после последнего поворота; null — коронка не крутится.
+  double? _target;
+  int _animation = 0;
+  double _sinceTick = 0;
+
+  /// Упор уже отработан вибрацией — повторяется, только когда список отъедет от края.
+  bool _atLimit = false;
 
   @override
   void initState() {
     super.initState();
-    RotaryInput._register(_controller);
+    _controller.addListener(_onScroll);
+    RotaryInput._lists.add(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
   }
 
   @override
   void dispose() {
-    RotaryInput._unregister(_controller);
+    RotaryInput._lists.remove(this);
     _controller.dispose();
     super.dispose();
+  }
+
+  /// Коронка крутит только список верхнего экрана, а не тот, что под ним.
+  bool get _receivesRotary => mounted && _controller.hasClients && (_route?.isCurrent ?? true);
+
+  void _onScroll() {
+    // Список сдвинули пальцем от края — следующий упор снова отзовётся вибрацией.
+    final position = _controller.position;
+    if (_target == null && position.pixels > position.minScrollExtent && position.pixels < position.maxScrollExtent) {
+      _atLimit = false;
+    }
+  }
+
+  void _rotate(double delta) {
+    final position = _controller.position;
+    final from = _target ?? position.pixels;
+    final wanted = from + delta;
+    final to = wanted.clamp(position.minScrollExtent, position.maxScrollExtent);
+
+    if (to != from) {
+      _atLimit = false;
+      _sinceTick += (to - from).abs();
+      if (_sinceTick >= _tickDistance) {
+        _sinceTick %= _tickDistance;
+        HapticFeedback.selectionClick();
+      }
+      _target = to;
+      final id = ++_animation;
+      _controller.animateTo(to, duration: _rotaryDuration, curve: Curves.easeOutCubic).whenComplete(() {
+        if (id == _animation) _target = null;
+      });
+    }
+    if (wanted != to && !_atLimit) {
+      _atLimit = true;
+      _sinceTick = 0;
+      HapticFeedback.heavyImpact();
+    }
   }
 
   @override
@@ -84,100 +138,209 @@ class _WearListState extends State<WearList> {
   }
 }
 
-/// Экран часов: чёрный фон и жест «смахнуть вправо — назад», как в Wear OS.
-/// На первом экране смахивание закрывает приложение.
-class WearPage extends StatefulWidget {
+/// Экран часов: чёрный фон (OLED, тёмный интерфейс Wear OS) и содержимое.
+/// Смахивание назад — в [WearRoute].
+class WearPage extends StatelessWidget {
   final Widget child;
 
-  /// Рисуется под содержимым и не смещается при смахивании (например, кольцо прогресса).
+  /// Рисуется под содержимым (например, кольцо прогресса).
   final Widget? background;
 
   const WearPage({super.key, required this.child, this.background});
 
   @override
-  State<WearPage> createState() => _WearPageState();
-}
-
-class _WearPageState extends State<WearPage> with SingleTickerProviderStateMixin {
-  late final _settle = AnimationController(vsync: this, duration: const Duration(milliseconds: 180));
-  double _dx = 0;
-  double _from = 0;
-  double _to = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _settle.addListener(() => setState(() => _dx = _from + (_to - _from) * Curves.easeOut.transform(_settle.value)));
-  }
-
-  @override
-  void dispose() {
-    _settle.dispose();
-    super.dispose();
-  }
-
-  Future<void> _animateTo(double target) async {
-    _from = _dx;
-    _to = target;
-    await _settle.forward(from: 0);
-  }
-
-  Future<void> _onDragEnd(DragEndDetails details) async {
-    final width = MediaQuery.sizeOf(context).width;
-    if (_dx > width * 0.3 || (details.primaryVelocity ?? 0) > 700) {
-      await _animateTo(width);
-      if (!mounted) return;
-      final navigator = Navigator.of(context);
-      if (navigator.canPop()) {
-        navigator.pop();
-      } else {
-        await SystemNavigator.pop();
-      }
-    } else {
-      await _animateTo(0);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
     return ColoredBox(
       color: Colors.black,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (widget.background != null) widget.background!,
-          GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onHorizontalDragStart: (_) => _settle.stop(),
-            onHorizontalDragUpdate: (d) => setState(() => _dx = math.max(0, _dx + d.delta.dx)),
-            onHorizontalDragEnd: _onDragEnd,
-            child: Opacity(
-              opacity: (1 - _dx / width).clamp(0.0, 1.0),
-              child: Transform.translate(offset: Offset(_dx, 0), child: Material(type: MaterialType.transparency, child: widget.child)),
-            ),
-          ),
+          if (background case final background?) background,
+          Material(type: MaterialType.transparency, child: child),
         ],
       ),
     );
   }
 }
 
-/// Переход между экранами часов: новый экран выезжает справа.
-class WearRoute<T> extends PageRouteBuilder<T> {
-  WearRoute(WidgetBuilder builder)
-      : super(
-          opaque: true,
-          transitionDuration: const Duration(milliseconds: 220),
-          reverseTransitionDuration: const Duration(milliseconds: 180),
-          pageBuilder: (context, _, __) => builder(context),
-          transitionsBuilder: (context, animation, _, child) => SlideTransition(
-            position: Tween(begin: const Offset(1, 0), end: Offset.zero)
-                .animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
-            child: child,
-          ),
-        );
+/// Маршрут экрана часов, как в Wear OS: новый экран выезжает справа поверх затемнённого
+/// прежнего, а смахивание вправо тянет его обратно — под пальцем виден экран, куда вернёшься.
+/// Жест управляет анимацией самого маршрута (как «назад» на iOS во Flutter), поэтому
+/// системная кнопка «назад» и смахивание выглядят одинаково. На первом экране смахивание
+/// закрывает приложение.
+class WearRoute<T> extends PageRoute<T> {
+  final WidgetBuilder builder;
+
+  WearRoute(this.builder, {super.settings});
+
+  static const _scrim = 0.6;
+
+  @override
+  Color? get barrierColor => null;
+
+  @override
+  String? get barrierLabel => null;
+
+  @override
+  bool get maintainState => true;
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 220);
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 180);
+
+  @override
+  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) =>
+      builder(context);
+
+  @override
+  Widget buildTransitions(
+      BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation, Widget child) {
+    final gesture = navigator!.userGestureInProgressNotifier;
+    return _WearSwipeBack(
+      route: this,
+      child: ValueListenableBuilder(
+        valueListenable: gesture,
+        // Пока ведёт палец — экран идёт за ним без сглаживания.
+        builder: (context, dragging, child) => SlideTransition(
+          position: animation.drive(Tween(begin: const Offset(1, 0), end: Offset.zero)
+              .chain(CurveTween(curve: dragging ? Curves.linear : Curves.easeOutCubic))),
+          child: child,
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            child,
+            // Экран, поверх которого открыт следующий, затемнён; при смахивании — светлеет.
+            IgnorePointer(
+              child: FadeTransition(
+                opacity: secondaryAnimation.drive(Tween(begin: 0, end: _scrim)),
+                child: const ColoredBox(color: Colors.black),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _startUserGesture() => navigator!.didStartUserGesture();
+
+  void _drag(double fraction) => controller!.value -= fraction;
+
+  void _endUserGesture({required bool dismiss}) {
+    final navigator = this.navigator!;
+    final controller = this.controller!;
+    if (dismiss) {
+      navigator.pop();
+    } else {
+      controller.animateTo(1, duration: reverseTransitionDuration, curve: Curves.easeOut);
+    }
+    if (controller.isAnimating) {
+      late AnimationStatusListener listener;
+      listener = (_) {
+        navigator.didStopUserGesture();
+        controller.removeStatusListener(listener);
+      };
+      controller.addStatusListener(listener);
+    } else {
+      navigator.didStopUserGesture();
+    }
+  }
 }
+
+class _WearSwipeBack extends StatefulWidget {
+  final WearRoute<Object?> route;
+  final Widget child;
+
+  const _WearSwipeBack({required this.route, required this.child});
+
+  @override
+  State<_WearSwipeBack> createState() => _WearSwipeBackState();
+}
+
+class _WearSwipeBackState extends State<_WearSwipeBack> with SingleTickerProviderStateMixin {
+  /// Смахивание с первого экрана: 0 — на месте, 1 — уехал (приложение закрывается).
+  late final _exit = AnimationController(vsync: this, duration: const Duration(milliseconds: 180));
+  _Swipe _swipe = _Swipe.none;
+
+  static const _dismissFraction = 0.3;
+  static const _dismissVelocity = 700.0;
+
+  @override
+  void dispose() {
+    _exit.dispose();
+    super.dispose();
+  }
+
+  WearRoute<Object?> get _route => widget.route;
+
+  void _onStart(DragStartDetails _) {
+    final navigator = _route.navigator;
+    if (navigator == null || !_route.isCurrent || navigator.userGestureInProgress) return;
+    if (_route.isFirst) {
+      _exit.stop();
+      _swipe = _Swipe.exit;
+    } else if (_route.animation!.isCompleted) {
+      _route._startUserGesture();
+      _swipe = _Swipe.back;
+    }
+  }
+
+  void _onUpdate(DragUpdateDetails details) {
+    final fraction = details.primaryDelta! / context.size!.width;
+    switch (_swipe) {
+      case _Swipe.exit:
+        _exit.value += fraction;
+      case _Swipe.back:
+        _route._drag(fraction);
+      case _Swipe.none:
+        break;
+    }
+  }
+
+  Future<void> _onEnd(DragEndDetails details) async {
+    final velocity = details.primaryVelocity ?? 0;
+    final swipe = _swipe;
+    _swipe = _Swipe.none;
+    switch (swipe) {
+      case _Swipe.back:
+        final travelled = 1 - _route.animation!.value;
+        _route._endUserGesture(dismiss: travelled > _dismissFraction || velocity > _dismissVelocity);
+      case _Swipe.exit:
+        if (_exit.value > _dismissFraction || velocity > _dismissVelocity) {
+          await _exit.animateTo(1, curve: Curves.easeOut);
+          await SystemNavigator.pop();
+        } else {
+          await _exit.animateBack(0, curve: Curves.easeOut);
+        }
+      case _Swipe.none:
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragStart: _onStart,
+      onHorizontalDragUpdate: _onUpdate,
+      onHorizontalDragEnd: _onEnd,
+      onHorizontalDragCancel: () => _onEnd(DragEndDetails(primaryVelocity: 0)),
+      child: AnimatedBuilder(
+        animation: _exit,
+        builder: (context, child) => Opacity(
+          opacity: 1 - _exit.value,
+          child: FractionalTranslation(translation: Offset(_exit.value, 0), child: child),
+        ),
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+enum _Swipe { none, exit, back }
 
 /// Строка «цвет · название · сумма»: название обрезается многоточием, а длинная
 /// сумма сжимается, но остаётся видна целиком — даже на экране 192 dp.

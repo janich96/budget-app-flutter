@@ -37,7 +37,7 @@ class MainActivity : FlutterActivity() {
 
     /**
      * Flutter не обрабатывает вращение коронки и безеля (SOURCE_ROTARY_ENCODER) —
-     * передаём его в Dart, там им прокручиваются списки (lib/wear/widgets/rotary_scroll.dart).
+     * передаём его в Dart: там прокрутка и вибрация (RotaryInput в lib/wear/widgets/wear_page.dart).
      */
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         val channel = rotaryChannel

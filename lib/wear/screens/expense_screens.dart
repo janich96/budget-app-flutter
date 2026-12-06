@@ -245,7 +245,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
 Future<void> saveWatchExpense(BuildContext context, {required WatchCategory category, required double amount}) async {
   final navigator = Navigator.of(context);
   final ok = await context.store.addExpense(categoryId: category.id, amount: amount);
-  HapticFeedback.mediumImpact();
+  // Успех и ошибка ощущаются по-разному (CONFIRM и REJECT в Android), не глядя на экран.
+  ok ? HapticFeedback.successNotification() : HapticFeedback.errorNotification();
   await navigator.push(WearRoute((_) => _ConfirmationScreen(ok: ok, amount: amount, category: category)));
 }
 

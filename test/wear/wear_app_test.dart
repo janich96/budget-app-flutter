@@ -8,7 +8,9 @@ import 'package:budget_app/features/watch/watch_snapshot.dart';
 import 'package:budget_app/wear/wear_app.dart';
 import 'package:budget_app/wear/wear_bridge.dart';
 import 'package:budget_app/wear/wear_store.dart';
+import 'package:budget_app/wear/widgets/wear_page.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show Scrollable, ScrollableState;
 import 'package:flutter_test/flutter_test.dart';
 
 const _channel = MethodChannel('budget/watch');
@@ -106,5 +108,102 @@ void main() {
     await tester.pumpWidget(WearApp(store: store, isRound: true));
     await tester.pumpAndSettle();
     expect(find.textContaining('Budget Tracker'), findsOneWidget);
+  });
+
+  group('crown and swipe back', () {
+    late List<String> haptics;
+
+    setUp(() {
+      haptics = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform,
+          (call) async {
+        if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments as String);
+        return null;
+      });
+      RotaryInput.initialize();
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null);
+    });
+
+    Future<WearStore> pumpWatch(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(454, 454);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      final store = WearStore(WearBridge());
+      await store.refresh();
+      await tester.pumpWidget(WearApp(store: store, isRound: true));
+      await tester.pumpAndSettle();
+      return store;
+    }
+
+    Future<void> rotate(WidgetTester tester, double delta) async {
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'budget/rotary',
+        const StandardMethodCodec().encodeMethodCall(MethodCall('scroll', delta)),
+        (_) {},
+      );
+      await tester.pumpAndSettle();
+    }
+
+    double homeOffset(WidgetTester tester) =>
+        tester.state<ScrollableState>(find.byType(Scrollable, skipOffstage: false).first).position.pixels;
+
+    testWidgets('the crown scrolls the list with clicks and a single bump at the edge', (tester) async {
+      await pumpWatch(tester);
+
+      await rotate(tester, -40);
+      await rotate(tester, -40);
+      expect(homeOffset(tester), 0);
+      expect(haptics, ['HapticFeedbackType.heavyImpact'], reason: 'упор у края — один раз');
+
+      haptics.clear();
+      await rotate(tester, 30);
+      expect(homeOffset(tester), 30);
+      expect(haptics, ['HapticFeedbackType.selectionClick']);
+
+      haptics.clear();
+      await rotate(tester, -10);
+      expect(homeOffset(tester), 20);
+      expect(haptics, isEmpty, reason: 'щелчок — не чаще, чем через 24 dp');
+    });
+
+    testWidgets('the crown does not scroll the screen hidden under the keypad', (tester) async {
+      await pumpWatch(tester);
+      await tester.tap(find.text('Расход'));
+      await tester.pumpAndSettle();
+
+      await rotate(tester, 60);
+      expect(homeOffset(tester), 0);
+    });
+
+    testWidgets('swiping right reveals the previous screen and goes back', (tester) async {
+      await pumpWatch(tester);
+      await tester.tap(find.text('Расход'));
+      await tester.pumpAndSettle();
+      expect(find.text('Осталось'), findsNothing);
+
+      // Палец ещё ведёт — под экраном ввода уже виден главный.
+      final gesture = await tester.startGesture(const Offset(40, 113));
+      await gesture.moveBy(const Offset(20, 0));
+      await gesture.moveBy(const Offset(30, 0));
+      await tester.pump();
+      expect(find.text('Осталось'), findsOneWidget);
+      expect(find.text('250 ₽'), findsNothing);
+      expect(find.byTooltip('Готово'), findsOneWidget);
+
+      // Отпустил рано — экран вернулся на место.
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(find.text('Осталось'), findsNothing);
+      expect(find.byTooltip('Готово'), findsOneWidget);
+
+      await tester.fling(find.byTooltip('Готово'), const Offset(120, 0), 1000);
+      await tester.pumpAndSettle();
+      expect(find.text('Осталось'), findsOneWidget);
+      expect(find.byTooltip('Готово'), findsNothing);
+    });
   });
 }
