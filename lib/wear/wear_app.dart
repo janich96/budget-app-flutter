@@ -4,6 +4,7 @@ import '../core/currency/app_currency.dart';
 import '../core/currency/money_format.dart';
 import '../core/theme/app_theme.dart';
 import '../features/watch/watch_snapshot.dart';
+import 'screens/expense_screens.dart';
 import 'screens/home_screen.dart';
 import 'wear_store.dart';
 import 'wear_strings.dart';
@@ -41,13 +42,21 @@ class WearApp extends StatelessWidget {
             supportedLocales: const [Locale('ru'), Locale('en')],
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
             // Главный экран — тоже WearRoute: смахивание с него закрывает приложение.
-            onGenerateRoute: (settings) => WearRoute((_) => const HomeScreen(), settings: settings),
+            // Плитка открывает сразу запись траты (/expense) поверх главного экрана —
+            // смахивание назад ведёт на него (android/app/src/wear/.../BudgetTileService.kt).
+            onGenerateRoute: (settings) => switch (settings.name) {
+              expenseRoute => WearRoute((_) => const AmountScreen(), settings: settings),
+              _ => WearRoute((_) => const HomeScreen(), settings: settings),
+            },
           ),
         ),
       ),
     );
   }
 }
+
+/// Экран записи траты — его открывает плитка (WearBudget.EXPENSE_ROUTE в Kotlin).
+const expenseRoute = '/expense';
 
 /// Доступ к [WearStore] из экранов; перестраивает их при каждом изменении данных.
 class WearScope extends InheritedNotifier<WearStore> {

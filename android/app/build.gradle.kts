@@ -93,4 +93,10 @@ dependencies {
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
     // FileProvider: передаёт скачанное обновление системному установщику (только телефон).
     "phoneImplementation"("androidx.core:core-ktx:1.13.1")
+    // Плитка и усложнение «Осталось» на часах (Material 3 Expressive для плиток).
+    "wearImplementation"("androidx.wear.tiles:tiles:1.6.2")
+    "wearImplementation"("androidx.wear.protolayout:protolayout:1.4.2")
+    "wearImplementation"("androidx.wear.protolayout:protolayout-material3:1.4.2")
+    "wearImplementation"("androidx.wear.watchface:watchface-complications-data-source:1.3.0")
+    "wearImplementation"("androidx.concurrent:concurrent-futures:1.3.0")
 }

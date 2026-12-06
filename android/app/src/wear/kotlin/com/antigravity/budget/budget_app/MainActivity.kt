@@ -1,5 +1,6 @@
 package com.antigravity.budget.budget_app
 
+import android.content.Intent
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.ViewConfiguration
@@ -8,6 +9,12 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    companion object {
+        /** Экран, который открыть, — из плитки (BudgetTileService). */
+        const val EXTRA_ROUTE = "budget.route"
+        private val ROUTES = setOf(WearBudget.EXPENSE_ROUTE)
+    }
+
     private var phoneBridge: WearPhoneBridge? = null
     private var rotaryChannel: MethodChannel? = null
 
@@ -27,6 +34,19 @@ class MainActivity : FlutterActivity() {
         phoneBridge?.detach()
         super.onStop()
     }
+
+    /**
+     * Плитка открывает приложение сразу на нужном экране. Её запуск передаёт только extras,
+     * а не deep link, поэтому маршрут берём сами — и только из известных.
+     */
+    override fun getInitialRoute(): String? = routeOf(intent) ?: super.getInitialRoute()
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        routeOf(intent)?.let { flutterEngine?.navigationChannel?.pushRouteInformation(it) }
+    }
+
+    private fun routeOf(intent: Intent?): String? = intent?.getStringExtra(EXTRA_ROUTE)?.takeIf { it in ROUTES }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         phoneBridge?.dispose()

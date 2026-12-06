@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Виджет на главном экране телефона. Язык выбирается по языку приложения
+<!-- Виджет телефона, плитка и усложнение часов. Язык выбирается по языку приложения
      (BudgetSummary.localized), а не системы. -->
 <resources>
     <string name="budget_left">Left to spend</string>
@@ -10,8 +10,10 @@
     <string name="budget_add_expense">Expense</string>
     <string name="budget_add_expense_long">Add expense</string>
     <string name="budget_open_app">Open Budget Tracker to see your budget</string>
+    <string name="budget_open_on_phone">Open Budget Tracker on your phone</string>
     <string name="budget_period_over">The period is over — open the app to start a new one</string>
     <string name="budget_widget_description">How much is left to spend this period</string>
+    <string name="budget_tile_label">Budget</string>
     <string name="budget_preview_amount">$1,240</string>
     <string name="budget_preview_detail">$760 of $2,000 spent</string>
 </resources>

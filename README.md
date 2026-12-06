@@ -73,7 +73,7 @@ again may be needed once.
 - In-app Help section explaining the budget logic
 - Material 3 Expressive design: tonal colours, Roboto Flex, wavy progress indicators, expressive shapes and spring animations; light and dark themes
 - Watch companions for Wear OS and Apple Watch: what is left of the period and of every category, savings,
-  and quick expense entry from the wrist
+  and quick expense entry from the wrist; on Wear OS also a tile and a watch face complication
 - Home screen shortcuts: *New expense* and *History* from a long press on the app icon (Android, iPhone),
   and an Android home screen widget with what is left to spend and a button to record an expense
 - In-app updates for builds downloaded from GitHub Releases (see [Updates](#updates))
@@ -160,6 +160,9 @@ in two taps, while categories, limits, settings and history stay on the phone.
 - **Recording an expense**: *Expense* → amount → category, or tap a category → amount. The amount is counted
   right away; the watch shows how many expenses are still waiting for the phone.
 - **Language and currency** follow the phone app.
+- **Wear OS tile** (*Budget*): what is left with the spending ring and an *Expense* button that opens the keypad.
+- **Wear OS complication** (*Left to spend*) for watch faces: short text, a range that shrinks as you spend,
+  or long text. The tile and the complication update in the background whenever the phone sends new data.
 
 The watch has no sign-in of its own: the phone sends it a ready-made summary and records the expenses
 it receives, in the account or in demo mode — whichever is open on the phone.

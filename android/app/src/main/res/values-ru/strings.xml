@@ -8,8 +8,10 @@
     <string name="budget_add_expense">Расход</string>
     <string name="budget_add_expense_long">Записать трату</string>
     <string name="budget_open_app">Откройте Budget Tracker, чтобы увидеть бюджет</string>
+    <string name="budget_open_on_phone">Откройте Budget Tracker на телефоне</string>
     <string name="budget_period_over">Период закончился — откройте приложение, чтобы начать новый</string>
     <string name="budget_widget_description">Сколько осталось потратить в этом периоде</string>
+    <string name="budget_tile_label">Бюджет</string>
     <string name="budget_preview_amount">12 400 ₽</string>
     <string name="budget_preview_detail">Потрачено 7 600 ₽ из 20 000 ₽</string>
 </resources>

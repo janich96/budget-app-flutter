@@ -110,6 +110,26 @@ void main() {
     expect(find.textContaining('Budget Tracker'), findsOneWidget);
   });
 
+  testWidgets('the tile opens the expense keypad on top of the home screen', (tester) async {
+    tester.view.physicalSize = const Size(454, 454);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    // Так MainActivity передаёт маршрут из плитки (BudgetTileService.kt).
+    tester.binding.platformDispatcher.defaultRouteNameTestValue = expenseRoute;
+    addTearDown(tester.binding.platformDispatcher.clearDefaultRouteNameTestValue);
+
+    final store = WearStore(WearBridge());
+    await store.refresh();
+    await tester.pumpWidget(WearApp(store: store, isRound: true));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Готово'), findsOneWidget);
+    expect(find.text('Осталось'), findsNothing);
+
+    await tester.fling(find.byTooltip('Готово'), const Offset(120, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Осталось'), findsOneWidget);
+  });
+
   group('crown and swipe back', () {
     late List<String> haptics;
 

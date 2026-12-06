@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Значок усложнения «Осталось»: Material Icons account_balance_wallet_rounded.
+     Циферблат сам перекрашивает его в свой цвет. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M9.98 15.98V8.02C9.98 6.89 10.88 6 12 6H21V5.02C21 3.89 20.11 3 18.98 3H5.02C3.89 3 3 3.89 3 5.02V18.98C3 20.11 3.89 21 5.02 21H18.98C20.11 21 21 20.11 21 18.98V18H12C10.88 18 9.98 17.11 9.98 15.98ZM12.98 8.02C12.47 8.02 12 8.44 12 9V15C12 15.56 12.47 15.98 12.98 15.98H21.98V8.02H12.98ZM15.98 13.5C15.19 13.5 14.48 12.84 14.48 12C14.48 11.16 15.19 10.5 15.98 10.5C16.83 10.5 17.48 11.16 17.48 12C17.48 12.84 16.83 13.5 15.98 13.5Z" />
+</vector>

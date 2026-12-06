@@ -71,7 +71,10 @@ class WearPhoneBridge(private val context: Context, messenger: BinaryMessenger) 
                     dataMap.putString(DataLayer.KEY_JSON, json)
                     dataMap.putLong(DataLayer.KEY_TIME, System.currentTimeMillis())
                 }.asPutDataRequest().setUrgent()
-                dataClient.putDataItem(request).replyTo(result)
+                // Трата сразу видна в плитке и усложнениях — ещё до подтверждения телефоном.
+                dataClient.putDataItem(request)
+                    .addOnSuccessListener { WearBudget.requestUpdate(context) }
+                    .replyTo(result)
             }
             "pendingExpenses" ->
                 dataClient.getDataItems(DataLayer.anyNode(DataLayer.EXPENSE_PREFIX), DataClient.FILTER_PREFIX)
