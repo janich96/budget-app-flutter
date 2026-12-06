@@ -38,6 +38,7 @@ Future<void> _enterDemo(WidgetTester tester) async {
   addTearDown(tester.view.reset);
   await tester.pumpWidget(const MyApp());
   await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('Попробовать демо-режим'));
   await tester.tap(find.text('Попробовать демо-режим'));
   await tester.pumpAndSettle();
 }

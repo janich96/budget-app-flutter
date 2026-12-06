@@ -24,7 +24,7 @@ Builds for every platform are attached to every [GitHub Release](../../releases/
 
 ## What It Does
 
-- Google sign-in
+- Sign-in with Google or with email and password (with password reset)
 - Anonymous demo mode
 - Store data in Firebase Firestore per user
 - Manage expense categories
@@ -108,7 +108,9 @@ Changing the period length offers to rescale limits and income proportionally (e
 ### Demo mode vs. account
 
 - **Demo mode** keeps data on the device only (SharedPreferences).
-- **Google sign-in** stores data in Firestore under `users/{uid}` and syncs it across devices. Demo data is not moved to the account.
+- **Signing in** (Google or email and password) stores data in Firestore under `users/{uid}` and syncs it across devices.
+  Demo data is not moved to the account. Google and email are separate accounts unless they share the address:
+  an account created with Google can also get a password through *Forgot password?*.
 
 The same explanation is available inside the app: *Settings → Help → How the app works*.
 
@@ -231,6 +233,8 @@ This app uses Firebase for authentication and cloud storage. Make sure your Fire
 
 - Firebase Authentication enabled
 - Google sign-in enabled
+- Email/Password sign-in enabled (*Authentication → Sign-in method → Email/Password*); otherwise the app answers
+  “Email sign-in is not available yet”
 - Cloud Firestore enabled
 - Correct Android SHA-1 and web OAuth client configuration
 
@@ -238,7 +242,8 @@ This app uses Firebase for authentication and cloud storage. Make sure your Fire
 
 - Web sign-in uses a Firebase popup flow.
 - Android sign-in uses Google Sign-In with Firebase Auth.
-- Windows, macOS and Linux sign in through the system browser (OAuth loopback flow with PKCE).
+- Windows, macOS and Linux sign in with Google through the system browser (OAuth loopback flow with PKCE).
+- Email sign-in uses Firebase Authentication everywhere (the Identity Toolkit REST API on Linux).
 - FlutterFire has no Linux support, so on Linux the app talks to Firebase through its REST APIs
   (Identity Toolkit for sign-in, Firestore REST for data, `lib/core/cloud`). Data and security rules are the same;
   changes made on other devices appear within 30 seconds instead of instantly.

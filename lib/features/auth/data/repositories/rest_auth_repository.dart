@@ -1,11 +1,12 @@
 import 'package:fpdart/fpdart.dart';
+import 'package:http/http.dart' as http;
 
 import '../../../../core/errors/failures.dart';
 import '../../domain/repositories/i_auth_repository.dart';
 import '../desktop_oauth/desktop_google_oauth.dart';
 import '../rest/firebase_rest_auth.dart';
 
-/// Авторизация на Linux: Google в системном браузере, затем Firebase через REST API.
+/// Авторизация на Linux через Firebase REST API: Google (в системном браузере) или почта и пароль.
 class RestAuthRepository implements IAuthRepository {
   final FirebaseRestAuth _auth;
 
@@ -29,6 +30,46 @@ class RestAuthRepository implements IAuthRepository {
     } catch (e) {
       return left(ServerFailure('Google Sign In Error: $e'));
     }
+  }
+
+  @override
+  Future<Either<Failure, AppUser>> signInWithEmail({required String email, required String password}) async {
+    try {
+      return right(_map(await _auth.signInWithPassword(email: email, password: password))!);
+    } catch (e) {
+      return left(_failure(e));
+    }
+  }
+
+  @override
+  Future<Either<Failure, AppUser>> signUpWithEmail({required String email, required String password}) async {
+    try {
+      return right(_map(await _auth.signUpWithPassword(email: email, password: password))!);
+    } catch (e) {
+      return left(_failure(e));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> sendPasswordReset(String email) async {
+    try {
+      await _auth.sendPasswordReset(email);
+      return right(unit);
+    } catch (e) {
+      return left(_failure(e));
+    }
+  }
+
+  static Failure _failure(Object e) {
+    if (e is FirebaseRestAuthException) {
+      final code = e.code == null ? null : authErrorFromRestCode(e.code!);
+      return code == null ? ServerFailure(e.message) : AuthFailure(code, e.message);
+    }
+    // Нет сети, DNS, обрыв соединения: http оборачивает их в ClientException.
+    if (e is http.ClientException) {
+      return AuthFailure(AuthErrorCode.network, '$e');
+    }
+    return ServerFailure('$e');
   }
 
   @override

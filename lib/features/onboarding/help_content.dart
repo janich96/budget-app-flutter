@@ -89,7 +89,7 @@ const _ru = [
   ]),
   HelpSection(Icons.cloud_sync_rounded, 'Демо-режим и аккаунт', [
     '• Демо-режим — данные хранятся только на этом устройстве. Удобно, чтобы попробовать приложение.',
-    '• Вход через Google — данные сохраняются в аккаунте и синхронизируются между телефоном, компьютером и веб-версией.',
+    '• Вход через Google или по почте — данные сохраняются в аккаунте и синхронизируются между телефоном, компьютером и веб-версией.',
     'Данные демо-режима в аккаунт не переносятся: это два разных бюджета. Выйти из аккаунта можно в настройках.',
   ]),
   HelpSection(Icons.help_outline_rounded, 'Частые вопросы', [
@@ -178,7 +178,7 @@ const _en = [
   ]),
   HelpSection(Icons.cloud_sync_rounded, 'Demo mode and account', [
     '• Demo mode — data is stored on this device only. Handy for trying the app.',
-    '• Google sign-in — data is saved to your account and syncs between phone, computer and the web version.',
+    '• Google or email sign-in — data is saved to your account and syncs between phone, computer and the web version.',
     'Demo data is not moved to the account: these are two separate budgets. You can sign out in Settings.',
   ]),
   HelpSection(Icons.help_outline_rounded, 'FAQ', [

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/auth/domain/auth_failure.dart';
 import '../currency/app_currency.dart';
 
 enum AppLanguage { ru, en }
@@ -41,6 +42,108 @@ class AppLocalizations {
   String get tryDemoMode => switch (language) {
         AppLanguage.ru => 'Попробовать демо-режим',
         AppLanguage.en => 'Try demo mode',
+      };
+
+  // Вход по почте и паролю.
+  String get orSignInWithEmail => switch (language) {
+        AppLanguage.ru => 'или по почте',
+        AppLanguage.en => 'or with email',
+      };
+  String get emailLabel => switch (language) {
+        AppLanguage.ru => 'Почта',
+        AppLanguage.en => 'Email',
+      };
+  String get passwordLabel => switch (language) {
+        AppLanguage.ru => 'Пароль',
+        AppLanguage.en => 'Password',
+      };
+  String get signInAction => switch (language) {
+        AppLanguage.ru => 'Войти',
+        AppLanguage.en => 'Sign in',
+      };
+  String get createAccount => switch (language) {
+        AppLanguage.ru => 'Создать аккаунт',
+        AppLanguage.en => 'Create account',
+      };
+  String get noAccountYet => switch (language) {
+        AppLanguage.ru => 'Нет аккаунта? Создать',
+        AppLanguage.en => 'No account? Create one',
+      };
+  String get haveAccountAlready => switch (language) {
+        AppLanguage.ru => 'Уже есть аккаунт? Войти',
+        AppLanguage.en => 'Have an account? Sign in',
+      };
+  String get forgotPassword => switch (language) {
+        AppLanguage.ru => 'Забыли пароль?',
+        AppLanguage.en => 'Forgot password?',
+      };
+  String get showPassword => switch (language) {
+        AppLanguage.ru => 'Показать пароль',
+        AppLanguage.en => 'Show password',
+      };
+  String get hidePassword => switch (language) {
+        AppLanguage.ru => 'Скрыть пароль',
+        AppLanguage.en => 'Hide password',
+      };
+  String get newPasswordHint => switch (language) {
+        AppLanguage.ru => 'Не короче 6 символов',
+        AppLanguage.en => 'At least 6 characters',
+      };
+  String get enterValidEmail => switch (language) {
+        AppLanguage.ru => 'Введите адрес почты',
+        AppLanguage.en => 'Enter your email address',
+      };
+  String get enterEmailForReset => switch (language) {
+        AppLanguage.ru => 'Введите почту — пришлём на неё ссылку для сброса пароля',
+        AppLanguage.en => 'Enter your email and we will send a password reset link',
+      };
+  String get enterPassword => switch (language) {
+        AppLanguage.ru => 'Введите пароль',
+        AppLanguage.en => 'Enter your password',
+      };
+  String get passwordTooShort => switch (language) {
+        AppLanguage.ru => 'Пароль должен быть не короче 6 символов',
+        AppLanguage.en => 'The password must be at least 6 characters',
+      };
+  String passwordResetSent(String email) => switch (language) {
+        AppLanguage.ru =>
+          'Если аккаунт с адресом $email существует, на него придёт письмо со ссылкой для сброса пароля',
+        AppLanguage.en => 'If an account with $email exists, a password reset link is on its way',
+      };
+
+  /// Понятное объяснение ошибки входа.
+  String authError(AuthErrorCode code) => switch (code) {
+        AuthErrorCode.invalidEmail => switch (language) {
+            AppLanguage.ru => 'Неверный адрес почты',
+            AppLanguage.en => 'The email address is not valid',
+          },
+        AuthErrorCode.invalidCredentials => switch (language) {
+            AppLanguage.ru => 'Неверная почта или пароль',
+            AppLanguage.en => 'Wrong email or password',
+          },
+        AuthErrorCode.emailInUse => switch (language) {
+            AppLanguage.ru =>
+              'Аккаунт с этой почтой уже есть. Войдите в него — или через Google, если создавали его так',
+            AppLanguage.en =>
+              'An account with this email already exists. Sign in to it, or use Google if you created it that way',
+          },
+        AuthErrorCode.weakPassword => passwordTooShort,
+        AuthErrorCode.userDisabled => switch (language) {
+            AppLanguage.ru => 'Этот аккаунт отключён',
+            AppLanguage.en => 'This account has been disabled',
+          },
+        AuthErrorCode.tooManyRequests => switch (language) {
+            AppLanguage.ru => 'Слишком много попыток. Попробуйте чуть позже',
+            AppLanguage.en => 'Too many attempts. Try again a bit later',
+          },
+        AuthErrorCode.network => switch (language) {
+            AppLanguage.ru => 'Нет соединения с интернетом',
+            AppLanguage.en => 'No internet connection',
+          },
+        AuthErrorCode.emailSignInDisabled => switch (language) {
+            AppLanguage.ru => 'Вход по почте пока недоступен',
+            AppLanguage.en => 'Email sign-in is not available yet',
+          },
       };
 
   String get russian => 'Русский';
@@ -894,9 +997,9 @@ class AppLocalizations {
 
   String get tourDemoBody => switch (language) {
         AppLanguage.ru =>
-          'Данные хранятся только на этом устройстве. Чтобы они были на всех устройствах, войдите через Google (данные демо-режима в аккаунт не переносятся). Дальше — короткое обучение: приложение проведёт вас по нужным экранам и поможет всё настроить.',
+          'Данные хранятся только на этом устройстве. Чтобы они были на всех устройствах, войдите в аккаунт — через Google или по почте (данные демо-режима в аккаунт не переносятся). Дальше — короткое обучение: приложение проведёт вас по нужным экранам и поможет всё настроить.',
         AppLanguage.en =>
-          'Data is stored on this device only. To keep it on all your devices, sign in with Google (demo data is not moved to the account). Next comes a short tutorial: the app walks you through the right screens and helps you set everything up.',
+          'Data is stored on this device only. To keep it on all your devices, sign in with Google or email (demo data is not moved to the account). Next comes a short tutorial: the app walks you through the right screens and helps you set everything up.',
       };
 
   String get tourAccountTitle => switch (language) {

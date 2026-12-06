@@ -66,6 +66,43 @@ class FirebaseAuthRepository implements IAuthRepository {
   }
 
   @override
+  Future<Either<Failure, AppUser>> signInWithEmail({required String email, required String password}) =>
+      _emailAuth(() => _firebaseAuth.signInWithEmailAndPassword(email: email, password: password));
+
+  @override
+  Future<Either<Failure, AppUser>> signUpWithEmail({required String email, required String password}) =>
+      _emailAuth(() => _firebaseAuth.createUserWithEmailAndPassword(email: email, password: password));
+
+  Future<Either<Failure, AppUser>> _emailAuth(Future<UserCredential> Function() action) async {
+    try {
+      final user = (await action()).user;
+      if (user != null) return right(_mapFirebaseUser(user)!);
+      return left(const ServerFailure('Failed to sign in.'));
+    } catch (e) {
+      return left(_failure(e));
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> sendPasswordReset(String email) async {
+    try {
+      await _firebaseAuth.sendPasswordResetEmail(email: email);
+      return right(unit);
+    } catch (e) {
+      return left(_failure(e));
+    }
+  }
+
+  static Failure _failure(Object e) {
+    if (e is FirebaseAuthException) {
+      final code = authErrorFromFirebaseCode(e.code);
+      if (code != null) return AuthFailure(code, e.message ?? e.code);
+      return ServerFailure(e.message ?? e.code);
+    }
+    return ServerFailure('$e');
+  }
+
+  @override
   Future<Either<Failure, AppUser>> signInAnonymously() async {
     try {
       final cred = await _firebaseAuth.signInAnonymously();
@@ -82,8 +119,13 @@ class FirebaseAuthRepository implements IAuthRepository {
   @override
   Future<Either<Failure, Unit>> signOut() async {
     try {
-      if (!kIsWeb && !usesDesktopGoogleOAuth) {
-        await GoogleSignIn.instance.signOut();
+      final viaGoogle =
+          _firebaseAuth.currentUser?.providerData.any((p) => p.providerId == GoogleAuthProvider.PROVIDER_ID) ?? false;
+      if (viaGoogle && !kIsWeb && !usesDesktopGoogleOAuth) {
+        // Сбой выхода из Google не должен мешать выйти из аккаунта приложения.
+        try {
+          await GoogleSignIn.instance.signOut();
+        } catch (_) {}
       }
       await _firebaseAuth.signOut();
       return right(unit);

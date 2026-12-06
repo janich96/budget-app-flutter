@@ -61,7 +61,11 @@ class RestAuthUser {
 
 class FirebaseRestAuthException implements Exception {
   final String message;
-  const FirebaseRestAuthException(this.message);
+
+  /// Код ошибки Identity Toolkit, например `EMAIL_EXISTS` или `INVALID_LOGIN_CREDENTIALS`.
+  final String? code;
+
+  const FirebaseRestAuthException(this.message, {this.code});
 
   @override
   String toString() => message;
@@ -129,6 +133,35 @@ class FirebaseRestAuth {
       refreshToken: json['refreshToken'] as String,
       expiresAt: _expiry(json['expiresIn']),
     ));
+  }
+
+  Future<RestAuthUser> signInWithPassword({required String email, required String password}) =>
+      _emailAuth('/v1/accounts:signInWithPassword', email: email, password: password);
+
+  /// Создаёт аккаунт с почтой и паролем и входит в него.
+  Future<RestAuthUser> signUpWithPassword({required String email, required String password}) =>
+      _emailAuth('/v1/accounts:signUp', email: email, password: password);
+
+  Future<RestAuthUser> _emailAuth(String path, {required String email, required String password}) async {
+    final json = await _post(
+      Uri.https('identitytoolkit.googleapis.com', path, {'key': _apiKey}),
+      jsonBody: {'email': email, 'password': password, 'returnSecureToken': true},
+    );
+    return _setUser(RestAuthUser(
+      uid: json['localId'] as String,
+      email: json['email'] as String? ?? email,
+      displayName: json['displayName'] as String?,
+      idToken: json['idToken'] as String,
+      refreshToken: json['refreshToken'] as String,
+      expiresAt: _expiry(json['expiresIn']),
+    ));
+  }
+
+  Future<void> sendPasswordReset(String email) async {
+    await _post(
+      Uri.https('identitytoolkit.googleapis.com', '/v1/accounts:sendOobCode', {'key': _apiKey}),
+      jsonBody: {'requestType': 'PASSWORD_RESET', 'email': email},
+    );
   }
 
   Future<RestAuthUser> signInAnonymously() async {
@@ -212,7 +245,12 @@ class FirebaseRestAuth {
     if (response.statusCode != 200 || json is! Map<String, dynamic>) {
       final error = json is Map ? json['error'] : null;
       final message = error is Map ? error['message'] : null;
-      throw FirebaseRestAuthException('Firebase Auth error ${response.statusCode}: ${message ?? response.body}');
+      // «WEAK_PASSWORD : Password should be at least 6 characters» → WEAK_PASSWORD.
+      final code = message is String ? message.split(RegExp(r'[\s:]')).first : null;
+      throw FirebaseRestAuthException(
+        'Firebase Auth error ${response.statusCode}: ${message ?? response.body}',
+        code: code,
+      );
     }
     return json;
   }

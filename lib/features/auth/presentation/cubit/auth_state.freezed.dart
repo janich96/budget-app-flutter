@@ -167,7 +167,7 @@ extension AuthStatePatterns on AuthState {
     TResult Function()? loading,
     TResult Function(AppUser user)? authenticated,
     TResult Function()? demoMode,
-    TResult Function(String message)? error,
+    TResult Function(String message, AuthErrorCode? code)? error,
     required TResult orElse(),
   }) {
     final _that = this;
@@ -181,7 +181,7 @@ extension AuthStatePatterns on AuthState {
       case _DemoMode() when demoMode != null:
         return demoMode();
       case _Error() when error != null:
-        return error(_that.message);
+        return error(_that.message, _that.code);
       case _:
         return orElse();
     }
@@ -206,7 +206,7 @@ extension AuthStatePatterns on AuthState {
     required TResult Function() loading,
     required TResult Function(AppUser user) authenticated,
     required TResult Function() demoMode,
-    required TResult Function(String message) error,
+    required TResult Function(String message, AuthErrorCode? code) error,
   }) {
     final _that = this;
     switch (_that) {
@@ -219,7 +219,7 @@ extension AuthStatePatterns on AuthState {
       case _DemoMode():
         return demoMode();
       case _Error():
-        return error(_that.message);
+        return error(_that.message, _that.code);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -243,7 +243,7 @@ extension AuthStatePatterns on AuthState {
     TResult? Function()? loading,
     TResult? Function(AppUser user)? authenticated,
     TResult? Function()? demoMode,
-    TResult? Function(String message)? error,
+    TResult? Function(String message, AuthErrorCode? code)? error,
   }) {
     final _that = this;
     switch (_that) {
@@ -256,7 +256,7 @@ extension AuthStatePatterns on AuthState {
       case _DemoMode() when demoMode != null:
         return demoMode();
       case _Error() when error != null:
-        return error(_that.message);
+        return error(_that.message, _that.code);
       case _:
         return null;
     }
@@ -386,9 +386,10 @@ class _DemoMode implements AuthState {
 /// @nodoc
 
 class _Error implements AuthState {
-  const _Error(this.message);
+  const _Error(this.message, {this.code});
 
   final String message;
+  final AuthErrorCode? code;
 
   /// Create a copy of AuthState
   /// with the given fields replaced by the non-null parameter values.
@@ -401,17 +402,18 @@ class _Error implements AuthState {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is _Error &&
-            (identical(other.message, message) || other.message == message));
+            (identical(other.message, message) || other.message == message) &&
+            (identical(other.code, code) || other.code == code));
   }
 
   @override
   int get hashCode {
-    return Object.hash(runtimeType, message);
+    return Object.hash(runtimeType, message, code);
   }
 
   @override
   String toString() {
-    return 'AuthState.error(message: $message)';
+    return 'AuthState.error(message: $message, code: $code)';
   }
 }
 
@@ -419,7 +421,7 @@ class _Error implements AuthState {
 abstract mixin class _$ErrorCopyWith<$Res> implements $AuthStateCopyWith<$Res> {
   factory _$ErrorCopyWith(_Error value, $Res Function(_Error) _then) = __$ErrorCopyWithImpl;
   @useResult
-  $Res call({String message});
+  $Res call({String message, AuthErrorCode? code});
 }
 
 /// @nodoc
@@ -434,12 +436,17 @@ class __$ErrorCopyWithImpl<$Res> implements _$ErrorCopyWith<$Res> {
   @pragma('vm:prefer-inline')
   $Res call({
     Object? message = null,
+    Object? code = freezed,
   }) {
     return _then(_Error(
       null == message
           ? _self.message
           : message // ignore: cast_nullable_to_non_nullable
               as String,
+      code: freezed == code
+          ? _self.code
+          : code // ignore: cast_nullable_to_non_nullable
+              as AuthErrorCode?,
     ));
   }
 }

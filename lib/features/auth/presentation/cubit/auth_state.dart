@@ -8,10 +8,13 @@ abstract class AuthState with _$AuthState {
   const factory AuthState.initial() = _Initial;
   const factory AuthState.loading() = _Loading;
 
-  /// Авторизованный пользователь (Google)
+  /// Авторизованный пользователь (Google или почта)
   const factory AuthState.authenticated(AppUser user) = _Authenticated;
 
   /// Гость / Демо-режим (Локальное хранилище)
   const factory AuthState.demoMode() = _DemoMode;
-  const factory AuthState.error(String message) = _Error;
+
+  /// [code] — причина, которую экран входа объясняет на языке пользователя;
+  /// без него показывается [message] как есть.
+  const factory AuthState.error(String message, {AuthErrorCode? code}) = _Error;
 }
