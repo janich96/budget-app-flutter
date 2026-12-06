@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -54,18 +57,23 @@ class WearList extends StatefulWidget {
   State<WearList> createState() => _WearListState();
 }
 
-class _WearListState extends State<WearList> {
+class _WearListState extends State<WearList> with SingleTickerProviderStateMixin {
   /// Расстояние прокрутки между щелчками вибрации. Шаг безеля Galaxy Watch больше —
   /// там щёлкает каждый шаг; коронка Pixel Watch шлёт мелкие сдвиги и щёлкает реже.
   static const _tickDistance = 24.0;
-  static const _rotaryDuration = Duration(milliseconds: 120);
+
+  /// Постоянная времени, с которой список догоняет коронку (в секундах): за кадр он проходит
+  /// долю 1 − e^(−dt/τ) оставшегося пути. Список идёт вслед за коронкой без задержки,
+  /// а крупные шаги безеля и редкие сдвиги при медленном вращении сглаживаются.
+  static const _followTime = 0.035;
 
   final _controller = ScrollController();
+  late final Ticker _follower = createTicker(_follow);
   ModalRoute<Object?>? _route;
 
   /// Куда едет список после последнего поворота; null — коронка не крутится.
   double? _target;
-  int _animation = 0;
+  Duration? _lastFrame;
   double _sinceTick = 0;
 
   /// Упор уже отработан вибрацией — повторяется, только когда список отъедет от края.
@@ -87,6 +95,7 @@ class _WearListState extends State<WearList> {
   @override
   void dispose() {
     RotaryInput._lists.remove(this);
+    _follower.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -104,6 +113,8 @@ class _WearListState extends State<WearList> {
 
   void _rotate(double delta) {
     final position = _controller.position;
+    // Список ещё летит после смахивания — останавливаем: дальше его ведёт коронка.
+    if (_target == null && position.isScrollingNotifier.value) _controller.jumpTo(position.pixels);
     final from = _target ?? position.pixels;
     final wanted = from + delta;
     final to = wanted.clamp(position.minScrollExtent, position.maxScrollExtent);
@@ -115,17 +126,41 @@ class _WearListState extends State<WearList> {
         _sinceTick %= _tickDistance;
         HapticFeedback.selectionClick();
       }
+      // Не анимация на каждый поворот: коронка шлёт события чаще, чем рисуются кадры, и
+      // новая анимация отменяла бы прежнюю раньше, чем та сдвинет список. Здесь только
+      // цель, а двигает список [_follow] — каждый кадр.
       _target = to;
-      final id = ++_animation;
-      _controller.animateTo(to, duration: _rotaryDuration, curve: Curves.easeOutCubic).whenComplete(() {
-        if (id == _animation) _target = null;
-      });
+      if (!_follower.isActive) _follower.start();
     }
     if (wanted != to && !_atLimit) {
       _atLimit = true;
       _sinceTick = 0;
       HapticFeedback.heavyImpact();
     }
+  }
+
+  void _follow(Duration elapsed) {
+    final target = _target;
+    if (target == null || !_controller.hasClients) return _stopFollowing();
+    final position = _controller.position;
+    // Список взяли пальцем — коронка ему не мешает.
+    if (position.isScrollingNotifier.value) return _stopFollowing();
+
+    final last = _lastFrame;
+    _lastFrame = elapsed;
+    final dt = last == null ? 1 / 60 : (elapsed - last).inMicroseconds / Duration.microsecondsPerSecond;
+    final remaining = target - position.pixels;
+    if (remaining.abs() < 0.5) {
+      _controller.jumpTo(target);
+      return _stopFollowing();
+    }
+    _controller.jumpTo(position.pixels + remaining * (1 - math.exp(-dt / _followTime)));
+  }
+
+  void _stopFollowing() {
+    _target = null;
+    _lastFrame = null;
+    _follower.stop();
   }
 
   @override

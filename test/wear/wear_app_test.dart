@@ -190,6 +190,28 @@ void main() {
       expect(haptics, isEmpty, reason: 'щелчок — не чаще, чем через 24 dp');
     });
 
+    testWidgets('the list follows the crown while it turns, not after it stops', (tester) async {
+      await pumpWatch(tester);
+
+      // Коронка шлёт сдвиги каждый кадр (и чаще): список должен ехать в каждом кадре.
+      var previous = homeOffset(tester);
+      for (var i = 0; i < 5; i++) {
+        for (var j = 0; j < 2; j++) {
+          await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+            'budget/rotary',
+            const StandardMethodCodec().encodeMethodCall(MethodCall('scroll', 3.0)),
+            (_) {},
+          );
+        }
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(homeOffset(tester), greaterThan(previous), reason: 'кадр $i');
+        previous = homeOffset(tester);
+      }
+
+      await tester.pumpAndSettle();
+      expect(homeOffset(tester), 30);
+    });
+
     testWidgets('the crown does not scroll the screen hidden under the keypad', (tester) async {
       await pumpWatch(tester);
       await tester.tap(find.text('Расход'));
