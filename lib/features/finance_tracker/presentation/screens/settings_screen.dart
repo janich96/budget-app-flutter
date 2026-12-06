@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../../update/presentation/update_widgets.dart';
+
 import '../../../../core/currency/app_currency.dart';
 import '../../../../core/currency/currency_cubit.dart';
 import '../../../../core/currency/money_format.dart';
@@ -58,6 +60,7 @@ class SettingsScreen extends StatelessWidget {
               icon: Icons.info_outline_rounded,
               children: [
                 ListTile(title: Text(l10n.appName), subtitle: Text(l10n.madeWithLove), trailing: const _AppVersion()),
+                const UpdateTile(),
               ],
             ),
           ];

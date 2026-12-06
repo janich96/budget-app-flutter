@@ -6,6 +6,9 @@ on:
       - master
   workflow_dispatch:
 
+# Обновление из приложения (lib/features/update): сборки, кроме часов, получают репозиторий
+# с релизами и свой номер (UPDATE_REPO, RELEASE_BUILD) — по ним приложение узнаёт о новых версиях.
+
 concurrency:
   group: build-apps-${{ github.ref }}
   cancel-in-progress: true
@@ -47,7 +50,7 @@ jobs:
       # Телефон и часы — два flavor одного проекта (android/app/build.gradle.kts):
       # один applicationId и одна подпись, иначе Wearable Data Layer их не свяжет.
       - name: Build phone APK
-        run: flutter build apk --release --flavor phone --build-number=${{ github.run_number }}
+        run: flutter build apk --release --flavor phone --build-number=${{ github.run_number }} --dart-define=UPDATE_REPO=${{ github.repository }} --dart-define=RELEASE_BUILD=${{ github.run_number }}
 
       - name: Build Wear OS APK
         run: flutter build apk --release --flavor wear -t lib/main_wear.dart --build-number=${{ github.run_number }}
@@ -83,6 +86,7 @@ jobs:
         run: |
           if (-not $env:DESKTOP_GOOGLE_CLIENT_ID) { Write-Output "::warning::DESKTOP_GOOGLE_* secrets are not set: Google sign-in will be unavailable." }
           flutter build windows --release --build-number=${{ github.run_number }} `
+            --dart-define=UPDATE_REPO=${{ github.repository }} --dart-define=RELEASE_BUILD=${{ github.run_number }} `
             "--dart-define=DESKTOP_GOOGLE_CLIENT_ID=$env:DESKTOP_GOOGLE_CLIENT_ID" `
             "--dart-define=DESKTOP_GOOGLE_CLIENT_SECRET=$env:DESKTOP_GOOGLE_CLIENT_SECRET"
 
@@ -131,6 +135,7 @@ jobs:
             echo "::warning::DESKTOP_GOOGLE_* secrets are not set: Google sign-in will be unavailable."
           fi
           flutter build macos --release --build-number=${{ github.run_number }} \
+            --dart-define=UPDATE_REPO=${{ github.repository }} --dart-define=RELEASE_BUILD=${{ github.run_number }} \
             "--dart-define=DESKTOP_GOOGLE_CLIENT_ID=$DESKTOP_GOOGLE_CLIENT_ID" \
             "--dart-define=DESKTOP_GOOGLE_CLIENT_SECRET=$DESKTOP_GOOGLE_CLIENT_SECRET"
 
@@ -178,6 +183,7 @@ jobs:
             echo "::warning::DESKTOP_GOOGLE_* secrets are not set: Google sign-in will be unavailable."
           fi
           flutter build linux --release --build-number=${{ github.run_number }} \
+            --dart-define=UPDATE_REPO=${{ github.repository }} --dart-define=RELEASE_BUILD=${{ github.run_number }} \
             "--dart-define=DESKTOP_GOOGLE_CLIENT_ID=$DESKTOP_GOOGLE_CLIENT_ID" \
             "--dart-define=DESKTOP_GOOGLE_CLIENT_SECRET=$DESKTOP_GOOGLE_CLIENT_SECRET"
 
@@ -242,7 +248,7 @@ jobs:
       # Без платного Apple Developer Program подписать сборку для раздачи нельзя:
       # собираем без подписи, а подписывает пользователь при установке (AltStore, Sideloadly, Xcode).
       - name: Build iOS app (unsigned)
-        run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }}
+        run: flutter build ios --release --no-codesign --build-number=${{ github.run_number }} --dart-define=UPDATE_REPO=${{ github.repository }} --dart-define=RELEASE_BUILD=${{ github.run_number }}
 
       - name: Package unsigned IPA
         run: |

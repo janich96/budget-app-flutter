@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Папка, куда Dart-часть скачивает обновление (update_installer_io.dart). -->
+<paths>
+    <cache-path name="updates" path="budget-update/" />
+</paths>

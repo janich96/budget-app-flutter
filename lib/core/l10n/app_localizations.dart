@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/domain/auth_failure.dart';
+import '../../features/update/domain/app_update.dart' show UpdateError;
 import '../currency/app_currency.dart';
 
 enum AppLanguage { ru, en }
@@ -1333,6 +1334,98 @@ class AppLocalizations {
   String get menuSelectAll => switch (language) {
         AppLanguage.ru => 'Выбрать все',
         AppLanguage.en => 'Select All',
+      };
+
+  // Обновление приложения, скачанного не из магазина (lib/features/update).
+  String get updateAvailable => switch (language) {
+        AppLanguage.ru => 'Доступно обновление',
+        AppLanguage.en => 'Update available',
+      };
+  String updateAvailableMessage(String version) => switch (language) {
+        AppLanguage.ru => 'Вышла новая версия Budget Tracker — $version. Обновить сейчас?',
+        AppLanguage.en => 'Budget Tracker $version is out. Update now?',
+      };
+  String updateAvailableVersion(String version) => switch (language) {
+        AppLanguage.ru => 'Доступна версия $version',
+        AppLanguage.en => 'Version $version is available',
+      };
+  String get updateNow => switch (language) {
+        AppLanguage.ru => 'Обновить',
+        AppLanguage.en => 'Update',
+      };
+  String get updateLater => switch (language) {
+        AppLanguage.ru => 'Позже',
+        AppLanguage.en => 'Later',
+      };
+  String get updateHide => switch (language) {
+        AppLanguage.ru => 'Скрыть',
+        AppLanguage.en => 'Hide',
+      };
+  String get updateDone => switch (language) {
+        AppLanguage.ru => 'Готово',
+        AppLanguage.en => 'Done',
+      };
+  String get checkForUpdates => switch (language) {
+        AppLanguage.ru => 'Проверить обновления',
+        AppLanguage.en => 'Check for updates',
+      };
+  String get upToDate => switch (language) {
+        AppLanguage.ru => 'Установлена последняя версия',
+        AppLanguage.en => 'You have the latest version',
+      };
+  String downloadingUpdate(int percent) => switch (language) {
+        AppLanguage.ru => 'Загрузка обновления… $percent%',
+        AppLanguage.en => 'Downloading the update… $percent%',
+      };
+  String get updateRestarting => switch (language) {
+        AppLanguage.ru => 'Устанавливаем обновление. Приложение закроется и откроется уже новым',
+        AppLanguage.en => 'Installing the update. The app will close and reopen with the new version',
+      };
+  String get updateInstall => switch (language) {
+        AppLanguage.ru => 'Установить',
+        AppLanguage.en => 'Install',
+      };
+  String get updateReadyAndroid => switch (language) {
+        AppLanguage.ru => 'Обновление скачано. Подтвердите установку в открывшемся окне',
+        AppLanguage.en => 'The update is downloaded. Confirm the installation in the system window',
+      };
+  String get updateReadyLinux => switch (language) {
+        AppLanguage.ru =>
+          'Обновление открыто в «Центре приложений» — нажмите там «Установить», затем перезапустите приложение',
+        AppLanguage.en => 'The update is open in your software center. Click Install there, then restart the app',
+      };
+  String get updateReadyDiskImage => switch (language) {
+        AppLanguage.ru =>
+          'Открыт образ диска с новой версией. Закройте приложение и перетащите Budget Tracker в «Программы» с заменой',
+        AppLanguage.en =>
+          'The disk image with the new version is open. Quit the app and drag Budget Tracker to Applications, replacing the old one',
+      };
+  String get updateIosHint => switch (language) {
+        AppLanguage.ru => 'Скачайте новую версию и установите её так же, как текущую — через AltStore или Sideloadly',
+        AppLanguage.en =>
+          'Download the new version and install it the same way as this one, with AltStore or Sideloadly',
+      };
+  String get openDownloadPage => switch (language) {
+        AppLanguage.ru => 'Открыть страницу загрузки',
+        AppLanguage.en => 'Open download page',
+      };
+  String get updateRetry => switch (language) {
+        AppLanguage.ru => 'Повторить',
+        AppLanguage.en => 'Retry',
+      };
+  String updateError(UpdateError error) => switch (error) {
+        UpdateError.network => switch (language) {
+            AppLanguage.ru => 'Не удалось связаться с сервером обновлений. Проверьте подключение к интернету',
+            AppLanguage.en => 'Could not reach the update server. Check your internet connection',
+          },
+        UpdateError.corrupted => switch (language) {
+            AppLanguage.ru => 'Файл обновления скачался с ошибкой. Попробуйте ещё раз',
+            AppLanguage.en => 'The update file was damaged while downloading. Please try again',
+          },
+        UpdateError.installFailed => switch (language) {
+            AppLanguage.ru => 'Не удалось запустить установку. Скачайте новую версию со страницы загрузки',
+            AppLanguage.en => 'Could not start the installation. Download the new version from the download page',
+          },
       };
 
   /// Трата, записанная на часах и сохранённая телефоном.

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/di/injection.dart';
 import 'core/platform/firebase_support.dart';
@@ -18,6 +19,8 @@ import 'features/finance_tracker/domain/repositories/i_finance_repository.dart';
 import 'features/finance_tracker/presentation/cubit/finance_cubit.dart';
 import 'features/finance_tracker/presentation/widgets/finance_error_listener.dart';
 import 'features/onboarding/tutorial/tutorial_overlay.dart';
+import 'features/update/presentation/update_cubit.dart';
+import 'features/update/presentation/update_widgets.dart';
 import 'features/watch/phone_watch_sync.dart';
 import 'core/theme/theme_cubit.dart';
 import 'core/theme/app_theme.dart';
@@ -74,6 +77,10 @@ class MyApp extends StatelessWidget {
         BlocProvider(
           create: (_) => AuthCubit(getIt<IAuthRepository>()),
         ),
+        // Обновление сборок, скачанных с GitHub (не из магазина).
+        BlocProvider(
+          create: (_) => UpdateCubit(getIt<SharedPreferences>()),
+        ),
         BlocProvider(
           create: (_) => FinanceCubit(
             getIt<IFinanceRepository>(),
@@ -98,7 +105,9 @@ class MyApp extends StatelessWidget {
                   child: AppNoticeHost(
                     // Часы (Wear OS, Apple Watch) получают данные с телефона и шлют ему траты.
                     child: PhoneWatchSync(
-                      child: FinanceErrorListener(child: TutorialHost(child: child!)),
+                      child: UpdatePrompt(
+                        child: FinanceErrorListener(child: TutorialHost(child: child!)),
+                      ),
                     ),
                   ),
                 ),

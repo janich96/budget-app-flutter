@@ -22,6 +22,39 @@ Builds for every platform are attached to every [GitHub Release](../../releases/
   `flatpak install --user budget-app-linux-x64.flatpak`. Flatpak downloads the GNOME runtime from
   [Flathub](https://flathub.org/setup) on first install. Remove with `flatpak uninstall com.antigravity.budget.budget_app`.
 
+### Updates
+
+Builds from GitHub Releases update themselves: on launch (at most every 12 hours) and in
+*Settings → About → Check for updates* the app looks at the latest release and offers the new version.
+
+| Platform | How the update is installed |
+| --- | --- |
+| Android | The APK is downloaded and opened in the system installer. The first time Android asks to allow installing apps from Budget Tracker. |
+| Windows | The installer runs silently and starts the app again. |
+| macOS | The app replaces itself in *Applications* and restarts. If it cannot (no write access, started from the disk image or *Downloads*), it opens the new disk image instead. |
+| Linux | The `.flatpak` is downloaded and opened in GNOME Software / KDE Discover: click *Install*. |
+| iPhone | The app only tells about the new version and opens the release page: unsigned builds have to be re-signed with AltStore or Sideloadly. |
+| Wear OS | Not updated in-app: install the new `budget-app-wear-os.apk` with `adb`. |
+
+Every download is checked against the SHA-256 that GitHub publishes for the release file. Only CI builds
+check for updates (they get `--dart-define=UPDATE_REPO=… --dart-define=RELEASE_BUILD=…`); local builds do not.
+Android updates install only over an APK signed with the same key, so the `ANDROID_KEYSTORE_*` secrets must stay the same.
+
+When the app was installed from a store that updates it, the app stays silent about new versions, even if it is
+the same build as on GitHub:
+
+| Platform | Treated as a store install |
+| --- | --- |
+| Android | Installed by Google Play, RuStore, Galaxy Store, AppGallery, Xiaomi GetApps, OPPO/vivo stores, Amazon Appstore, F-Droid clients or Obtainium (`androidStoreInstallers` in `lib/features/update/domain/app_update.dart`). An APK opened by hand or installed with `adb` is not. |
+| iPhone | Has an App Store or TestFlight receipt; AltStore and Sideloadly installs do not. |
+| macOS | Has a Mac App Store receipt (`Contents/_MASReceipt`). |
+| Windows | Runs from a Microsoft Store package (`WindowsApps`). |
+| Linux | Runs as a Snap. Flathub builds the app itself without the update flags, so they never check. |
+
+Builds released before 3.2.0 have no updater: install 3.2.0 once by hand. 3.2.0 also drops the macOS App Sandbox
+(required only in the App Store) so the app can replace itself; settings are moved over on first launch, signing in
+again may be needed once.
+
 ## What It Does
 
 - Sign-in with Google or with email and password (with password reset)
@@ -41,6 +74,7 @@ Builds for every platform are attached to every [GitHub Release](../../releases/
 - Material 3 Expressive design: tonal colours, Roboto Flex, wavy progress indicators, expressive shapes and spring animations; light and dark themes
 - Watch companions for Wear OS and Apple Watch: what is left of the period and of every category, savings,
   and quick expense entry from the wrist
+- In-app updates for builds downloaded from GitHub Releases (see [Updates](#updates))
 - Adapts to each platform: Liquid Glass–style tab bar and iOS page transitions on iPhone, translucent sidebar on macOS, Mica window and WinUI-style navigation on Windows 11, system fonts in the desktop apps
 
 ## How It Works
@@ -166,6 +200,7 @@ and *BudgetWatch* targets, and run *Runner* on the iPhone.
 - `lib/` - application code
 - `lib/main_wear.dart`, `lib/wear/` - Wear OS app
 - `lib/features/watch/` - data exchange between the phone and the watch
+- `lib/features/update/` - in-app updates from GitHub Releases
 - `lib/core/cloud/` - Firestore REST client (Linux)
 - `android/` - Android configuration; `app/src/phone` and `app/src/wear` are the two flavors
 - `ios/` - iOS configuration; `BudgetWatch/` is the Apple Watch app

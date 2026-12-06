@@ -91,4 +91,6 @@ flutter {
 dependencies {
     // Wearable Data Layer: обмен данными между телефоном и часами.
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
+    // FileProvider: передаёт скачанное обновление системному установщику (только телефон).
+    "phoneImplementation"("androidx.core:core-ktx:1.13.1")
 }
