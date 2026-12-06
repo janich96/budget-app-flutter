@@ -10,9 +10,74 @@
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
+  // Размер окна (не развёрнутого) и «развёрнуто» — сохраняются между запусками.
+  gint window_width;
+  gint window_height;
+  gboolean window_maximized;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
+
+// Размер окна и «развёрнуто» между запусками, как у приложений GNOME
+// (~/.config/<APPLICATION_ID>/window.ini). Положение окна на Wayland задаёт
+// оболочка, поэтому его не храним.
+static gchar* window_state_dir() {
+  return g_build_filename(g_get_user_config_dir(), APPLICATION_ID, nullptr);
+}
+
+static void restore_window_state(MyApplication* self, GtkWindow* window) {
+  self->window_width = 1280;
+  self->window_height = 720;
+  self->window_maximized = FALSE;
+
+  g_autofree gchar* dir = window_state_dir();
+  g_autofree gchar* path = g_build_filename(dir, "window.ini", nullptr);
+  g_autoptr(GKeyFile) file = g_key_file_new();
+  if (g_key_file_load_from_file(file, path, G_KEY_FILE_NONE, nullptr)) {
+    gint width = g_key_file_get_integer(file, "window", "width", nullptr);
+    gint height = g_key_file_get_integer(file, "window", "height", nullptr);
+    if (width > 0 && height > 0) {
+      self->window_width = width;
+      self->window_height = height;
+    }
+    self->window_maximized =
+        g_key_file_get_boolean(file, "window", "maximized", nullptr);
+  }
+
+  gtk_window_set_default_size(window, self->window_width, self->window_height);
+  if (self->window_maximized) {
+    gtk_window_maximize(window);
+  }
+}
+
+static void window_size_allocate_cb(GtkWidget* widget,
+                                    GdkRectangle* allocation,
+                                    MyApplication* self) {
+  if (!self->window_maximized) {
+    gtk_window_get_size(GTK_WINDOW(widget), &self->window_width,
+                        &self->window_height);
+  }
+}
+
+static gboolean window_state_event_cb(GtkWidget* widget,
+                                      GdkEventWindowState* event,
+                                      MyApplication* self) {
+  self->window_maximized =
+      (event->new_window_state & GDK_WINDOW_STATE_MAXIMIZED) != 0;
+  return FALSE;
+}
+
+static void window_destroy_cb(GtkWidget* widget, MyApplication* self) {
+  g_autoptr(GKeyFile) file = g_key_file_new();
+  g_key_file_set_integer(file, "window", "width", self->window_width);
+  g_key_file_set_integer(file, "window", "height", self->window_height);
+  g_key_file_set_boolean(file, "window", "maximized", self->window_maximized);
+
+  g_autofree gchar* dir = window_state_dir();
+  g_mkdir_with_parents(dir, 0700);
+  g_autofree gchar* path = g_build_filename(dir, "window.ini", nullptr);
+  g_key_file_save_to_file(file, path, nullptr);
+}
 
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
@@ -52,7 +117,12 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_title(window, "Budget Tracker");
   }
 
-  gtk_window_set_default_size(window, 1280, 720);
+  restore_window_state(self, window);
+  g_signal_connect(window, "size-allocate",
+                   G_CALLBACK(window_size_allocate_cb), self);
+  g_signal_connect(window, "window-state-event",
+                   G_CALLBACK(window_state_event_cb), self);
+  g_signal_connect(window, "destroy", G_CALLBACK(window_destroy_cb), self);
   gtk_window_set_icon_name(window, APPLICATION_ID);
 
   // Значок окна на X11 — из бандла (data/app_icon.png рядом с исполняемым файлом).

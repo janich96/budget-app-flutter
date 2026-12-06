@@ -18,6 +18,46 @@ namespace {
 
 constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
 
+// Размер, положение и «развёрнуто» окна между запусками, как у приложений Windows.
+// Хранится в реестре пользователя.
+constexpr const wchar_t kPlacementKey[] = L"Software\\Budget Tracker";
+constexpr const wchar_t kPlacementValue[] = L"WindowPlacement";
+
+void SaveWindowPlacement(HWND window) {
+  WINDOWPLACEMENT placement = {sizeof(WINDOWPLACEMENT)};
+  if (!GetWindowPlacement(window, &placement)) {
+    return;
+  }
+  RegSetKeyValueW(HKEY_CURRENT_USER, kPlacementKey, kPlacementValue, REG_BINARY,
+                  &placement, sizeof(placement));
+}
+
+// Ставит окно туда, где его закрыли, не показывая его (покажет Show после первого
+// кадра Flutter). Возвращает true, если окно было развёрнуто на весь экран.
+bool RestoreWindowPlacement(HWND window) {
+  WINDOWPLACEMENT placement = {};
+  DWORD size = sizeof(placement);
+  if (RegGetValueW(HKEY_CURRENT_USER, kPlacementKey, kPlacementValue,
+                   RRF_RT_REG_BINARY, nullptr, &placement,
+                   &size) != ERROR_SUCCESS ||
+      size != sizeof(placement) || placement.length != sizeof(placement)) {
+    return false;
+  }
+  // Монитор, на котором было окно, отключён — пусть Windows поставит окно заново.
+  if (MonitorFromRect(&placement.rcNormalPosition, MONITOR_DEFAULTTONULL) ==
+      nullptr) {
+    return false;
+  }
+  const bool maximized =
+      placement.showCmd == SW_SHOWMAXIMIZED ||
+      (placement.showCmd == SW_SHOWMINIMIZED &&
+       (placement.flags & WPF_RESTORETOMAXIMIZED) != 0);
+  placement.showCmd = SW_HIDE;
+  placement.flags = 0;
+  SetWindowPlacement(window, &placement);
+  return maximized;
+}
+
 /// Registry key for app theme preference.
 ///
 /// A value of 0 indicates apps should use dark mode. A non-zero or missing
@@ -144,13 +184,15 @@ bool Win32Window::Create(const std::wstring& title,
     return false;
   }
 
+  show_maximized_ = RestoreWindowPlacement(window);
   UpdateTheme(window);
 
   return OnCreate();
 }
 
 bool Win32Window::Show() {
-  return ShowWindow(window_handle_, SW_SHOWNORMAL);
+  return ShowWindow(window_handle_,
+                    show_maximized_ ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL);
 }
 
 // static
@@ -180,6 +222,7 @@ Win32Window::MessageHandler(HWND hwnd,
                             LPARAM const lparam) noexcept {
   switch (message) {
     case WM_DESTROY:
+      SaveWindowPlacement(hwnd);
       window_handle_ = nullptr;
       Destroy();
       if (quit_on_close_) {

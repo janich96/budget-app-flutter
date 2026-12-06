@@ -14,6 +14,8 @@ class MainFlutterWindow: NSWindow {
     let macOSWindowUtilsViewController = MacOSWindowUtilsViewController()
     self.contentViewController = macOSWindowUtilsViewController
     self.setFrame(windowFrame, display: true)
+    // Размер и положение окна между запусками, как у приложений macOS (хранит AppKit).
+    self.setFrameAutosaveName("MainWindow")
 
     MainFlutterWindowManipulator.start(mainFlutterWindow: self)
 

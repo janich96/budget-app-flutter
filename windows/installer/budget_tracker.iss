@@ -52,6 +52,10 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs 
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
+[Registry]
+; Запомненные размер и положение окна (windows/runner/win32_window.cpp) удаляются вместе с программой.
+Root: HKCU; Subkey: "Software\{#AppName}"; Flags: uninsdeletekey dontcreatekey
+
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 ; Обновление из приложения (lib/features/update) запускает установщик тихо с /relaunch=1:
