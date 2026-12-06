@@ -95,6 +95,13 @@ flutter:
 flutter_launcher_icons:
   image_path: budget-icon.png
   android: true
+  # Адаптивная иконка Android 8+ (и Wear OS): кошелёк в безопасной зоне, фон — primaryContainer
+  # темы; монохромный слой — для тематических иконок Android 13+. Слои: assets/icon.
+  adaptive_icon_background: "#E5DEFF"
+  adaptive_icon_foreground: assets/icon/ic_launcher_foreground.png
+  adaptive_icon_monochrome: assets/icon/ic_launcher_monochrome.png
+  # Слои уже с полями под безопасную зону (66 из 108 dp) — без дополнительного отступа.
+  adaptive_icon_foreground_inset: 0
   ios: true
   web:
     generate: true

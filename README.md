@@ -1,6 +1,6 @@
-# Budget App
+# Budget Tracker
 
-Budget App is a personal finance tracker built with Flutter and Firebase. It helps you keep track of expenses, accumulation goals, and financial entries in one place.
+Budget Tracker is a personal finance tracker built with Flutter and Firebase. It helps you keep track of expenses, accumulation goals, and financial entries in one place.
 
 ## Live Demo
 
