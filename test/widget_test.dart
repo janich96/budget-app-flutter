@@ -259,4 +259,24 @@ void main() {
     expect(_location(), '/history');
   });
 
+  testWidgets('The home screen widget gets the budget after sign-in', (tester) async {
+    const channel = MethodChannel('budget/home_widget');
+    final sent = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'update') sent.add((call.arguments as Map)['json']);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    // Вход не выполнен — виджет просит открыть приложение.
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(sent, [null]);
+
+    await tester.tap(find.text('Войти через Google'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(sent.last, isA<String>().having((json) => json, 'snapshot', contains('"periodEnd"')));
+  });
 }

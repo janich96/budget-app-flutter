@@ -74,7 +74,8 @@ again may be needed once.
 - Material 3 Expressive design: tonal colours, Roboto Flex, wavy progress indicators, expressive shapes and spring animations; light and dark themes
 - Watch companions for Wear OS and Apple Watch: what is left of the period and of every category, savings,
   and quick expense entry from the wrist
-- Home screen shortcuts: *New expense* and *History* from a long press on the app icon (Android, iPhone)
+- Home screen shortcuts: *New expense* and *History* from a long press on the app icon (Android, iPhone),
+  and an Android home screen widget with what is left to spend and a button to record an expense
 - In-app updates for builds downloaded from GitHub Releases (see [Updates](#updates))
 - Adapts to each platform: Liquid Glass–style tab bar and iOS page transitions on iPhone, translucent sidebar on macOS, Mica window and WinUI-style navigation on Windows 11, system fonts in the desktop apps
 

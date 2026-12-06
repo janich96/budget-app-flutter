@@ -8,6 +8,7 @@ import '../../core/currency/currency_cubit.dart';
 import '../../core/currency/money_format.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/l10n/locale_cubit.dart';
+import '../../core/platform/home_screen_widget.dart';
 import '../../core/presentation/widgets/app_notice.dart';
 import '../auth/presentation/cubit/auth_cubit.dart';
 import '../auth/presentation/cubit/auth_state.dart';
@@ -19,9 +20,10 @@ import '../finance_tracker/presentation/cubit/finance_state_x.dart';
 import 'phone_watch_bridge.dart';
 import 'watch_snapshot.dart';
 
-/// Держит часы в курсе бюджета и записывает траты, сделанные на часах.
+/// Держит часы и виджет на главном экране в курсе бюджета и записывает траты, сделанные на часах.
 ///
-/// * После каждого изменения данных, валюты или языка отправляет часам свежий [WatchSnapshot].
+/// * После каждого изменения данных, валюты или языка отправляет часам и виджету
+///   ([HomeScreenWidget]) свежий [WatchSnapshot].
 /// * Траты с часов приходят сразу, если приложение открыто, а накопившиеся, пока
 ///   оно было закрыто, забираются при запуске и при возвращении в приложение.
 /// * Пока пользователь не вошёл в аккаунт и не выбрал демо-режим, траты ждут:
@@ -115,7 +117,7 @@ class _PhoneWatchSyncState extends State<PhoneWatchSync> with WidgetsBindingObse
       if (_cleared) return;
       _cleared = true;
       _publishedKey = null;
-      await bridge.clearSnapshot();
+      await Future.wait([bridge.clearSnapshot(), HomeScreenWidget.update(null)]);
       return;
     }
 
@@ -131,7 +133,7 @@ class _PhoneWatchSyncState extends State<PhoneWatchSync> with WidgetsBindingObse
     if (key == _publishedKey) return;
     _publishedKey = key;
     _cleared = false;
-    await bridge.publishSnapshot(snapshot);
+    await Future.wait([bridge.publishSnapshot(snapshot), HomeScreenWidget.update(snapshot)]);
   }
 
   Future<void> _fetchPending() async {

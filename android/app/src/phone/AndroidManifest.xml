@@ -4,6 +4,29 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application>
+        <activity android:name=".MainActivity">
+            <!-- Deep link budgettracker://app/<экран>: кнопка «+» виджета открывает запись траты.
+                 Маршрут разбирает go_router; без фильтра Flutter не доверяет ссылкам от лаунчера. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="budgettracker" android:host="app" />
+            </intent-filter>
+        </activity>
+
+        <!-- Виджет «Осталось» на главном экране (BudgetWidget.kt). -->
+        <receiver
+            android:name=".BudgetWidget"
+            android:exported="false"
+            android:label="@string/budget_left">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/budget_widget_info" />
+        </receiver>
+
         <!-- Отдаёт скачанный APK системному установщику (AppUpdateInstaller.kt). -->
         <provider
             android:name="androidx.core.content.FileProvider"

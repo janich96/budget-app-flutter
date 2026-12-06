@@ -105,7 +105,8 @@ class MyApp extends StatelessWidget {
                 builder: (context, child) => WindowEffectsSync(
                   // Сообщения у Apple и в Windows — баннер сверху, над всеми экранами.
                   child: AppNoticeHost(
-                    // Часы (Wear OS, Apple Watch) получают данные с телефона и шлют ему траты.
+                    // Часы (Wear OS, Apple Watch) и виджет на главном экране получают данные
+                    // с телефона; часы шлют ему траты.
                     child: PhoneWatchSync(
                       // Быстрые действия на значке приложения: новая трата и история.
                       child: AppShortcuts(

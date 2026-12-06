@@ -2,6 +2,7 @@ package com.antigravity.budget.budget_app
 
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var watchBridge: PhoneWatchBridge? = null
@@ -11,6 +12,16 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         watchBridge = PhoneWatchBridge(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         updateInstaller = AppUpdateInstaller(this, flutterEngine.dartExecutor.binaryMessenger)
+        // Виджет «Осталось»: приложение присылает свежий снимок бюджета (или null после выхода).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "budget/home_widget")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "update") {
+                    BudgetWidget.save(applicationContext, call.argument<String>("json"))
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
     }
 
     // Траты с часов слушаем, пока приложение на экране; пришедшие в фоне
