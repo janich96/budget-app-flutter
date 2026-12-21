@@ -131,6 +131,7 @@ void main() {
   });
 
   group('crown and swipe back', () {
+    const rotary = MethodChannel('budget/rotary');
     late List<String> haptics;
 
     setUp(() {
@@ -140,12 +141,18 @@ void main() {
         if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments as String);
         return null;
       });
+      // Вибрацию прокрутки делает MainActivity (wear) системными эффектами коронки.
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(rotary, (call) async {
+        haptics.add('rotary.${call.method}');
+        return true;
+      });
       RotaryInput.initialize();
     });
 
     tearDown(() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(SystemChannels.platform, null);
+        ..setMockMethodCallHandler(SystemChannels.platform, null)
+        ..setMockMethodCallHandler(rotary, null);
     });
 
     Future<WearStore> pumpWatch(WidgetTester tester) async {
@@ -177,17 +184,30 @@ void main() {
       await rotate(tester, -40);
       await rotate(tester, -40);
       expect(homeOffset(tester), 0);
-      expect(haptics, ['HapticFeedbackType.heavyImpact'], reason: 'упор у края — один раз');
+      expect(haptics, ['rotary.limit'], reason: 'упор у края — один раз');
 
       haptics.clear();
       await rotate(tester, 30);
       expect(homeOffset(tester), 30);
-      expect(haptics, ['HapticFeedbackType.selectionClick']);
+      expect(haptics, ['rotary.tick']);
 
       haptics.clear();
       await rotate(tester, -10);
       expect(homeOffset(tester), 20);
       expect(haptics, isEmpty, reason: 'щелчок — не чаще, чем через 24 dp');
+    });
+
+    testWidgets('without the native crown haptics the clicks fall back to Flutter ones', (tester) async {
+      // Эффект не сработал на часах (performHapticFeedback вернул false).
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(rotary, (_) async => false);
+      await pumpWatch(tester);
+
+      await rotate(tester, -40);
+      expect(haptics, ['HapticFeedbackType.heavyImpact']);
+
+      haptics.clear();
+      await rotate(tester, 30);
+      expect(haptics, ['HapticFeedbackType.selectionClick']);
     });
 
     testWidgets('the list follows the crown while it turns, not after it stops', (tester) async {

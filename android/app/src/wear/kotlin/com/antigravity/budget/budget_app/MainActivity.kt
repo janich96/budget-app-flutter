@@ -22,7 +22,15 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         phoneBridge = WearPhoneBridge(applicationContext, messenger)
-        rotaryChannel = MethodChannel(messenger, "budget/rotary")
+        rotaryChannel = MethodChannel(messenger, "budget/rotary").apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "tick" -> result.success(window.decorView.performHapticFeedback(RotaryHaptics.tick))
+                    "limit" -> result.success(window.decorView.performHapticFeedback(RotaryHaptics.limit))
+                    else -> result.notImplemented()
+                }
+            }
+        }
     }
 
     override fun onStart() {

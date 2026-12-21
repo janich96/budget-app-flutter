@@ -45,6 +45,21 @@ abstract final class RotaryInput {
       }
     });
   }
+
+  /// Щелчок прокрутки и упор у края — системной вибрацией прокрутки коронкой (RotaryHaptics.kt):
+  /// HapticFeedback.selectionClick() даёт CLOCK_TICK, а он на часах слабее системных тиков.
+  static Future<void> _haptic(String type, Future<void> Function() fallback) async {
+    try {
+      if (await _channel.invokeMethod<bool>(type) == true) return;
+    } on MissingPluginException {
+      // Не часы с MainActivity (wear) — например, тесты.
+    }
+    await fallback();
+  }
+
+  static void _tick() => _haptic('tick', HapticFeedback.selectionClick);
+
+  static void _limit() => _haptic('limit', HapticFeedback.heavyImpact);
 }
 
 /// Прокручиваемый список экрана часов: отступы под форму экрана и прокрутка коронкой.
@@ -124,7 +139,7 @@ class _WearListState extends State<WearList> with SingleTickerProviderStateMixin
       _sinceTick += (to - from).abs();
       if (_sinceTick >= _tickDistance) {
         _sinceTick %= _tickDistance;
-        HapticFeedback.selectionClick();
+        RotaryInput._tick();
       }
       // Не анимация на каждый поворот: коронка шлёт события чаще, чем рисуются кадры, и
       // новая анимация отменяла бы прежнюю раньше, чем та сдвинет список. Здесь только
@@ -135,7 +150,7 @@ class _WearListState extends State<WearList> with SingleTickerProviderStateMixin
     if (wanted != to && !_atLimit) {
       _atLimit = true;
       _sinceTick = 0;
-      HapticFeedback.heavyImpact();
+      RotaryInput._limit();
     }
   }
 
